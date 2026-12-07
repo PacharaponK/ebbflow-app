@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+@import '@fontsource-variable/anuphan';
 @import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/newsreader/opsz.css';
@@ -138,11 +139,13 @@
 
 @theme inline {
   --font-display:
-    'Bricolage Grotesque Variable', 'Inter Variable', -apple-system, BlinkMacSystemFont,
-    sans-serif;
+    'Bricolage Grotesque Variable', 'Anuphan Variable', 'Inter Variable', -apple-system,
+    BlinkMacSystemFont, sans-serif;
   --font-sans:
-    'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+    'Inter Variable', 'Anuphan Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-serif:
+    'Newsreader Variable', 'Anuphan Variable', Georgia, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-serif);
 
