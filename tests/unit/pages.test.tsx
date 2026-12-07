@@ -1,0 +1,54 @@
+import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router'
+import { HowFsrsWorksPage } from '@/features/marketing/HowFsrsWorksPage'
+import { FAQ } from '@/features/marketing/faq'
+import { LandingPage } from '@/features/marketing/LandingPage'
+import { NotFoundPage } from '@/features/marketing/NotFoundPage'
+
+const wrap = (ui: ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>)
+
+describe('marketing pages', () => {
+  it('landing page has one h1, the FAQ and structured data', () => {
+    const { container } = wrap(<LandingPage />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    for (const item of FAQ) expect(screen.getByText(item.question)).toBeInTheDocument()
+
+    const types = [
+      ...container.querySelectorAll('script[type="application/ld+json"]'),
+    ].map((s) => JSON.parse(s.textContent ?? '{}')['@type'])
+    expect(types).toEqual(['Organization', 'WebSite', 'WebApplication', 'FAQPage'])
+  })
+
+  it('FSRS guide has one h1, linked sections and article metadata', () => {
+    wrap(<HowFsrsWorksPage />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    const toc = screen.getByRole('navigation', { name: 'On this page' })
+    for (const link of toc.querySelectorAll('a')) {
+      const id = link.getAttribute('href')?.slice(1) ?? ''
+      expect(document.getElementById(id)).not.toBeNull()
+    }
+    expect(document.head.querySelector('meta[property="og:type"]')).toHaveAttribute(
+      'content',
+      'article',
+    )
+  })
+
+  it('FSRS guide shows the default 90% retention row equal to stability', () => {
+    wrap(<HowFsrsWorksPage />)
+    expect(
+      screen.getByRole('cell', { name: '90% (default)' }).nextElementSibling,
+    ).toHaveTextContent('10 days')
+  })
+
+  it('404 page is noindex', () => {
+    wrap(<NotFoundPage />)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Page not found' }),
+    ).toBeInTheDocument()
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex',
+    )
+  })
+})

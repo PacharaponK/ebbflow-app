@@ -1,0 +1,59 @@
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import type { Config } from '@react-router/dev/config'
+import {
+  isLocalSiteUrl,
+  NOT_FOUND_PRERENDER_PATH,
+  publicRoutes,
+  resolveSiteUrl,
+} from './site.config.ts'
+
+export default {
+  appDirectory: 'src',
+  // No runtime server: the build is plain static files (Vercel static hosting).
+  ssr: false,
+  // Public pages get real HTML at build time, which is what crawlers and link previews read.
+  // Every other path (the /app SPA) is served __spa-fallback.html; see vercel.json.
+  prerender: [...publicRoutes.map((r) => r.path), NOT_FOUND_PRERENDER_PATH],
+
+  async buildEnd({ reactRouterConfig, viteConfig }) {
+    const clientDir = path.join(reactRouterConfig.buildDirectory, 'client')
+    const siteUrl = resolveSiteUrl()
+
+    if (isLocalSiteUrl(siteUrl)) {
+      viteConfig.logger.warn(
+        'SEO: SITE_URL is not set, so canonical URLs and the sitemap point at localhost. ' +
+          'Fine for local builds and CI; Vercel sets VERCEL_PROJECT_PRODUCTION_URL automatically.',
+      )
+    }
+
+    // /404 is prerendered from the catch-all route, then moved to /404.html so static hosts
+    // (Vercel included) serve it with a real 404 status for unknown URLs.
+    const notFoundDir = path.join(clientDir, NOT_FOUND_PRERENDER_PATH.slice(1))
+    await rename(path.join(notFoundDir, 'index.html'), path.join(clientDir, '404.html'))
+    await rm(notFoundDir, { recursive: true, force: true })
+
+    const urls = publicRoutes
+      .map((r) => {
+        const loc = r.path === '/' ? `${siteUrl}/` : `${siteUrl}${r.path}`
+        return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${r.lastModified}</lastmod>\n  </url>`
+      })
+      .join('\n')
+    await writeFile(
+      path.join(clientDir, 'sitemap.xml'),
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+    )
+
+    // Crawling stays open everywhere: the app pages opt out with noindex instead, because a
+    // Disallow would stop crawlers from ever seeing that noindex.
+    await writeFile(
+      path.join(clientDir, 'robots.txt'),
+      `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
+    )
+
+    await mkdir(clientDir, { recursive: true })
+    viteConfig.logger.info(
+      `SEO: wrote sitemap.xml, robots.txt and 404.html for ${siteUrl}`,
+    )
+  },
+} satisfies Config

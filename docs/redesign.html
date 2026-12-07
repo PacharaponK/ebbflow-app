@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ebbflow — Spaced Repetition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAFAF8;
+      --bg-rail: #F2F2EE;
+      --surface: #FFFFFF;
+      --surface-hover: #EAEAE3;
+      --border: #E4E3DC;
+      --border-strong: #CECCC2;
+      --ink: #141413;
+      --ink-muted: #6A675F;
+      --ink-faint: #9C988E;
+      --accent: #4F46E5;
+      --c-new: #2E5FA1;
+      --c-learn: #B4691E;
+      --c-review: #2D6A4F;
+      --c-relearn: #B83227;
+      --heat-0: #EAE7DF;
+      --heat-1: #D6D1C4;
+      --heat-2: #A6A092;
+      --heat-3: #5D5A52;
+      --heat-4: #141413;
+      --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --r-card: 6px;
+      --r-btn: 4px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111110;
+      --bg-rail: #0C0C0B;
+      --surface: #181816;
+      --surface-hover: #1F1F1C;
+      --border: #262522;
+      --border-strong: #3A3833;
+      --ink: #ECEBE6;
+      --ink-muted: #8E8B82;
+      --ink-faint: #5C5A54;
+      --accent: #818CF8;
+      --c-new: #6B9CE0;
+      --c-learn: #D99543;
+      --c-review: #52A87E;
+      --c-relearn: #DF6458;
+      --heat-0: #1B1B18;
+      --heat-1: #2B2A26;
+      --heat-2: #4A4842;
+      --heat-3: #8E8B82;
+      --heat-4: #ECEBE6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:focus-visible, [tabindex]:focus-visible {
+      outline: 1.5px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .serif { font-family: var(--font-serif); }
+
+    /* Shell */
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .rail {
+      width: 212px;
+      flex-shrink: 0;
+      background: var(--bg-rail);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .app.is-focus .rail { display: none; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 20px 26px;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 20px;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 20px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      text-align: left;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+
+    .nav-item:hover:not(.is-disabled) {
+      color: var(--ink);
+      background: var(--surface-hover);
+    }
+
+    .nav-item.is-active {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .nav-item.is-active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: var(--accent);
+    }
+
+    .nav-item.is-disabled {
+      color: var(--ink-faint);
+      cursor: default;
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .rail-footer {
+      margin-top: auto;
+      padding: 14px 20px 0;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .status-local {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--c-review);
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-btn);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      transition: border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .keycap {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    /* Main Canvas */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 44px 56px 72px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Editorial Header Strip */
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-title {
+      font-family: var(--font-serif);
+      font-size: 34px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .page-meta {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .page-meta .sep { color: var(--border-strong); }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ink);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: var(--r-btn);
+      font-size: 13px;
+      font-weight: 500;
+      transition: opacity 0.12s ease;
+    }
+
+    .btn-primary:hover { opacity: 0.88; }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-btn);
+      font-size: 13px;
+      color: var(--ink);
+      transition: background 0.12s ease;
+    }
+
+    .btn-ghost:hover { background: var(--surface-hover); }
+
+    /* Hairline Deck Ledger */
+    .ledger {
+      margin-top: 20px;
+      width: 100%;
+    }
+
+    .ledger-head, .ledger-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 74px 74px 74px 128px 64px;
+      align-items: center;
+      gap: 12px;
+      padding: 0 10px;
+    }
+
+    .ledger-head {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--ink-faint);
+      text-transform: uppercase;
+    }
+
+    .ledger-head .num, .ledger-row .num { text-align: right; }
+
+    .ledger-row {
+      min-height: 46px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s ease;
+      cursor: pointer;
+    }
+
+    .ledger-row:hover { background: var(--surface-hover); }
+
+    .ledger-row.is-done { color: var(--ink-faint); }
+
+    .deck-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .deck-cell.is-child { padding-left: 24px; }
+
+    .toggle-caret {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .toggle-caret:hover { background: var(--border); color: var(--ink); }
+
+    .caret-spacer { width: 18px; flex-shrink: 0; }
+
+    .deck-name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ledger-row.is-child .deck-name { font-weight: 400; color: var(--ink-muted); }
+    .ledger-row.is-child:hover .deck-name { color: var(--ink); }
+    .ledger-row.is-done .deck-name { font-weight: 400; color: var(--ink-faint); }
+
+    .count-val {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .count-val.is-zero { color: var(--ink-faint); }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-new { background: var(--c-new); }
+    .dot-learn { background: var(--c-learn); }
+    .dot-due { background: var(--c-review); }
+    .dot-relearn { background: var(--c-relearn); }
+
+    .ret-cell {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .ret-track {
+      width: 64px;
+      height: 2px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .ret-fill {
+      height: 100%;
+      background: var(--ink);
+    }
+
+    .ret-pct {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      width: 32px;
+      text-align: right;
+    }
+
+    .row-study {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      opacity: 0;
+      transition: opacity 0.1s ease, color 0.1s ease;
+    }
+
+    .ledger-row:hover .row-study { opacity: 1; color: var(--accent); }
+    .ledger-row.is-done .row-study { opacity: 1; color: var(--ink-faint); }
+
+    .new-deck-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .new-deck-bar.is-open { display: flex; }
+
+    .new-deck-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      outline: none;
+    }
+
+    /* View 2: Review Focus Instrument */
+    .review-wrap {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .app.is-focus .review-wrap { display: flex; }
+    .app.is-focus .main { display: none; }
+
+    .top-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--border);
+      z-index: 20;
+    }
+
+    .top-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .review-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .review-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .review-back:hover { color: var(--ink); }
+
+    .review-status {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .mini-counts {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-counts span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .review-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      padding: 5px 8px;
+      border: 1px solid transparent;
+      border-radius: var(--r-btn);
+      color: var(--ink-muted);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border);
+      color: var(--ink);
+    }
+
+    .icon-btn.is-flagged {
+      color: var(--accent);
+      border-color: var(--border-strong);
+    }
+
+    .review-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 24px 56px;
+    }
+
+    .index-card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-card);
+      padding: 36px 44px 40px;
+    }
+
+    .card-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 26px;
+    }
+
+    .card-question {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      line-height: 1.32;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .card-answer-block {
+      display: none;
+      margin-top: 28px;
+      padding-top: 26px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card-answer-block.is-visible { display: block; }
+
+    .card-answer {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      line-height: 1.3;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .card-note {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+
+    .diagram-box {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-btn);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .diagram-caption {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Rating Dock */
+    .dock-area {
+      width: 100%;
+      max-width: 680px;
+      margin-top: 16px;
+    }
+
+    .show-answer-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 20px;
+      background: var(--ink);
+      color: var(--bg);
+      border-radius: var(--r-btn);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .show-answer-btn:hover { opacity: 0.9; }
+
+    .show-answer-btn .keycap {
+      border-color: rgba(255,255,255,0.28);
+      color: var(--bg);
+      opacity: 0.8;
+    }
+
+    [data-theme="dark"] .show-answer-btn .keycap {
+      border-color: rgba(0,0,0,0.28);
+    }
+
+    .rating-dock {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-btn);
+      overflow: hidden;
+    }
+
+    .rating-dock.is-visible { display: grid; }
+
+    .rate-seg {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 10px;
+      border-right: 1px solid var(--border);
+      transition: background 0.1s ease;
+    }
+
+    .rate-seg:last-child { border-right: none; }
+    .rate-seg:hover { background: var(--surface-hover); }
+    .rate-seg.is-default { background: var(--bg-rail); }
+    .rate-seg.is-default:hover { background: var(--surface-hover); }
+
+    .rate-interval {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .rate-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    /* FSRS Memory Inspector */
+    .inspector {
+      width: 100%;
+      max-width: 680px;
+      margin-top: 14px;
+    }
+
+    .inspector-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .inspector-toggle:hover { color: var(--ink); }
+
+    .inspector-panel {
+      display: none;
+      margin-top: 8px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-btn);
+    }
+
+    .inspector-panel.is-open { display: block; }
+
+    .inspector-caption {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    /* View 3: Statistics */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      margin-top: 4px;
+    }
+
+    .stat-cell {
+      padding: 22px 20px 22px 0;
+      border-right: 1px solid var(--border);
+      padding-left: 20px;
+    }
+
+    .stat-cell:first-child { padding-left: 0; }
+    .stat-cell:last-child { border-right: none; }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .stat-num {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .panel {
+      margin-top: 28px;
+      padding: 20px 24px 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-card);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .panel-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .heatmap-wrap {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(52, 1fr);
+      grid-template-rows: repeat(7, 10px);
+      grid-auto-flow: column;
+      gap: 3px;
+      min-width: 720px;
+    }
+
+    .heat-cell {
+      width: 10px;
+      height: 10px;
+      border-radius: 1.5px;
+      background: var(--heat-0);
+    }
+
+    .heat-cell[data-lvl="1"] { background: var(--heat-1); }
+    .heat-cell[data-lvl="2"] { background: var(--heat-2); }
+    .heat-cell[data-lvl="3"] { background: var(--heat-3); }
+    .heat-cell[data-lvl="4"] { background: var(--heat-4); }
+
+    .heat-legend {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .heat-legend .heat-cell { cursor: default; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .charts-grid .panel { margin-top: 0; }
+
+    .chart-svg {
+      width: 100%;
+      height: 170px;
+      display: block;
+    }
+
+    .legend-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .legend-inline span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .view { display: none; }
+    .view.is-active { display: block; }
+
+    @media (max-width: 900px) {
+      .rail { width: 176px; }
+      .main { padding: 28px 24px 56px; }
+      .stat-strip { grid-template-columns: repeat(2, 1fr); }
+      .stat-cell:nth-child(2) { border-right: none; }
+      .charts-grid { grid-template-columns: 1fr; }
+      .ledger-head, .ledger-row {
+        grid-template-columns: minmax(160px, 1fr) 54px 54px 54px 96px 48px;
+        gap: 8px;
+      }
+      .ret-track { width: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Left Navigation Rail -->
+    <aside class="rail" aria-label="Primary navigation">
+      <div class="brand">
+        <svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden="true">
+          <path d="M1.5 5.2C4.2 1.8 7.5 1.8 10 5.2C12.5 8.6 15.8 8.6 18.5 5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M1.5 9.8C4.2 6.4 7.5 6.4 10 9.8C12.5 13.2 15.8 13.2 18.5 9.8" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>ebbflow</span>
+      </div>
+
+      <nav class="nav-group">
+        <button class="nav-item is-active" data-nav="decks">
+          <span>Decks</span>
+          <span class="nav-count" id="railDueCount">86</span>
+        </button>
+        <button class="nav-item" data-nav="review">
+          <span>Review</span>
+          <span class="nav-count">Space</span>
+        </button>
+        <button class="nav-item" data-nav="stats">
+          <span>Statistics</span>
+        </button>
+      </nav>
+
+      <div class="nav-divider"></div>
+
+      <nav class="nav-group" aria-label="Secondary tools">
+        <button class="nav-item is-disabled" type="button" title="Browse cards (coming in app build)"><span>Browse</span></button>
+        <button class="nav-item is-disabled" type="button" title="Add note (coming in app build)"><span>Add note</span></button>
+        <button class="nav-item is-disabled" type="button" title="Import .apkg / CSV"><span>Import</span></button>
+        <button class="nav-item is-disabled" type="button" title="FSRS & preferences"><span>Settings</span></button>
+      </nav>
+
+      <div class="rail-footer">
+        <span class="status-local"><span class="status-dot"></span>Local</span>
+        <button class="theme-btn" id="themeBtnRail" type="button" title="Toggle theme (D)">
+          <span class="theme-label">Dark</span>
+          <span class="keycap">D</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <div class="container">
+        <!-- VIEW 1: DECKS -->
+        <section class="view is-active" id="view-decks">
+          <header class="page-head">
+            <div>
+              <h1 class="page-title">Today's Queue</h1>
+              <div class="page-meta">
+                <span><strong style="color:var(--ink);font-weight:500;">86</strong> due</span>
+                <span class="sep">/</span>
+                <span>~14 min</span>
+                <span class="sep">/</span>
+                <span>91% true retention</span>
+                <span class="sep">/</span>
+                <span>12d streak</span>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn-ghost" id="newDeckBtn" type="button">+ New deck</button>
+              <button class="btn-primary" id="beginAllBtn" type="button">
+                <span>Begin session</span>
+                <span class="keycap" style="border-color:rgba(128,128,128,0.4);color:inherit;">↵</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="ledger" id="deckLedger">
+            <div class="ledger-head">
+              <div>Deck</div>
+              <div class="num">New</div>
+              <div class="num">Learn</div>
+              <div class="num">Due</div>
+              <div class="num">Retention</div>
+              <div></div>
+            </div>
+            <div class="new-deck-bar" id="newDeckBar">
+              <input class="new-deck-input" id="newDeckInput" type="text" placeholder="Deck name (e.g., Neurobiology::Synapses) — Enter to add" />
+              <button class="btn-ghost" id="saveNewDeckBtn" type="button" style="padding:4px 10px;font-size:12px;">Add</button>
+              <button class="icon-btn" id="cancelNewDeckBtn" type="button">Esc</button>
+            </div>
+            <div id="deckRows"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: STATISTICS -->
+        <section class="view" id="view-stats">
+          <header class="page-head">
+            <div>
+              <h1 class="page-title">Memory Ledger</h1>
+              <div class="page-meta">
+                <span>All decks</span>
+                <span class="sep">/</span>
+                <span>Past 12 months</span>
+                <span class="sep">/</span>
+                <span>FSRS v5</span>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn-ghost" data-nav="decks" type="button">← Back to queue</button>
+            </div>
+          </header>
+
+          <div class="stat-strip">
+            <div class="stat-cell">
+              <div class="stat-label">True Retention</div>
+              <div class="stat-num">91.4%</div>
+              <div class="stat-sub">Target 90.0% · 30d window</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">Reviewed Today</div>
+              <div class="stat-num">86</div>
+              <div class="stat-sub">72 daily average</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">Median Answer</div>
+              <div class="stat-num">7.8s</div>
+              <div class="stat-sub">11.2 min active recall</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-label">Mature Cards</div>
+              <div class="stat-num">1,240</div>
+              <div class="stat-sub">64% of collection (S &ge; 21d)</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Review Activity</div>
+              <div style="display:flex;align-items:center;gap:16px;">
+                <span class="panel-meta" id="heatHoverInfo">3,482 reviews in past year</span>
+                <div class="heat-legend">
+                  <span>Less</span>
+                  <span class="heat-cell"></span>
+                  <span class="heat-cell" data-lvl="1"></span>
+                  <span class="heat-cell" data-lvl="2"></span>
+                  <span class="heat-cell" data-lvl="3"></span>
+                  <span class="heat-cell" data-lvl="4"></span>
+                  <span>More</span>
+                </div>
+              </div>
+            </div>
+            <div class="heatmap-wrap">
+              <div class="heatmap-grid" id="heatmapGrid"></div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">30-Day FSRS Workload Forecast</div>
+                <span class="panel-meta">Avg 46 / day</span>
+              </div>
+              <svg class="chart-svg" id="forecastChart" viewBox="0 0 420 170" aria-label="30-Day FSRS Workload Forecast"></svg>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div class="panel-title">14-Day Review Breakdown</div>
+                <div class="legend-inline">
+                  <span><i class="dot dot-new"></i>New</span>
+                  <span><i class="dot dot-learn"></i>Learn</span>
+                  <span><i class="dot dot-due"></i>Review</span>
+                  <span><i class="dot dot-relearn"></i>Relearn</span>
+                </div>
+              </div>
+              <svg class="chart-svg" id="breakdownChart" viewBox="0 0 420 170" aria-label="14-Day Review Breakdown"></svg>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- VIEW 2: REVIEW SESSION (FOCUS INSTRUMENT) -->
+    <div class="review-wrap" id="view-review">
+      <div class="top-progress">
+        <div class="top-progress-fill" id="reviewProgressFill" style="width:28%;"></div>
+      </div>
+
+      <header class="review-bar">
+        <button class="review-back" id="exitReviewBtn" type="button">
+          <span>←</span>
+          <span id="reviewDeckLabel">Organic Chemistry</span>
+        </button>
+
+        <div class="review-status">
+          <span id="reviewCounter">24 / 86</span>
+          <span style="color:var(--border-strong);">|</span>
+          <span class="mini-counts">
+            <span><i class="dot dot-new"></i><b style="font-weight:500;" id="cntNew">5</b></span>
+            <span><i class="dot dot-learn"></i><b style="font-weight:500;" id="cntLearn">3</b></span>
+            <span><i class="dot dot-due"></i><b style="font-weight:500;" id="cntDue">16</b></span>
+          </span>
+        </div>
+
+        <div class="review-tools">
+          <button class="icon-btn" id="flagBtn" type="button" title="Flag card (F)">⚑ Flag</button>
+          <button class="icon-btn" id="undoBtn" type="button" title="Undo last rating (U)">↺ Undo</button>
+          <button class="theme-btn" id="themeBtnReview" type="button" title="Toggle theme (D)">
+            <span class="theme-label">Dark</span>
+            <span class="keycap">D</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="review-stage">
+        <article class="index-card" id="indexCard">
+          <div class="card-kicker">
+            <span id="cardKickerText">ORGANIC CHEMISTRY · QUESTION</span>
+            <span id="cardTag">stereochemistry</span>
+          </div>
+          <div class="card-question" id="cardQuestion"></div>
+          <div class="card-answer-block" id="cardAnswerBlock">
+            <div class="card-answer" id="cardAnswer"></div>
+            <p class="card-note" id="cardNote"></p>
+            <div class="diagram-box" id="cardDiagramBox"></div>
+          </div>
+        </article>
+
+        <div class="dock-area" id="dockArea">
+          <button class="show-answer-btn" id="showAnswerBtn" type="button">
+            <span>Show answer</span>
+            <span class="keycap">Space</span>
+          </button>
+
+          <div class="rating-dock" id="ratingDock">
+            <button class="rate-seg" data-rate="again" type="button">
+              <span class="rate-interval" id="ivAgain">1m</span>
+              <span class="rate-label"><i class="dot dot-relearn"></i>Again <span class="keycap">1</span></span>
+            </button>
+            <button class="rate-seg" data-rate="hard" type="button">
+              <span class="rate-interval" id="ivHard">6m</span>
+              <span class="rate-label"><i class="dot dot-learn"></i>Hard <span class="keycap">2</span></span>
+            </button>
+            <button class="rate-seg is-default" data-rate="good" type="button">
+              <span class="rate-interval" id="ivGood">1d</span>
+              <span class="rate-label"><i class="dot dot-due"></i>Good <span class="keycap">3</span></span>
+            </button>
+            <button class="rate-seg" data-rate="easy" type="button">
+              <span class="rate-interval" id="ivEasy">4d</span>
+              <span class="rate-label"><i class="dot dot-new"></i>Easy <span class="keycap">4</span></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="inspector">
+          <button class="inspector-toggle" id="inspectorToggle" type="button">
+            <span id="fsrsMetaLine">R 87% · S 3.2d · D 5.1</span>
+            <span id="inspectorChevron">Memory curve +</span>
+          </button>
+          <div class="inspector-panel" id="inspectorPanel">
+            <div class="inspector-caption">
+              <span>FSRS Retrievability Curve</span>
+              <span>Target threshold: 90% · Today marked</span>
+            </div>
+            <svg width="100%" height="120" viewBox="0 0 600 120" aria-label="FSRS Forgetting Curve">
+              <!-- Axes -->
+              <line x1="36" y1="12" x2="36" y2="96" stroke="var(--border-strong)" stroke-width="1"/>
+              <line x1="36" y1="96" x2="584" y2="96" stroke="var(--border-strong)" stroke-width="1"/>
+              <!-- 90% Target Threshold -->
+              <line x1="36" y1="24" x2="584" y2="24" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 4" opacity="0.8"/>
+              <text x="8" y="27" fill="var(--accent)" font-family="var(--font-mono)" font-size="10">90%</text>
+              <text x="8" y="99" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">0%</text>
+              <!-- Decay curve -->
+              <path d="M36 14 C140 17, 230 27, 315 39 C410 53, 495 70, 580 83" fill="none" stroke="var(--ink)" stroke-width="1.75"/>
+              <!-- Today marker -->
+              <line x1="175" y1="14" x2="175" y2="96" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="2 2"/>
+              <circle cx="175" cy="24" r="4" fill="var(--accent)"/>
+              <text x="183" y="42" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">Review today (R=87%)</text>
+              <!-- X labels -->
+              <text x="36" y="112" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">0d</text>
+              <text x="168" y="112" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">3.2d</text>
+              <text x="340" y="112" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">7d</text>
+              <text x="562" y="112" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">14d</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      view: 'decks',
+      theme: 'light',
+      expandedParent: true,
+      activeDeckName: 'Organic Chemistry',
+      cardIndex: 0,
+      revealed: false,
+      flagged: new Set(),
+      history: [],
+      baseProgress: 24,
+      totalQueue: 86,
+      counts: { new: 5, learn: 3, due: 16 },
+      decks: [
+        { id: 'jp', name: 'Japanese', new: 12, learn: 4, due: 28, retention: 93, isParent: true },
+        { id: 'jp-vocab', name: 'Vocabulary', parent: 'jp', new: 8, learn: 2, due: 18, retention: 94 },
+        { id: 'jp-kanji', name: 'Kanji', parent: 'jp', new: 4, learn: 2, due: 10, retention: 91 },
+        { id: 'org', name: 'Organic Chemistry', new: 5, learn: 3, due: 16, retention: 88 },
+        { id: 'fyp', name: 'Final Year Project — Research Methods', new: 4, learn: 1, due: 9, retention: 95 },
+        { id: 'linalg', name: 'Linear Algebra', new: 3, learn: 0, due: 11, retention: 89 },
+        { id: 'capitals', name: 'World Capitals', new: 0, learn: 0, due: 0, retention: 97, done: true },
+        { id: 'pharm', name: 'Pharmacology', new: 6, learn: 2, due: 22, retention: 86 }
+      ],
+      cards: [
+        {
+          deck: 'ORGANIC CHEMISTRY',
+          tag: 'stereochemistry',
+          q: 'What is the hybridisation of the carbon atom in methane (CH₄)?',
+          a: 'sp³ hybridised',
+          note: 'Carbon mixes one 2s and three 2p orbitals to form four equivalent σ bonds arranged in a regular tetrahedron with 109.5° bond angles.',
+          meta: 'R 87% · S 3.2d · D 5.1',
+          intervals: { again: '1m', hard: '6m', good: '1d', easy: '4d' },
+          diagram: `
+            <svg width="210" height="118" viewBox="0 0 210 118" fill="none" aria-label="Tetrahedral CH4 geometry">
+              <line x1="105" y1="58" x2="105" y2="18" stroke="var(--ink)" stroke-width="1.6"/>
+              <line x1="105" y1="58" x2="54" y2="88" stroke="var(--ink)" stroke-width="1.6"/>
+              <line x1="105" y1="58" x2="148" y2="38" stroke="var(--ink-muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+              <polygon points="105,58 156,82 150,90" fill="var(--ink)"/>
+              <circle cx="105" cy="58" r="7" fill="var(--accent)"/>
+              <circle cx="105" cy="18" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+              <circle cx="54" cy="88" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+              <circle cx="148" cy="38" r="5" fill="var(--surface)" stroke="var(--ink-muted)" stroke-width="1.4"/>
+              <circle cx="154" cy="86" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+              <text x="113" y="21" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">H</text>
+              <text x="38" y="92" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">H</text>
+              <text x="157" y="41" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">H</text>
+              <text x="163" y="90" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">H</text>
+            </svg>
+            <div class="diagram-caption">Tetrahedral CH₄ · bond angle 109.5°</div>`
+        },
+        {
+          deck: 'FSRS THEORY',
+          tag: 'spaced-repetition',
+          q: 'In FSRS, what does Stability (S) physically represent?',
+          a: 'The interval in days for retrievability to fall from 100% to 90%.',
+          note: 'Higher stability flattens the power-law forgetting curve, lengthening optimal intervals without sacrificing target retention.',
+          meta: 'R 91% · S 11.4d · D 3.8',
+          intervals: { again: '10m', hard: '4d', good: '11d', easy: '19d' },
+          diagram: ''
+        },
+        {
+          deck: 'LINEAR ALGEBRA',
+          tag: 'eigenvalues',
+          q: 'When is a real n × n matrix orthogonally diagonalisable?',
+          a: 'If and only if it is symmetric (Aᵀ = A).',
+          note: 'By the Spectral Theorem, every real symmetric matrix has real eigenvalues and eigenvectors from distinct eigenspaces are orthogonal.',
+          meta: 'R 84% · S 6.0d · D 6.2',
+          intervals: { again: '5m', hard: '2d', good: '6d', easy: '13d' },
+          diagram: ''
+        },
+        {
+          deck: 'JAPANESE · KANJI',
+          tag: 'jlpt-n3',
+          q: '潮 — reading and core meaning?',
+          a: 'しお (shio) / チョウ · tide',
+          note: 'Example: 満潮 (まんちょう, high tide) · 干潮 (かんちょう, low tide).',
+          meta: 'R 93% · S 18.0d · D 2.9',
+          intervals: { again: '10m', hard: '9d', good: '18d', easy: '31d' },
+          diagram: ''
+        }
+      ]
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function toggleTheme() {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.querySelectorAll('.theme-label').forEach(el => {
+        el.textContent = state.theme === 'light' ? 'Dark' : 'Light';
+      });
+    }
+
+    function setView(viewName) {
+      state.view = viewName;
+      const app = $('app');
+      app.classList.toggle('is-focus', viewName === 'review');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('is-active'));
+      if (viewName !== 'review') {
+        const target = $('view-' + viewName);
+        if (target) target.classList.add('is-active');
+      } else {
+        renderCard();
+      }
+      document.querySelectorAll('.nav-item[data-nav]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.nav === viewName);
+      });
+    }
+
+    function renderDecks() {
+      const container = $('deckRows');
+      container.innerHTML = '';
+      state.decks.forEach(d => {
+        if (d.parent && !state.expandedParent) return;
+        const row = document.createElement('div');
+        row.className = 'ledger-row' + (d.parent ? ' is-child' : '') + (d.done ? ' is-done' : '');
+
+        const caretHtml = d.isParent
+          ? `<button class="toggle-caret" type="button" aria-label="Toggle sub-decks" data-toggle-jp="1">${state.expandedParent ? '▾' : '▸'}</button>`
+          : '<span class="caret-spacer"></span>';
+
+        const fmtCount = (n, cls) => d.done
+          ? '<span class="count-val is-zero">—</span>'
+          : `<span class="count-val ${n === 0 ? 'is-zero' : ''}">${n > 0 ? `<i class="dot ${cls}"></i>` : ''}${n}</span>`;
+
+        row.innerHTML = `
+          <div class="deck-cell ${d.parent ? 'is-child' : ''}">
+            ${caretHtml}
+            <span class="deck-name">${d.name}</span>
+          </div>
+          <div class="num">${fmtCount(d.new, 'dot-new')}</div>
+          <div class="num">${fmtCount(d.learn, 'dot-learn')}</div>
+          <div class="num">${fmtCount(d.due, 'dot-due')}</div>
+          <div class="ret-cell">
+            <span class="ret-track"><span class="ret-fill" style="width:${d.retention}%"></span></span>
+            <span class="ret-pct">${d.retention}%</span>
+          </div>
+          <div class="row-study">${d.done ? 'Done' : 'Study →'}</div>
+        `;
+
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-toggle-jp]')) {
+            e.stopPropagation();
+            state.expandedParent = !state.expandedParent;
+            renderDecks();
+            return;
+          }
+          if (d.done) return;
+          state.activeDeckName = d.name;
+          state.cardIndex = 0;
+          state.revealed = false;
+          setView('review');
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    function renderCard() {
+      const idx = state.cardIndex;
+      const done = idx >= state.cards.length;
+      const shownProgress = Math.min(state.totalQueue, state.baseProgress + idx);
+      $('reviewDeckLabel').textContent = state.activeDeckName;
+      $('reviewCounter').textContent = `${shownProgress} / ${state.totalQueue}`;
+      $('reviewProgressFill').style.width = `${Math.round((shownProgress / state.totalQueue) * 100)}%`;
+      $('cntNew').textContent = state.counts.new;
+      $('cntLearn').textContent = state.counts.learn;
+      $('cntDue').textContent = state.counts.due;
+
+      if (done) {
+        $('cardKickerText').textContent = `${state.activeDeckName.toUpperCase()} · COMPLETE`;
+        $('cardTag').textContent = '';
+        $('cardQuestion').textContent = 'Session segment complete.';
+        $('cardAnswerBlock').classList.add('is-visible');
+        $('cardAnswer').textContent = `${state.cards.length} cards reviewed cleanly.`;
+        $('cardNote').textContent = 'Return to Today\'s Queue or restart this sample sequence to keep testing ratings and keyboard shortcuts.';
+        $('cardDiagramBox').style.display = 'none';
+        $('showAnswerBtn').style.display = 'flex';
+        $('showAnswerBtn').innerHTML = '<span>Return to queue</span><span class="keycap">Esc</span>';
+        $('ratingDock').classList.remove('is-visible');
+        return;
+      }
+
+      const card = state.cards[idx];
+      $('cardKickerText').textContent = `${card.deck} · ${state.revealed ? 'ANSWER' : 'QUESTION'}`;
+      $('cardTag').textContent = card.tag;
+      $('cardQuestion').textContent = card.q;
+      $('cardAnswer').textContent = card.a;
+      $('cardNote').textContent = card.note;
+      $('fsrsMetaLine').textContent = card.meta;
+
+      if (card.diagram) {
+        $('cardDiagramBox').innerHTML = card.diagram;
+        $('cardDiagramBox').style.display = 'flex';
+      } else {
+        $('cardDiagramBox').style.display = 'none';
+      }
+
+      $('ivAgain').textContent = card.intervals.again;
+      $('ivHard').textContent = card.intervals.hard;
+      $('ivGood').textContent = card.intervals.good;
+      $('ivEasy').textContent = card.intervals.easy;
+
+      $('cardAnswerBlock').classList.toggle('is-visible', state.revealed);
+      $('showAnswerBtn').style.display = state.revealed ? 'none' : 'flex';
+      $('showAnswerBtn').innerHTML = '<span>Show answer</span><span class="keycap">Space</span>';
+      $('ratingDock').classList.toggle('is-visible', state.revealed);
+      $('flagBtn').classList.toggle('is-flagged', state.flagged.has(idx));
+    }
+
+    function rateCard(rating) {
+      if (state.cardIndex >= state.cards.length || !state.revealed) return;
+      state.history.push({ index: state.cardIndex, counts: { ...state.counts } });
+      if (rating === 'again') state.counts.learn++;
+      else if (state.counts.due > 0) state.counts.due--;
+      state.cardIndex++;
+      state.revealed = false;
+      renderCard();
+    }
+
+    function undoRating() {
+      if (state.history.length === 0) return;
+      const prev = state.history.pop();
+      state.cardIndex = prev.index;
+      state.counts = prev.counts;
+      state.revealed = false;
+      renderCard();
+    }
+
+    function renderCharts() {
+      // 52x7 Heatmap
+      const grid = $('heatmapGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 364; i++) {
+        const cell = document.createElement('span');
+        const seed = Math.sin(i * 12.9898) * 43758.5453;
+        const r = seed - Math.floor(seed);
+        let lvl = 0;
+        if (i > 330) lvl = r > 0.25 ? (r > 0.7 ? 4 : r > 0.45 ? 3 : 2) : 1;
+        else if (r > 0.85) lvl = 4;
+        else if (r > 0.65) lvl = 3;
+        else if (r > 0.42) lvl = 2;
+        else if (r > 0.24) lvl = 1;
+        cell.className = 'heat-cell';
+        if (lvl > 0) cell.dataset.lvl = String(lvl);
+        const reviews = lvl === 0 ? 0 : lvl * 18 + Math.floor(r * 14);
+        cell.addEventListener('mouseenter', () => {
+          $('heatHoverInfo').textContent = `Day ${i + 1}: ${reviews} reviews`;
+        });
+        cell.addEventListener('mouseleave', () => {
+          $('heatHoverInfo').textContent = '3,482 reviews in past year';
+        });
+        grid.appendChild(cell);
+      }
+
+      // 30-day Forecast SVG
+      const fSvg = $('forecastChart');
+      const fVals = [86,68,61,72,54,48,62,45,42,51,38,35,44,32,36,28,31,26,29,24,27,22];
+      let fHtml = `
+        <line x1="24" y1="30" x2="412" y2="30" stroke="var(--border)" stroke-dasharray="2 3"/>
+        <line x1="24" y1="84" x2="412" y2="84" stroke="var(--border)" stroke-dasharray="2 3"/>
+        <line x1="24" y1="138" x2="412" y2="138" stroke="var(--border-strong)"/>
+        <text x="0" y="34" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="9.5">90</text>
+        <text x="0" y="88" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="9.5">45</text>
+        <text x="4" y="141" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="9.5">0</text>
+      `;
+      fVals.forEach((v, i) => {
+        const x = 28 + i * 17.5;
+        const h = Math.round((v / 90) * 114);
+        const y = 138 - h;
+        const fill = i === 0 ? 'var(--accent)' : 'var(--ink-muted)';
+        fHtml += `<rect x="${x}" y="${y}" width="11" height="${h}" rx="1.5" fill="${fill}" opacity="${i === 0 ? 1 : 0.72}"/>`;
+      });
+      fHtml += `
+        <text x="28" y="156" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">Today</text>
+        <text x="115" y="156" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">+7d</text>
+        <text x="202" y="156" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">+14d</text>
+        <text x="290" y="156" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">+21d</text>
+        <text x="382" y="156" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">+30d</text>
+      `;
+      fSvg.innerHTML = fHtml;
+
+      // 14-day Stacked Breakdown SVG
+      const bSvg = $('breakdownChart');
+      const bData = [
+        [44,12,8,4], [38,10,6,3], [52,14,10,5], [34,9,6,2], [46,15,9,4], [40,10,7,3], [48,13,9,3],
+        [36,8,5,2], [50,14,10,4], [58,15,11,5], [42,11,8,3], [54,13,9,4], [49,12,9,3], [56,14,10,6]
+      ];
+      let bHtml = `
+        <line x1="24" y1="30" x2="412" y2="30" stroke="var(--border)" stroke-dasharray="2 3"/>
+        <line x1="24" y1="84" x2="412" y2="84" stroke="var(--border)" stroke-dasharray="2 3"/>
+        <line x1="24" y1="138" x2="412" y2="138" stroke="var(--border-strong)"/>
+        <text x="0" y="34" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="9.5">90</text>
+        <text x="0" y="88" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="9.5">45</text>
+      `;
+      const bColors = ['var(--c-review)', 'var(--c-learn)', 'var(--c-new)', 'var(--c-relearn)'];
+      bData.forEach((col, i) => {
+        const x = 30 + i * 27;
+        let curY = 138;
+        col.forEach((val, j) => {
+          const h = Math.round((val / 90) * 114);
+          curY -= h;
+          bHtml += `<rect x="${x}" y="${curY}" width="16" height="${Math.max(1, h - 1)}" fill="${bColors[j]}"/>`;
+        });
+      });
+      bHtml += `
+        <text x="28" y="156" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">-13d</text>
+        <text x="192" y="156" fill="var(--ink-faint)" font-family="var(--font-mono)" font-size="10">-7d</text>
+        <text x="374" y="156" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">Today</text>
+      `;
+      bSvg.innerHTML = bHtml;
+    }
+
+    // Event Bindings
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => setView(btn.dataset.nav));
+    });
+
+    $('themeBtnRail').addEventListener('click', toggleTheme);
+    $('themeBtnReview').addEventListener('click', toggleTheme);
+    $('beginAllBtn').addEventListener('click', () => {
+      state.activeDeckName = 'All Due Decks';
+      state.cardIndex = 0;
+      state.revealed = false;
+      setView('review');
+    });
+    $('exitReviewBtn').addEventListener('click', () => setView('decks'));
+    $('showAnswerBtn').addEventListener('click', () => {
+      if (state.cardIndex >= state.cards.length) {
+        setView('decks');
+        return;
+      }
+      state.revealed = true;
+      renderCard();
+    });
+
+    document.querySelectorAll('.rate-seg').forEach(btn => {
+      btn.addEventListener('click', () => rateCard(btn.dataset.rate));
+    });
+
+    $('undoBtn').addEventListener('click', undoRating);
+    $('flagBtn').addEventListener('click', () => {
+      if (state.flagged.has(state.cardIndex)) state.flagged.delete(state.cardIndex);
+      else state.flagged.add(state.cardIndex);
+      renderCard();
+    });
+
+    $('inspectorToggle').addEventListener('click', () => {
+      const open = $('inspectorPanel').classList.toggle('is-open');
+      $('inspectorChevron').textContent = open ? 'Memory curve −' : 'Memory curve +';
+    });
+
+    $('newDeckBtn').addEventListener('click', () => {
+      $('newDeckBar').classList.toggle('is-open');
+      if ($('newDeckBar').classList.contains('is-open')) $('newDeckInput').focus();
+    });
+
+    function addDeckFromInput() {
+      const val = $('newDeckInput').value.trim();
+      if (!val) return;
+      state.decks.push({ id: 'custom-' + Date.now(), name: val, new: 0, learn: 0, due: 0, retention: 100, done: true });
+      $('newDeckInput').value = '';
+      $('newDeckBar').classList.remove('is-open');
+      renderDecks();
+    }
+
+    $('saveNewDeckBtn').addEventListener('click', addDeckFromInput);
+    $('cancelNewDeckBtn').addEventListener('click', () => $('newDeckBar').classList.remove('is-open'));
+    $('newDeckInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addDeckFromInput();
+      if (e.key === 'Escape') $('newDeckBar').classList.remove('is-open');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const k = e.key.toLowerCase();
+      if (k === 'd') { toggleTheme(); return; }
+      if (state.view === 'decks' && e.key === 'Enter') {
+        $('beginAllBtn').click();
+        return;
+      }
+      if (state.view === 'review') {
+        if (e.key === 'Escape') setView('decks');
+        else if (e.code === 'Space') {
+          e.preventDefault();
+          if (!state.revealed) $('showAnswerBtn').click();
+        }
+        else if (state.revealed && k === '1') rateCard('again');
+        else if (state.revealed && k === '2') rateCard('hard');
+        else if (state.revealed && k === '3') rateCard('good');
+        else if (state.revealed && k === '4') rateCard('easy');
+        else if (k === 'u' || k === 'z') undoRating();
+        else if (k === 'f') $('flagBtn').click();
+      }
+    });
+
+    renderDecks();
+    renderCharts();
+  </script>
+</body>
+</html>

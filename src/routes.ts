@@ -1,0 +1,12 @@
+import { index, layout, route, type RouteConfig } from '@react-router/dev/routes'
+
+export default [
+  // Public, prerendered, indexable pages (keep in sync with publicRoutes in site.config.ts).
+  layout('routes/marketing-layout.tsx', [
+    index('routes/home.tsx'),
+    route('how-fsrs-works', 'routes/how-fsrs-works.tsx'),
+    route('*', 'routes/not-found.tsx'),
+  ]),
+  // The app itself: client-rendered from __spa-fallback.html, noindex.
+  route('app', 'routes/app-layout.tsx', [index('routes/app-home.tsx')]),
+] satisfies RouteConfig
