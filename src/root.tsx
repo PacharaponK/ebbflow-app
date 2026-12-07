@@ -38,7 +38,7 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="th">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -76,18 +76,18 @@ export function HydrateFallback() {
       <title>{SITE.name}</title>
       <meta name="robots" content="noindex" />
       <BrandMark className="h-7 w-10 animate-pulse" />
-      <span className="sr-only">Loading Ebbflow</span>
+      <span className="sr-only">กำลังโหลด Ebbflow</span>
     </div>
   )
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = 'Something went wrong'
-  let details = 'An unexpected error occurred. Reloading the page usually helps.'
+  let message = 'เกิดข้อผิดพลาด'
+  let details = 'เกิดข้อผิดพลาดที่ไม่คาดคิด ลองรีโหลดหน้าเว็บอีกครั้ง'
   let stack: string | undefined
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? 'Page not found' : `Error ${error.status}`
+    message = error.status === 404 ? 'ไม่พบหน้านี้' : `ข้อผิดพลาด ${error.status}`
     details = error.statusText || details
   } else if (import.meta.env.DEV && error instanceof Error) {
     details = error.message

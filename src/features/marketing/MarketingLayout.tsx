@@ -12,43 +12,43 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 const FOOTER_COLUMNS = [
   {
-    heading: 'Product',
+    heading: 'ผลิตภัณฑ์',
     links: [
-      { label: 'Open app', to: '/app' },
-      { label: 'Card studio', to: '/#demo' },
-      { label: 'How it works', to: '/#how-it-works' },
-      { label: 'Pricing', to: '/#pricing' },
+      { label: 'เปิดแอป', to: '/app' },
+      { label: 'สตูดิโอสร้างการ์ด', to: '/#demo' },
+      { label: 'วิธีใช้งาน', to: '/#how-it-works' },
+      { label: 'ราคา', to: '/#pricing' },
     ],
   },
   {
-    heading: 'Resources',
+    heading: 'แหล่งเรียนรู้',
     links: [
-      { label: 'How FSRS works', to: '/how-fsrs-works' },
-      { label: 'Forgetting curve', to: '/how-fsrs-works#forgetting-curve' },
-      { label: 'DSR model', to: '/how-fsrs-works#three-numbers' },
-      { label: 'FAQ', to: '/#faq' },
+      { label: 'การทำงานของ FSRS', to: '/how-fsrs-works' },
+      { label: 'เส้นโค้งแห่งการลืม', to: '/how-fsrs-works#forgetting-curve' },
+      { label: 'โมเดล DSR', to: '/how-fsrs-works#three-numbers' },
+      { label: 'คำถามที่พบบ่อย', to: '/#faq' },
     ],
   },
   {
-    heading: 'Formats',
+    heading: 'รูปแบบไฟล์',
     links: [
       { label: 'Anki .apkg', to: '/#formats' },
-      { label: 'CSV & TSV', to: '/#formats' },
-      { label: 'Cloze & LaTeX', to: '/#formats' },
-      { label: 'Offline PWA', to: '/#how-it-works' },
+      { label: 'CSV และ TSV', to: '/#formats' },
+      { label: 'Cloze และ LaTeX', to: '/#formats' },
+      { label: 'PWA แบบออฟไลน์', to: '/#how-it-works' },
     ],
   },
   {
-    heading: 'Project',
+    heading: 'โปรเจกต์',
     links: [
-      { label: 'Local-first privacy', to: '/#faq' },
-      { label: 'Parameter fitting', to: '/how-fsrs-works#personalised' },
-      { label: '30-day forecast', to: '/#how-it-works' },
-      { label: 'FSRS-6 & FSRS-7', to: '/how-fsrs-works#versions' },
+      { label: 'ความเป็นส่วนตัวแบบ Local-first', to: '/#faq' },
+      { label: 'การปรับพารามิเตอร์เฉพาะบุคคล', to: '/how-fsrs-works#personalised' },
+      { label: 'คาดการณ์ภาระงาน 30 วัน', to: '/#how-it-works' },
+      { label: 'FSRS-6 และ FSRS-7', to: '/how-fsrs-works#versions' },
     ],
   },
   {
-    heading: 'Open Source',
+    heading: 'โอเพนซอร์ส',
     links: [
       {
         label: 'ts-fsrs',
@@ -58,7 +58,7 @@ const FOOTER_COLUMNS = [
         label: 'Open Spaced Repetition',
         href: 'https://github.com/open-spaced-repetition',
       },
-      { label: 'Research papers', to: '/how-fsrs-works#further-reading' },
+      { label: 'งานวิจัยอ้างอิง', to: '/how-fsrs-works#further-reading' },
     ],
   },
 ] as const
@@ -70,7 +70,7 @@ export function MarketingLayout() {
         href="#main"
         className="sr-only z-50 rounded-full bg-card px-4 py-2 text-sm font-medium text-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
-        Skip to content
+        ข้ามไปยังเนื้อหา
       </a>
 
       <header className="relative z-20">
@@ -78,40 +78,40 @@ export function MarketingLayout() {
           <Link
             to="/"
             className="flex shrink-0 items-center gap-2.5 rounded-full font-display text-2xl font-bold tracking-tight text-foreground"
-            aria-label="Ebbflow home"
+            aria-label="หน้าหลัก Ebbflow"
           >
             <BrandMark className="h-4 w-6" />
             <span>ebbflow</span>
           </Link>
 
-          <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
+          <nav aria-label="เมนูหลัก" className="flex items-center gap-1 sm:gap-2">
             <Link
               to="/#how-it-works"
               className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground lg:inline-flex"
             >
-              Features
+              ฟีเจอร์
             </Link>
             <Link
               to="/#how-it-works"
               className="hidden items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground md:inline-flex"
             >
-              <span>How it works</span>
+              <span>วิธีใช้งาน</span>
               <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
             </Link>
             <NavLink to="/how-fsrs-works" className={navLinkClass}>
-              How FSRS works
+              การทำงานของ FSRS
             </NavLink>
             <Link
               to="/#pricing"
               className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground md:inline-flex"
             >
-              Pricing
+              ราคา
             </Link>
             <Link
               to="/#faq"
               className="hidden items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground lg:inline-flex"
             >
-              <span>FAQ</span>
+              <span>คำถามที่พบบ่อย</span>
               <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
             </Link>
           </nav>
@@ -121,13 +121,13 @@ export function MarketingLayout() {
               to="/how-fsrs-works"
               className="hidden text-sm font-medium text-foreground/80 transition-colors hover:text-foreground sm:inline-flex"
             >
-              Guide
+              คู่มือ
             </Link>
             <Link
               to="/app"
               className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
-              Open app
+              เปิดแอป
             </Link>
           </div>
         </div>
@@ -146,22 +146,22 @@ export function MarketingLayout() {
               <Link
                 to="/"
                 className="font-serif text-6xl tracking-tight text-white italic sm:text-7xl"
-                aria-label="Ebbflow home"
+                aria-label="หน้าหลัก Ebbflow"
               >
                 ebbflow
               </Link>
-              <p className="max-w-xs text-sm text-[#FAF1E6]/65">
-                Offline-first flashcards scheduled by the FSRS memory model.
+              <p className="max-w-xs text-sm leading-relaxed text-[#FAF1E6]/65">
+                แฟลชการ์ดแบบออฟไลน์เฟิร์ส ที่จัดตารางทบทวนด้วยโมเดลความจำ FSRS
               </p>
             </div>
 
             <nav
-              aria-label="Footer"
+              aria-label="เมนูลิงก์ส่วนท้าย"
               className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 lg:grid-cols-5"
             >
               {FOOTER_COLUMNS.map((col) => (
                 <div key={col.heading} className="flex flex-col gap-3">
-                  <h2 className="text-[11px] font-semibold tracking-[0.14em] text-[#FAF1E6]/50 uppercase">
+                  <h2 className="text-xs font-semibold tracking-wide text-[#FAF1E6]/55">
                     {col.heading}
                   </h2>
                   <ul className="flex flex-col gap-2 text-sm text-[#FAF1E6]/85">
@@ -193,13 +193,13 @@ export function MarketingLayout() {
           </div>
 
           <div className="mt-14 flex flex-col justify-between gap-4 border-t border-white/10 pt-8 text-xs text-[#FAF1E6]/55 sm:flex-row sm:items-center">
-            <p>Ebbflow · Local-first spaced repetition · Built in the open</p>
+            <p>Ebbflow · ระบบทบทวนแบบเว้นระยะแบบ Local-first · พัฒนาแบบเปิดเผย</p>
             <div className="flex items-center gap-6">
               <Link to="/#faq" className="transition-colors hover:text-white">
-                Privacy
+                ความเป็นส่วนตัว
               </Link>
               <Link to="/#pricing" className="transition-colors hover:text-white">
-                Terms
+                เงื่อนไข
               </Link>
             </div>
           </div>

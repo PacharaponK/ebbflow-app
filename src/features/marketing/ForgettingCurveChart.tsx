@@ -8,8 +8,7 @@ const Y_MIN = 0.5
 const Y_MAX = 1
 
 /**
- * Illustrative stabilities (days) after each successive review. Real growth depends on the
- * card's difficulty and the rating given; the curve shape itself is FSRS-6's.
+ * ค่าเสถียรภาพตัวอย่าง (วัน) หลังการทบทวนแต่ละครั้ง รูปทรงของเส้นโค้งคำนวณตาม FSRS-6
  */
 const STABILITIES = [2, 5, 12, 28]
 const TOTAL_DAYS = STABILITIES.reduce((sum, s) => sum + s, 0)
@@ -36,11 +35,11 @@ function buildPaths() {
     const points = curvePoints(start, stability, stability)
     reviewed.push(`${reviewed.length === 0 ? 'M' : 'L'}${points.join(' L')}`)
     start += stability
-    // With a 90% target, each review falls exactly when recall has decayed to 90%.
+    // ที่เป้าหมาย 90% การทบทวนแต่ละครั้งจะเกิดขึ้นพอดีเมื่อโอกาสนึกออกลดลงถึง 90%
     reviews.push({ day: start, r: retrievability(stability, stability) })
     reviewed.push(`L${pt(start, 1)}`)
   }
-  reviews.pop() // the last point is the chart edge, not a review
+  reviews.pop()
   reviewed.pop()
 
   const unreviewed = `M${curvePoints(0, TOTAL_DAYS, STABILITIES[0] ?? 1).join(' L')}`
@@ -63,12 +62,11 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
         aria-labelledby={`${titleId} ${descId}`}
         className="h-auto w-full"
       >
-        <title id={titleId}>Forgetting curves with and without spaced reviews</title>
+        <title id={titleId}>เส้นโค้งแห่งการลืมเมื่อทบทวนและไม่ทบทวน</title>
         <desc id={descId}>
-          Without review, the chance of recalling a card keeps falling, to about 61% after
-          seven weeks. With reviews scheduled each time recall drops to 90%, memory is
-          restored and each decline is slower than the last, so the gaps between reviews
-          grow: 2, 5, then 12 days.
+          หากไม่ทบทวน โอกาสจำได้จะลดลงต่อเนื่องเหลือราว 61% หลังผ่านไปเจ็ดสัปดาห์
+          แต่เมื่อทบทวนทุกครั้งที่ความจำลดลงเหลือ 90% ความจำจะถูกฟื้นฟูและเสื่อมช้าลงเรื่อยๆ
+          ทำให้ระยะห่างขยายเป็น 2, 5 และ 12 วัน
         </desc>
 
         {Y_TICKS.map((r) => (
@@ -101,7 +99,7 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
             textAnchor="middle"
             className="fill-muted-foreground font-mono text-[11px]"
           >
-            {d === 0 ? 'day 0' : d}
+            {d === 0 ? 'วันที่ 0' : d}
           </text>
         ))}
 
@@ -132,18 +130,18 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
       </svg>
       <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-0.5 w-5 bg-foreground" /> With reviews
+          <span aria-hidden="true" className="h-0.5 w-5 bg-foreground" /> ทบทวนตามตาราง
         </span>
         <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-2 rounded-full bg-brand" /> Review, at
-          90% recall
+          <span aria-hidden="true" className="size-2 rounded-full bg-brand" />{' '}
+          ทบทวนเมื่อความจำเหลือ 90%
         </span>
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className="h-0 w-5 border-t border-dashed border-ink-faint"
           />
-          No reviews
+          ไม่ได้ทบทวน
         </span>
       </figcaption>
     </figure>

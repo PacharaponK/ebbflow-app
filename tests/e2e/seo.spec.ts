@@ -23,14 +23,14 @@ const pages = [
   {
     path: '/',
     canonical: `${ORIGIN}/`,
-    h1: 'Remember more.',
+    h1: 'จำได้มากขึ้น',
     schemas: ['Organization', 'WebSite', 'WebApplication', 'FAQPage'],
     ogImage: `${ORIGIN}/og/default.png`,
   },
   {
     path: '/how-fsrs-works',
     canonical: `${ORIGIN}/how-fsrs-works`,
-    h1: 'How FSRS works',
+    h1: 'การทำงานของ FSRS',
     schemas: ['TechArticle', 'BreadcrumbList'],
     ogImage: `${ORIGIN}/og/how-fsrs-works.png`,
   },
@@ -42,7 +42,7 @@ for (const page of pages) {
     expect(res.status()).toBe(200)
     const html = await res.text()
 
-    expect(html).toMatch(/<html lang="en">/)
+    expect(html).toMatch(/<html lang="th">/)
     expect(html).toMatch(/<title>[^<]{10,70}<\/title>/)
     expect(metaContent(html, 'name', 'description')?.length).toBeGreaterThan(70)
     expect(metaContent(html, 'name', 'robots')).toMatch(/^index, follow/)
@@ -77,7 +77,7 @@ test('unknown URLs return a real 404 page', async ({ request }) => {
   const res = await request.get('/definitely/not/a/page')
   expect(res.status()).toBe(404)
   const html = await res.text()
-  expect(html).toContain('Page not found')
+  expect(html).toContain('ไม่พบหน้านี้')
   expect(html).toContain('<meta name="robots" content="noindex"/>')
 })
 

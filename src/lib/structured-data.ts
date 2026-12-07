@@ -23,7 +23,7 @@ export function websiteSchema(): JsonLd {
     name: SITE.name,
     url: absoluteUrl('/'),
     description: SITE.description,
-    inLanguage: 'en',
+    inLanguage: 'th',
     publisher: { '@id': ORGANIZATION_ID },
   }
 }
@@ -70,7 +70,7 @@ export function articleSchema(args: {
     image: absoluteUrl(args.imagePath),
     datePublished: args.datePublished,
     dateModified: args.dateModified,
-    inLanguage: 'en',
+    inLanguage: 'th',
     mainEntityOfPage: absoluteUrl(args.path),
     author: { '@id': ORGANIZATION_ID },
     publisher: { '@id': ORGANIZATION_ID },

@@ -23,7 +23,7 @@ describe('marketing pages', () => {
   it('FSRS guide has one h1, linked sections and article metadata', () => {
     wrap(<HowFsrsWorksPage />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    const toc = screen.getByRole('navigation', { name: 'On this page' })
+    const toc = screen.getByRole('navigation', { name: 'ในหน้านี้' })
     for (const link of toc.querySelectorAll('a')) {
       const id = link.getAttribute('href')?.slice(1) ?? ''
       expect(document.getElementById(id)).not.toBeNull()
@@ -37,14 +37,14 @@ describe('marketing pages', () => {
   it('FSRS guide shows the default 90% retention row equal to stability', () => {
     wrap(<HowFsrsWorksPage />)
     expect(
-      screen.getByRole('cell', { name: '90% (default)' }).nextElementSibling,
-    ).toHaveTextContent('10 days')
+      screen.getByRole('cell', { name: '90% (ค่าเริ่มต้น)' }).nextElementSibling,
+    ).toHaveTextContent('10 วัน')
   })
 
   it('404 page is noindex', () => {
     wrap(<NotFoundPage />)
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Page not found' }),
+      screen.getByRole('heading', { level: 1, name: 'ไม่พบหน้านี้' }),
     ).toBeInTheDocument()
     expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
       'content',

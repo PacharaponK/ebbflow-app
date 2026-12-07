@@ -12,12 +12,12 @@ function collectErrors(page: Page): string[] {
 test('home hydrates cleanly and links to the guide client-side', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Remember more.')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('จำได้มากขึ้น')
 
-  await page.getByRole('banner').getByRole('link', { name: 'How FSRS works' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'การทำงานของ FSRS' }).click()
   await expect(page).toHaveURL('/how-fsrs-works')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('How FSRS works')
-  await expect(page).toHaveTitle('How FSRS works · Ebbflow')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('การทำงานของ FSRS')
+  await expect(page).toHaveTitle('การทำงานของ FSRS · Ebbflow')
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1)
   expect(errors).toEqual([])
 })
@@ -25,8 +25,8 @@ test('home hydrates cleanly and links to the guide client-side', async ({ page }
 test('the app shell loads from the SPA fallback', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/app')
-  await expect(page.getByRole('heading', { level: 1, name: 'Decks' })).toBeVisible()
-  await expect(page).toHaveTitle('Decks · Ebbflow')
+  await expect(page.getByRole('heading', { level: 1, name: 'สำรับการ์ด' })).toBeVisible()
+  await expect(page).toHaveTitle('สำรับการ์ด · Ebbflow')
   expect(errors).toEqual([])
 })
 
@@ -34,8 +34,8 @@ test('the 404 page hydrates at any unknown URL', async ({ page }) => {
   const errors = collectErrors(page)
   const res = await page.goto('/some/deep/link')
   expect(res?.status()).toBe(404)
-  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
-  await page.getByRole('link', { name: 'Back to home' }).click()
+  await expect(page.getByRole('heading', { name: 'ไม่พบหน้านี้' })).toBeVisible()
+  await page.getByRole('link', { name: 'กลับหน้าหลัก' }).click()
   await expect(page).toHaveURL('/')
   expect(errors.filter((e) => !e.includes('404'))).toEqual([])
 })

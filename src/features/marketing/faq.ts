@@ -1,33 +1,33 @@
-/** Landing-page FAQ. Rendered as HTML and as FAQPage structured data. */
+/** คำถามที่พบบ่อยในหน้าแรก ใช้เรนเดอร์ทั้ง HTML และข้อมูลโครงสร้าง FAQPage */
 export const FAQ: { question: string; answer: string }[] = [
   {
-    question: 'What is FSRS?',
+    question: 'FSRS คืออะไร?',
     answer:
-      'FSRS (Free Spaced Repetition Scheduler) is an open-source spaced repetition algorithm. It models each memory with three numbers, difficulty, stability and retrievability, and uses them to predict the probability that you can still recall a card. Reviews are scheduled for when that probability falls to your chosen target.',
+      'FSRS (Free Spaced Repetition Scheduler) คืออัลกอริทึมการทบทวนแบบเว้นระยะแบบโอเพนซอร์ส โดยจำลองความจำของการ์ดแต่ละใบด้วยตัวเลขสามค่า ได้แก่ ความยาก (Difficulty) ความเสถียรของความจำ (Stability) และโอกาสในการนึกออก (Retrievability) เพื่อจัดตารางทบทวนในช่วงเวลาที่โอกาสนึกออกลดลงถึงเป้าหมายที่คุณกำหนดไว้',
   },
   {
-    question: 'How is FSRS different from older algorithms like SM-2?',
+    question: 'FSRS แตกต่างจากอัลกอริทึมเก่าอย่าง SM-2 อย่างไร?',
     answer:
-      'SM-2 multiplies each interval by a fixed “ease” factor and never estimates how likely you are to remember. FSRS predicts recall probability directly, is trained on large collections of real review data, and can be fitted to your own history. In open benchmarks on real review data it predicts forgetting more accurately, so reviews land closer to the moment you would actually forget.',
+      'SM-2 คูณช่วงเวลาทบทวนด้วยค่าคงที่และไม่เคยประเมินความน่าจะเป็นในการจำได้จริง แต่ FSRS คาดการณ์โอกาสจำได้โดยตรง ผ่านการเทรนจากข้อมูลการทบทวนจริงจำนวนมาก และสามารถปรับให้เข้ากับสถิติส่วนตัวของคุณได้ จึงทำนายช่วงเวลาลืมได้แม่นยำกว่าและลดการทบทวนที่สูญเปล่า',
   },
   {
-    question: 'Do I need an account?',
+    question: 'จำเป็นต้องสมัครบัญชีไหม?',
     answer:
-      'No. Ebbflow stores everything locally in your browser and works without signing in. Optional sync between devices is planned for later, and it will be opt-in.',
+      'ไม่ต้อง Ebbflow เก็บข้อมูลทั้งหมดไว้ในเบราว์เซอร์ของคุณและใช้งานได้ทันทีโดยไม่ต้องลงชื่อเข้าใช้ ฟีเจอร์ซิงค์ข้ามอุปกรณ์มีแผนพัฒนาเพิ่มเติมในภายหลังโดยจะเป็นทางเลือกให้เปิดใช้เองเท่านั้น',
   },
   {
-    question: 'Is my data private?',
+    question: 'ข้อมูลของฉันเป็นส่วนตัวหรือไม่?',
     answer:
-      'Yes. Your cards and review history stay on your device by default. Even personalising the FSRS parameters runs locally in your browser.',
+      'เป็นส่วนตัวเต็มรูปแบบ แฟลชการ์ดและประวัติการทบทวนของคุณจะอยู่บนอุปกรณ์ของคุณเป็นค่าเริ่มต้น แม้แต่การปรับแต่งพารามิเตอร์ FSRS ก็ประมวลผลในเบราว์เซอร์ของคุณทั้งหมด',
   },
   {
-    question: 'Can I import my existing flashcards?',
+    question: 'นำเข้าแฟลชการ์ดที่มีอยู่แล้วได้ไหม?',
     answer:
-      'Import from CSV files and from .apkg deck packages is planned, including review history, so FSRS can start from what you have already learned.',
+      'มีแผนรองรับการนำเข้าจากไฟล์ CSV และแพ็กเกจสำรับ .apkg รวมถึงประวัติการทบทวนเดิม เพื่อให้ FSRS คำนวณต่อจากสิ่งที่คุณเรียนรู้ไปแล้วได้ทันที',
   },
   {
-    question: 'Is Ebbflow ready to use?',
+    question: 'ตอนนี้ Ebbflow พร้อมใช้งานจริงแล้วหรือยัง?',
     answer:
-      'Not yet. Ebbflow is in early development and is being built in the open, starting with decks, cards and FSRS review sessions. This page describes what it is designed to do.',
+      'ยังอยู่ในช่วงเริ่มต้นการพัฒนา Ebbflow กำลังถูกพัฒนาแบบเปิดเผย โดยเริ่มจากระบบสำรับ การ์ด และเซสชันทบทวนด้วย FSRS หน้านี้แสดงแนวคิดและสิ่งที่แอปถูกออกแบบมาให้ทำได้',
   },
 ]
