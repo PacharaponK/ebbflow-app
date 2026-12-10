@@ -1,0 +1,319 @@
+import { Dexie } from 'dexie'
+import { db, DEFAULT_CONFIG_ID, EbbflowDB } from '@/db/db'
+import {
+  createDeck,
+  createNote,
+  deleteDeck,
+  deleteNote,
+  ensureDefaultConfig,
+  getDeck,
+  listCardsByDeck,
+  listDecks,
+  listNotesByDeck,
+  listTodayLogsByDeck,
+  readDeckConfig,
+  recordReview,
+  undoReview,
+  updateDeck,
+  updateNote,
+} from '@/db/repositories'
+import { CardState, Rating } from '@/db/types'
+import { DEFAULT_DECK_CONFIG } from '@/scheduler/defaults'
+import { createScheduler } from '@/scheduler/fsrs'
+
+const NOW = new Date('2026-03-10T12:00:00').getTime()
+let database: EbbflowDB
+
+beforeEach(() => {
+  database = new EbbflowDB(`repo-test-${crypto.randomUUID()}`)
+})
+
+afterEach(async () => {
+  database.close()
+  await Dexie.delete(database.name)
+})
+
+describe('database schema', () => {
+  it('exposes the planned tables on the shared instance', () => {
+    expect(db.tables.map((t) => t.name).toSorted()).toEqual(
+      ['cards', 'deckConfigs', 'decks', 'media', 'notes', 'reviewLogs'].toSorted(),
+    )
+  })
+})
+
+describe('deck repository', () => {
+  it('creates the default config once and links new decks to it', async () => {
+    const first = await createDeck({ name: '  Japanese  ' }, NOW, database)
+    await createDeck({ name: 'Thai', description: ' vocab ' }, NOW + 1, database)
+
+    expect(first.name).toBe('Japanese')
+    expect(first.configId).toBe(DEFAULT_CONFIG_ID)
+    expect(await database.deckConfigs.count()).toBe(1)
+    const decks = await listDecks(database)
+    expect(decks.map((d) => d.name)).toEqual(['Japanese', 'Thai'])
+    expect(decks[1]?.description).toBe('vocab')
+  })
+
+  it('rejects blank names', async () => {
+    await expect(createDeck({ name: '   ' }, NOW, database)).rejects.toThrow(
+      'กรุณาระบุชื่อสำรับ',
+    )
+  })
+
+  it('renames and clears the description', async () => {
+    const deck = await createDeck({ name: 'A', description: 'old' }, NOW, database)
+    const updated = await updateDeck(
+      deck.id,
+      { name: 'B', description: '' },
+      NOW + 5,
+      database,
+    )
+    expect(updated).toMatchObject({ name: 'B', updatedAt: NOW + 5 })
+    expect(updated.description).toBeUndefined()
+    await expect(updateDeck(deck.id, { name: ' ' }, NOW, database)).rejects.toThrow(
+      'กรุณาระบุชื่อสำรับ',
+    )
+  })
+
+  it('soft-deletes a deck with its notes and cards', async () => {
+    const deck = await createDeck({ name: 'A' }, NOW, database)
+    const other = await createDeck({ name: 'B' }, NOW, database)
+    await createNote(
+      { deckId: deck.id, type: 'basic-reversed', front: 'f', back: 'b' },
+      NOW,
+      database,
+    )
+    await createNote(
+      { deckId: other.id, type: 'basic', front: 'x', back: 'y' },
+      NOW,
+      database,
+    )
+
+    await deleteDeck(deck.id, NOW + 10, database)
+
+    expect(await getDeck(deck.id, database)).toBeUndefined()
+    expect((await listDecks(database)).map((d) => d.id)).toEqual([other.id])
+    expect(await listNotesByDeck(deck.id, database)).toEqual([])
+    expect(await listCardsByDeck(deck.id, database)).toEqual([])
+    // Rows stay for sync, marked deleted.
+    const raw = await database.cards.where('deckId').equals(deck.id).toArray()
+    expect(raw).toHaveLength(2)
+    expect(raw.every((c) => c.deletedAt === NOW + 10)).toBe(true)
+    expect(await listCardsByDeck(other.id, database)).toHaveLength(1)
+  })
+})
+
+describe('note repository', () => {
+  it('creates one card for Basic and two for Basic + Reversed', async () => {
+    const deck = await createDeck({ name: 'A' }, NOW, database)
+    const basic = await createNote(
+      {
+        deckId: deck.id,
+        type: 'basic',
+        front: ' cat ',
+        back: ' แมว ',
+        tags: [' a ', ''],
+      },
+      NOW,
+      database,
+    )
+    const reversed = await createNote(
+      { deckId: deck.id, type: 'basic-reversed', front: 'dog', back: 'หมา' },
+      NOW + 1,
+      database,
+    )
+
+    expect(basic.note.fields).toEqual({ Front: 'cat', Back: 'แมว' })
+    expect(basic.note.tags).toEqual(['a'])
+    expect(basic.cards.map((c) => c.ordinal)).toEqual([0])
+    expect(reversed.cards.map((c) => c.ordinal)).toEqual([0, 1])
+    for (const card of [...basic.cards, ...reversed.cards]) {
+      expect(card).toMatchObject({
+        deckId: deck.id,
+        state: CardState.New,
+        due: card.createdAt,
+        reps: 0,
+        lapses: 0,
+        suspended: false,
+      })
+    }
+    expect(await listCardsByDeck(deck.id, database)).toHaveLength(3)
+    // Newest first.
+    expect((await listNotesByDeck(deck.id, database)).map((n) => n.id)).toEqual([
+      reversed.note.id,
+      basic.note.id,
+    ])
+  })
+
+  it('rejects empty sides without writing anything', async () => {
+    const deck = await createDeck({ name: 'A' }, NOW, database)
+    await expect(
+      createNote(
+        { deckId: deck.id, type: 'basic', front: ' ', back: 'b' },
+        NOW,
+        database,
+      ),
+    ).rejects.toThrow('กรุณากรอกข้อความด้านหน้า')
+    expect(await database.notes.count()).toBe(0)
+    expect(await database.cards.count()).toBe(0)
+  })
+
+  it('converts between Basic and Basic + Reversed, restoring the reverse card', async () => {
+    const deck = await createDeck({ name: 'A' }, NOW, database)
+    const { note, cards } = await createNote(
+      { deckId: deck.id, type: 'basic', front: 'f', back: 'b' },
+      NOW,
+      database,
+    )
+
+    const toReversed = await updateNote(
+      note.id,
+      { type: 'basic-reversed', back: 'b2' },
+      NOW + 1,
+      database,
+    )
+    expect(toReversed.note).toMatchObject({
+      type: 'basic-reversed',
+      fields: { Back: 'b2' },
+    })
+    expect(toReversed.cards.map((c) => c.ordinal)).toEqual([0, 1])
+    expect(toReversed.cards[0]?.id).toBe(cards[0]?.id)
+    const reverseId = toReversed.cards[1]?.id
+
+    const toBasic = await updateNote(note.id, { type: 'basic' }, NOW + 2, database)
+    expect(toBasic.cards.map((c) => c.ordinal)).toEqual([0])
+    expect(await listCardsByDeck(deck.id, database)).toHaveLength(1)
+
+    const back = await updateNote(note.id, { type: 'basic-reversed' }, NOW + 3, database)
+    expect(back.cards[1]?.id).toBe(reverseId) // review history kept
+    expect(back.cards[1]?.deletedAt).toBeUndefined()
+    expect(await listCardsByDeck(deck.id, database)).toHaveLength(2)
+  })
+
+  it('soft-deletes a note and its cards', async () => {
+    const deck = await createDeck({ name: 'A' }, NOW, database)
+    const { note } = await createNote(
+      { deckId: deck.id, type: 'basic-reversed', front: 'f', back: 'b' },
+      NOW,
+      database,
+    )
+    await deleteNote(note.id, NOW + 1, database)
+    expect(await listNotesByDeck(deck.id, database)).toEqual([])
+    expect(await listCardsByDeck(deck.id, database)).toEqual([])
+    await expect(updateNote(note.id, { front: 'x' }, NOW, database)).rejects.toThrow(
+      'ไม่พบโน้ตที่ต้องการแก้ไข',
+    )
+  })
+})
+
+describe('deck configs', () => {
+  it('readDeckConfig falls back to defaults without writing', async () => {
+    const config = await readDeckConfig('missing', database)
+    expect(config).toMatchObject(DEFAULT_DECK_CONFIG)
+    expect(await database.deckConfigs.count()).toBe(0)
+    await ensureDefaultConfig(NOW, database)
+    expect(await database.deckConfigs.count()).toBe(1)
+  })
+})
+
+describe('review transaction', () => {
+  it('updates the card and appends a log atomically, and undo reverts both', async () => {
+    const scheduler = await createScheduler(DEFAULT_DECK_CONFIG)
+    const deck = await createDeck({ name: 'A' }, NOW, database)
+    const {
+      cards: [card],
+    } = await createNote(
+      { deckId: deck.id, type: 'basic', front: 'f', back: 'b' },
+      NOW,
+      database,
+    )
+    if (!card) throw new Error('card missing')
+
+    const reviewAt = NOW + 60_000
+    const result = await recordReview(
+      { card, rating: Rating.Good, scheduler, now: reviewAt, durationMs: 4321.6 },
+      database,
+    )
+
+    const stored = await database.cards.get(card.id)
+    expect(stored).toEqual(result.card)
+    expect(stored?.reps).toBe(1)
+    expect(stored?.updatedAt).toBe(reviewAt)
+    expect(stored?.due).toBeGreaterThan(reviewAt)
+
+    const logs = await listTodayLogsByDeck(deck.id, reviewAt, 4, database)
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toMatchObject({
+      id: result.log.id,
+      cardId: card.id,
+      noteId: card.noteId,
+      rating: Rating.Good,
+      reviewedAt: reviewAt,
+      durationMs: 4322,
+      before: { state: CardState.New },
+    })
+
+    await undoReview(result.undo, database)
+    expect(await database.cards.get(card.id)).toEqual(card)
+    expect(await database.reviewLogs.count()).toBe(0)
+  })
+
+  it('writes nothing when scheduling throws', async () => {
+    const deck = await createDeck({ name: 'A' }, NOW, database)
+    const {
+      cards: [card],
+    } = await createNote(
+      { deckId: deck.id, type: 'basic', front: 'f', back: 'b' },
+      NOW,
+      database,
+    )
+    if (!card) throw new Error('card missing')
+    const failing = {
+      version: 'FSRS-7' as const,
+      preview: () => {
+        throw new Error('nope')
+      },
+      review: () => {
+        throw new Error('nope')
+      },
+      retrievability: () => 0,
+    }
+    await expect(
+      recordReview(
+        { card, rating: Rating.Good, scheduler: failing, now: NOW, durationMs: 1 },
+        database,
+      ),
+    ).rejects.toThrow('nope')
+    expect(await database.cards.get(card.id)).toEqual(card)
+    expect(await database.reviewLogs.count()).toBe(0)
+  })
+
+  it('only returns logs from the current learning day', async () => {
+    const deck = await createDeck({ name: 'A' }, NOW, database)
+    const base = {
+      cardId: 'c',
+      noteId: 'n',
+      deckId: deck.id,
+      rating: Rating.Good,
+      durationMs: 1,
+      before: {
+        due: 0,
+        lastReview: null,
+        stability: 0,
+        difficulty: 0,
+        state: CardState.New,
+        scheduleStatus: 'new' as const,
+        scheduledDays: 0,
+        learningStep: 0,
+      },
+    }
+    const dayStart = new Date('2026-03-10T04:00:00').getTime()
+    await database.reviewLogs.bulkAdd([
+      { ...base, id: 'old', reviewedAt: dayStart - 1 },
+      { ...base, id: 'today', reviewedAt: dayStart },
+      { ...base, id: 'other-deck', deckId: 'x', reviewedAt: NOW },
+    ])
+    const logs = await listTodayLogsByDeck(deck.id, NOW, 4, database)
+    expect(logs.map((l) => l.id)).toEqual(['today'])
+  })
+})

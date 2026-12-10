@@ -8,5 +8,9 @@ export default [
     route('*', 'routes/not-found.tsx'),
   ]),
   // The app itself: client-rendered from __spa-fallback.html, noindex.
-  route('app', 'routes/app-layout.tsx', [index('routes/app-home.tsx')]),
+  route('app', 'routes/app-layout.tsx', [
+    index('routes/app-home.tsx'),
+    route('decks/:deckId', 'routes/app-deck.tsx'),
+    route('decks/:deckId/review', 'routes/app-review.tsx'),
+  ]),
 ] satisfies RouteConfig

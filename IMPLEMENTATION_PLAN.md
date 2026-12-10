@@ -50,15 +50,14 @@ It is a personal project: a polished, offline-capable web app (decks, cards, rev
 | `.apkg` import | **JSZip** + **sql.js** (SQLite → WASM) | Parse Anki package files in the browser |
 | PWA | **vite-plugin-pwa** (Workbox) | Service worker, offline caching, install prompt |
 | Unit tests | **Vitest** + **Testing Library** | Native Vite integration |
-| E2E tests | **Playwright** | Cross-browser end-to-end flows |
 | Lint / format | **oxlint** + **Prettier** | Consistent code. oxlint is the Vite template default and, unlike typescript-eslint (TS < 6.1 only), works with TypeScript 7 |
 | Hosting | **Vercel** or **Netlify** | Free static hosting with preview deploys |
 
 > Verify current major versions when scaffolding. In particular, check the `ts-fsrs` changelog, because the `Card` fields changed between major versions (for example, `learning_steps` was added in v5).
 >
-> **Scaffolded 7 Dec 2026:** TypeScript 7, Vite 8, React 19.3, Tailwind 4.3, React Router 8, Dexie 4.4, ts-fsrs 6, Vitest 5, Playwright 1.65, Node 24 (`.nvmrc`; React Router 8 and ts-fsrs 6 both need it).
+> **Scaffolded 7 Dec 2026:** TypeScript 7, Vite 8, React 19.3, Tailwind 4.3, React Router 8, Dexie 4.4, ts-fsrs 6, Vitest 5, Node 24 (`.nvmrc`; React Router 8 and ts-fsrs 6 both need it).
 >
-> **ts-fsrs 6 changes Phase 1.** It introduces FSRS-7 (the new default model) and a new async `DefaultScheduler` API with camelCase card fields (`dueAt`, `lastReviewAt`, `learningStep`, `scheduleStatus`) and `{ card, revlog }` results. Revise §4.2 and §6.2 against it before writing the scheduler wrapper, and decide FSRS-6 vs FSRS-7 per collection (imported histories without full review logs must stay on FSRS-6).
+> **ts-fsrs 6 (resolved 8 Dec 2026).** ts-fsrs 6 adds FSRS-7 (its default model) and an async `DefaultScheduler` API: camelCase cards (`dueAt`, `lastReviewAt`, `stabilityFast`, `learningStep`, `scheduleStatus`), `{ card, revlog }` results, and a revlog that records the card *before* the answer. §4.2 and §6 now follow it. New decks use FSRS-7; `DeckConfig.fsrsVersion` keeps imported histories without full review logs on FSRS-6.
 
 ---
 
@@ -112,90 +111,70 @@ A **Note** holds the content (fields). A **Card** is one reviewable direction of
 
 ### 4.2 TypeScript schema
 
+Implemented in `src/db/types.ts`. Times are epoch milliseconds, so records survive IndexedDB and JSON unchanged; the scheduler converts to and from ts-fsrs's `Date`s. `erasableSyntaxOnly` rules out `enum`, so `CardState` and `Rating` are `as const` objects with matching union types.
+
 ```ts
-// src/db/types.ts
-export type ID = string; // nanoid / uuid v7
+// src/db/types.ts (abridged)
+export type ID = string
+export const CardState = { New: 0, Learning: 1, Review: 2, Relearning: 3 } as const
+export const Rating = { Again: 1, Hard: 2, Good: 3, Easy: 4 } as const
+export type FsrsVersion = 'FSRS-6' | 'FSRS-7'
+export type Step = `${number}${'m' | 'h' | 'd'}` // '1m', '10m', '1d'
 
 export interface Deck {
-  id: ID;
-  name: string;            // supports "Parent::Child" hierarchy
-  description?: string;
-  configId: ID;
-  createdAt: number;       // epoch ms
-  updatedAt: number;
-  deletedAt?: number;      // soft delete (needed for sync)
+  id: ID; name: string /* "Parent::Child" */; description?: string; configId: ID
+  createdAt: number; updatedAt: number; deletedAt?: number // soft delete (sync)
 }
 
 export interface DeckConfig {
-  id: ID;
-  name: string;
-  newPerDay: number;            // default 20
-  reviewsPerDay: number;        // default 200
-  requestRetention: number;     // default 0.9
-  maximumInterval: number;      // days, default 36500
-  learningSteps: string[];      // e.g. ["1m", "10m"]
-  relearningSteps: string[];    // e.g. ["10m"]
-  enableFuzz: boolean;
-  fsrsWeights: number[] | null; // null = use library defaults
-  updatedAt: number;
+  id: ID; name: string
+  newPerDay: number              // 20
+  reviewsPerDay: number          // 200
+  fsrsVersion: FsrsVersion       // 'FSRS-7'; 'FSRS-6' for imported histories
+  desiredRetention: number       // 0.9
+  maximumInterval: number        // days, 36500
+  learningSteps: Step[]          // ['1m', '10m']
+  relearningSteps: Step[]        // ['10m']
+  allowModelOverride: boolean    // true: FSRS-7 may skip steps when it predicts longer
+  enableFuzz: boolean            // true (deterministic per card id)
+  weights: number[] | null       // null = the version's preset
+  updatedAt: number
 }
-
-export type NoteType = 'basic' | 'basic-reversed' | 'cloze';
 
 export interface Note {
-  id: ID;
-  deckId: ID;
-  type: NoteType;
-  fields: Record<string, string>; // { Front, Back } or { Text, Extra }
-  tags: string[];
-  createdAt: number;
-  updatedAt: number;
-  deletedAt?: number;
+  id: ID; deckId: ID; type: 'basic' | 'basic-reversed' | 'cloze'
+  fields: Record<string, string>; tags: string[]
+  createdAt: number; updatedAt: number; deletedAt?: number
 }
 
-export enum CardState { New = 0, Learning = 1, Review = 2, Relearning = 3 }
-
-export interface Card {
-  id: ID;
-  noteId: ID;
-  deckId: ID;               // denormalised for fast queue queries
-  ordinal: number;          // 0 = forward, 1 = reverse, n = cloze n
-  // ---- FSRS memory state (mirrors ts-fsrs Card) ----
-  due: number;              // epoch ms
-  stability: number;
-  difficulty: number;
-  elapsedDays: number;
-  scheduledDays: number;
-  learningSteps: number;
-  reps: number;
-  lapses: number;
-  state: CardState;
-  lastReview?: number;
-  // ---- app flags ----
-  suspended: boolean;
-  buriedUntil?: number;
-  flag?: 1 | 2 | 3 | 4;
-  createdAt: number;
-  updatedAt: number;
-  deletedAt?: number;
+/** FSRS memory state, mirroring ts-fsrs 6. */
+export interface CardMemory {
+  due: number; lastReview: number | null
+  stability: number
+  stabilityFast?: number         // FSRS-7 only
+  difficulty: number
+  state: CardState
+  scheduleStatus: 'new' | 'learning' | 'review'
+  scheduledDays: number          // fractional under FSRS-7
+  learningStep: number
 }
 
-export enum Rating { Again = 1, Hard = 2, Good = 3, Easy = 4 }
+export interface Card extends CardMemory {
+  id: ID; noteId: ID; deckId: ID; ordinal: number // 0 fwd, 1 rev, n cloze
+  reps: number; lapses: number
+  suspended: boolean; buriedUntil?: number; flag?: 1 | 2 | 3 | 4
+  createdAt: number; updatedAt: number; deletedAt?: number
+}
 
+/** Append-only. Like ts-fsrs's revlog, records the card BEFORE the answer. */
 export interface ReviewLog {
-  id: ID;
-  cardId: ID;
-  deckId: ID;
-  rating: Rating;
-  state: CardState;         // state BEFORE the review
-  reviewedAt: number;
-  elapsedDays: number;
-  scheduledDays: number;
-  stability: number;        // after review
-  difficulty: number;       // after review
-  durationMs: number;       // answer time
+  id: ID; cardId: ID; noteId: ID /* sibling burying */; deckId: ID
+  rating: Rating; reviewedAt: number; durationMs: number
+  before: CardMemory
 }
 ```
+
+Defaults (`DEFAULT_DECK_CONFIG`, `newCardMemory(now)`, learn-ahead and rollover hour) live in `src/scheduler/defaults.ts`.
 
 ### 4.3 Dexie schema and indexes
 
@@ -256,13 +235,14 @@ ebbflow/
 │   ├── scheduler/
 │   │   ├── fsrs.ts             # ts-fsrs wrapper
 │   │   ├── types.ts            # Scheduler interface
+│   │   ├── defaults.ts         # default deck options, new-card state
 │   │   └── queue.ts            # daily queue builder
 │   ├── db/                     # Dexie schema, repositories, migrations
 │   ├── lib/                    # time utils, ids, rendering (cloze, KaTeX)
 │   ├── workers/                # web workers (apkg import, optimiser)
 ├── tests/
 │   ├── unit/
-│   └── e2e/
+│   └── node/
 ├── docs/                       # design notes, diagrams
 ├── IMPLEMENTATION_PLAN.md
 └── README.md
@@ -276,50 +256,46 @@ ebbflow/
 
 ```ts
 // src/scheduler/types.ts
-export interface ScheduleResult { card: Card; log: Omit<ReviewLog, 'id' | 'durationMs'>; }
+export type ReviewLogDraft = Omit<ReviewLog, 'id' | 'durationMs'>
+export interface ScheduleResult { card: Card; log: ReviewLogDraft }
+export interface PreviewOutcome extends ScheduleResult { intervalMs: number }
 
 export interface Scheduler {
-  /** Preview all four outcomes, used to label the answer buttons ("10m", "1d", "3d", "8d"). */
-  preview(card: Card, now: Date): Record<Rating, ScheduleResult>;
-  /** Apply one rating. */
-  review(card: Card, rating: Rating, now: Date): ScheduleResult;
-  /** Probability of recall right now, used for stats. */
-  retrievability(card: Card, now: Date): number;
+  readonly version: FsrsVersion
+  /** All four outcomes, for the answer-button labels ("1 นาที", "10 นาที", "5 วัน"). */
+  preview(card: Card, now: number): Record<Rating, PreviewOutcome>
+  review(card: Card, rating: Rating, now: number): ScheduleResult
+  /** 0 for cards never reviewed. */
+  retrievability(card: Card, now: number): number
 }
 ```
 
-### 6.2 FSRS wrapper (sketch)
+`now` is epoch ms and always passed in. Inputs are never mutated.
+
+### 6.2 FSRS wrapper
+
+`src/scheduler/fsrs.ts`. `createScheduler(config)` is async because ts-fsrs 6's `DefaultScheduler()` is; `getScheduler(config)` caches one scheduler per distinct configuration, so the review screen awaits it once.
 
 ```ts
-// src/scheduler/fsrs.ts
-import { fsrs, generatorParameters, type Card as FCard, Rating as FRating } from 'ts-fsrs';
-
-export function createFsrsScheduler(cfg: DeckConfig): Scheduler {
-  const f = fsrs(generatorParameters({
-    request_retention: cfg.requestRetention,
-    maximum_interval: cfg.maximumInterval,
-    enable_fuzz: cfg.enableFuzz,
-    ...(cfg.fsrsWeights ? { w: cfg.fsrsWeights } : {}),
-    // learning_steps / relearning_steps if supported by installed version
-  }));
-
-  return {
-    preview(card, now) {
-      const r = f.repeat(toFsrs(card), now);
-      return mapRatings(r, card);
-    },
-    review(card, rating, now) {
-      const { card: next, log } = f.next(toFsrs(card), now, rating as unknown as FRating);
-      return { card: fromFsrs(card, next), log: toLog(card, log) };
-    },
-    retrievability(card, now) {
-      return f.get_retrievability(toFsrs(card), now, false) as number;
-    },
-  };
-}
+const engine = await DefaultScheduler({
+  version: cfg.fsrsVersion,
+  desiredRetention: cfg.desiredRetention,
+  maximumInterval: cfg.maximumInterval,
+  learningSteps: cfg.learningSteps,
+  relearningSteps: cfg.relearningSteps,
+  allowModelOverride: cfg.allowModelOverride,
+  enableFuzz: cfg.enableFuzz,
+  ...(cfg.weights ? { weights: cfg.weights } : {}),
+})
+// review:          engine.review({ card: toFsrs(card), grade, now: new Date(now) }) → { card, revlog }
+// preview:         engine.preview({ card, now }) → iterable of { grade, card, revlog }
+// retrievability:  engine.model.forgettingCurve(card, engine.chrono.difference(lastReview, now))
 ```
 
-`toFsrs` and `fromFsrs` convert between Ebbflow's `Card` (epoch-ms numbers, camelCase) and ts-fsrs's `Card` (Dates, snake_case).
+- `toFsrs` / `memoryFrom` convert between Ebbflow's cards (epoch ms, `id`) and ts-fsrs's (`Date`s, `cardId`, required). App fields (`suspended`, `flag`, …) pass through untouched.
+- ts-fsrs's types differ per model version and do not narrow on a runtime `version`, so the wrapper describes the few members it uses in one local `FsrsEngine` interface. The unit tests pin that contract.
+- **Behaviour worth knowing:** with FSRS-7 and `allowModelOverride: true` (the library default, kept), Good on a new card can skip the learning steps and graduate straight to a multi-day interval. Turning it off gives Anki-style steps (Good → 10 min). Exposed in deck options.
+- FSRS-7 caps recall at 0.99999, and its `scheduledDays` are fractional.
 
 ### 6.3 Daily queue builder
 
@@ -337,8 +313,10 @@ buildQueue(deckIds, now, config):
   interleave: learning first (time-critical), then mix reviews and new cards
 ```
 
-- **Sibling burying**: after reviewing one card of a note, bury its siblings until the next day.
-- **"Today's counts"** are derived from `reviewLogs` with `reviewedAt ≥ dayStart`.
+- **Implemented** as the pure `buildQueue({ cards, todayLogs, limits, now })` in `src/scheduler/queue.ts`, returning `{ cards, counts, nextLearningDue }`. The deck list uses `counts`; the review screen rebuilds the queue after every answer so learning cards that fall due mid-session join it, and uses `nextLearningDue` for "come back in 8 minutes".
+- **Sibling burying** is derived, not written: new and review cards are skipped when another card of their note was answered today (from `todayLogs`, via `ReviewLog.noteId`) or is already queued. No `buriedUntil` writes are needed; `buriedUntil` stays for manual burying.
+- **"Today's counts"** are derived from `reviewLogs` with `reviewedAt ≥ dayStart`: new = distinct cards answered while New, reviews = answers given while in Review.
+- **Learning day** helpers (`learningDayStart`, `nextLearningDayStart`) are in `src/lib/time.ts`, with `formatInterval` for the Thai button labels.
 - **Undo**: keep the last N `(cardBefore, logId)` pairs in memory. Undo restores the card and deletes the log in a single Dexie transaction.
 
 ### 6.4 Review transaction
@@ -347,8 +325,8 @@ Each answer runs as **one atomic Dexie transaction**:
 
 ```ts
 await db.transaction('rw', db.cards, db.reviewLogs, async () => {
-  const { card, log } = scheduler.review(current, rating, now);
-  await db.cards.put({ ...card, updatedAt: now.getTime() });
+  const { card, log } = scheduler.review(current, rating, now); // now: epoch ms
+  await db.cards.put({ ...card, updatedAt: now });
   await db.reviewLogs.add({ ...log, id: newId(), durationMs });
 });
 ```
@@ -376,24 +354,24 @@ Each phase ends with a usable build.
 ### Phase 0 — Setup
 
 - [x] Scaffold: `npm create vite@latest ebbflow -- --template react-ts`
-- [x] Add Tailwind, shadcn/ui, React Router, Dexie, ts-fsrs, Vitest, Playwright, oxlint/Prettier (theme tokens from `docs/redesign.html`)
-- [x] Set up the Git repo, branch strategy, CI (GitHub Actions: lint, test, build)
+- [x] Add Tailwind, shadcn/ui, React Router, Dexie, ts-fsrs, Vitest, oxlint/Prettier (theme tokens from `docs/redesign.html`)
+- [x] Set up the Git repo, branch strategy, CI (GitHub Actions: lint, test, build) — pushed to GitHub, CI green
 - [x] SEO foundation: prerendered landing page and FSRS guide, per-page metadata, JSON-LD, sitemap, robots, social images, real 404s (§9.1)
-- [x] Deploy an empty shell to Vercel/Netlify (continuous deployment from `main`)
+- [x] Deploy an empty shell to Vercel/Netlify (continuous deployment from `main`) — deployed
 
 **Exit criteria:** CI is green and the deployed "Hello Ebbflow" app is reachable.
 
 ### Phase 1 — MVP: Decks, Cards, Review
 
-- [ ] Dexie schema plus repository functions (CRUD for decks, notes, cards)
-- [ ] Deck list page with due counts (new / learning / review)
-- [ ] Note editor (plain textarea first) for Basic and Basic + Reversed
-- [ ] FSRS scheduler wrapper plus unit tests
-- [ ] Queue builder plus unit tests (with a fixed `now`)
-- [ ] Review screen: show front → reveal → 4 rating buttons labelled with the next interval
-- [ ] Keyboard shortcuts: `Space` = reveal / Good, `1–4` = ratings, `Ctrl+Z` = undo
-- [ ] Atomic review transaction, plus undo
-- [ ] "Congratulations, you're done for today" screen
+- [x] Dexie schema plus repository functions (CRUD for decks, notes, cards) (`src/db/db.ts`, `src/db/repositories.ts`)
+- [x] Deck list page with due counts (new / learning / review)
+- [x] Note editor (plain textarea first) for Basic and Basic + Reversed
+- [x] FSRS scheduler wrapper plus unit tests (`src/scheduler/fsrs.ts`)
+- [x] Queue builder plus unit tests (with a fixed `now`) (`src/scheduler/queue.ts`)
+- [x] Review screen: show front → reveal → 4 rating buttons labelled with the next interval
+- [x] Keyboard shortcuts: `Space` = reveal / Good, `1–4` = ratings, `Ctrl+Z` = undo
+- [x] Atomic review transaction, plus undo
+- [x] "Congratulations, you're done for today" screen
 
 **Exit criteria:** create a deck, add 20 cards, review them, and see correct next-due dates persist across reloads.
 
@@ -467,7 +445,6 @@ Each phase ends with a usable build.
 | Unit | Vitest | FSRS scheduler wrapper, queue builder, cloze parser, apkg mapper, stats calculations, sync merge logic |
 | Component | Testing Library | Review screen flow, editor, deck options form |
 | Integration | Vitest + `fake-indexeddb` | Repositories and transactions against a real Dexie instance |
-| E2E | Playwright | Create deck → add cards → review → reload → verify; import apkg; offline mode |
 | Property-based | fast-check | Scheduler invariants: `due` is always in the future after a review, stability > 0, difficulty within [1, 10] |
 | Performance | Custom bench | Queue build and stats with 10k / 50k cards |
 
@@ -490,7 +467,7 @@ Each phase ends with a usable build.
 - **Metadata**: every page renders `<Seo>` (title, description, canonical, Open Graph, Twitter card, robots, JSON-LD). React 19 hoists these tags into `<head>`.
 - **Canonical origin**: `SITE_URL` env var, else Vercel's `VERCEL_PROJECT_PRODUCTION_URL`, else localhost (with a build warning).
 - **Unknown URLs** return `404.html` with a real 404 status (no soft 404s); `/path/` redirects to `/path`.
-- **Adding a public page**: add the route in `src/routes.ts`, add it to `publicRoutes`, render `<Seo path=…>`, and optionally a social image in `scripts/generate-images.mjs`. The E2E suite checks metadata on every page in its list.
+- **Adding a public page**: add the route in `src/routes.ts`, add it to `publicRoutes`, render `<Seo path=…>`, and optionally a social image in `scripts/generate-images.mjs`.
 
 ---
 

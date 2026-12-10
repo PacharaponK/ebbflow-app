@@ -1,3 +1,3 @@
-import { AppHomePage } from '@/features/app-shell/AppHomePage'
+import { DeckListPage } from '@/features/decks/DeckListPage'
 
-export default AppHomePage
+export default DeckListPage

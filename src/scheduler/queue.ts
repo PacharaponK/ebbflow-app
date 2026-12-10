@@ -1,0 +1,122 @@
+import type { Card, DeckConfig, ID, ReviewLog } from '@/db/types'
+import { CardState } from '@/db/types'
+import { learningDayStart, nextLearningDayStart } from '@/lib/time'
+import { DEFAULT_ROLLOVER_HOUR, LEARN_AHEAD_MS } from './defaults'
+
+export interface QueueInput {
+  /** Candidate cards, e.g. every card in a deck. Deleted, suspended and buried are skipped. */
+  cards: readonly Card[]
+  /** Review logs of the current learning day; older ones are ignored. */
+  todayLogs: readonly ReviewLog[]
+  limits: Pick<DeckConfig, 'newPerDay' | 'reviewsPerDay'>
+  now: number
+  rolloverHour?: number
+  learnAheadMs?: number
+}
+
+export interface QueueCounts {
+  new: number
+  learning: number
+  review: number
+}
+
+export interface Queue {
+  /** Cards to show, in order: learning cards first, then reviews and new cards interleaved. */
+  cards: Card[]
+  counts: QueueCounts
+  /** When the next learning card left for today falls due; null if none. */
+  nextLearningDue: number | null
+}
+
+const isLearning = (card: Card) =>
+  card.state === CardState.Learning || card.state === CardState.Relearning
+
+const byDue = (a: Card, b: Card) => a.due - b.due || a.id.localeCompare(b.id)
+const byCreation = (a: Card, b: Card) =>
+  a.createdAt - b.createdAt || a.ordinal - b.ordinal || a.id.localeCompare(b.id)
+
+/**
+ * Builds today's review queue. Pure: rebuild it after every answer so learning cards that
+ * fall due mid-session join the queue.
+ *
+ * Only one card per note is shown each day (sibling burying): new and review cards are
+ * skipped when another card of their note was answered today or is already queued.
+ */
+export function buildQueue(input: QueueInput): Queue {
+  const { now, limits } = input
+  const learnAheadMs = input.learnAheadMs ?? LEARN_AHEAD_MS
+  const dayStart = learningDayStart(now, input.rolloverHour ?? DEFAULT_ROLLOVER_HOUR)
+  const dayEnd = nextLearningDayStart(dayStart)
+
+  const logs = input.todayLogs.filter((log) => log.reviewedAt >= dayStart)
+  const newDone = new Set(
+    logs.filter((log) => log.before.state === CardState.New).map((log) => log.cardId),
+  ).size
+  const reviewsDone = logs.filter((log) => log.before.state === CardState.Review).length
+
+  const available = input.cards.filter(
+    (card) =>
+      card.deletedAt === undefined &&
+      !card.suspended &&
+      !(card.buriedUntil !== undefined && card.buriedUntil > now),
+  )
+
+  const learning: Card[] = []
+  let nextLearningDue: number | null = null
+  for (const card of available) {
+    if (!isLearning(card) || card.due >= dayEnd) continue
+    if (card.due <= now + learnAheadMs) learning.push(card)
+    else nextLearningDue = Math.min(nextLearningDue ?? Infinity, card.due)
+  }
+  learning.sort(byDue)
+
+  const answeredToday = new Map<ID, Set<ID>>()
+  for (const log of logs) {
+    const cards = answeredToday.get(log.noteId) ?? new Set<ID>()
+    answeredToday.set(log.noteId, cards.add(log.cardId))
+  }
+  const siblingAnswered = (card: Card) =>
+    [...(answeredToday.get(card.noteId) ?? [])].some((id) => id !== card.id)
+
+  const takenNotes = new Set<ID>(learning.map((card) => card.noteId))
+  const take = (candidates: Card[], limit: number): Card[] => {
+    const picked: Card[] = []
+    for (const card of candidates) {
+      if (picked.length >= limit) break
+      if (siblingAnswered(card) || takenNotes.has(card.noteId)) continue
+      takenNotes.add(card.noteId)
+      picked.push(card)
+    }
+    return picked
+  }
+
+  const reviews = take(
+    available
+      .filter((c) => c.state === CardState.Review && c.due < dayEnd)
+      .toSorted(byDue),
+    Math.max(0, limits.reviewsPerDay - reviewsDone),
+  )
+  const fresh = take(
+    available.filter((c) => c.state === CardState.New).toSorted(byCreation),
+    Math.max(0, limits.newPerDay - newDone),
+  )
+
+  return {
+    cards: [...learning, ...interleave(reviews, fresh)],
+    counts: { new: fresh.length, learning: learning.length, review: reviews.length },
+    nextLearningDue,
+  }
+}
+
+/** Spreads `b` evenly through `a`, keeping each list's order. Ties go to `a`. */
+export function interleave<T>(a: readonly T[], b: readonly T[]): T[] {
+  const out: T[] = []
+  let i = 0
+  let j = 0
+  while (i < a.length || j < b.length) {
+    const progressA = i < a.length ? (i + 0.5) / a.length : Infinity
+    const progressB = j < b.length ? (j + 0.5) / b.length : Infinity
+    out.push(progressA <= progressB ? a[i++]! : b[j++]!)
+  }
+  return out
+}

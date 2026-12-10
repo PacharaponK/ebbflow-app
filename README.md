@@ -9,8 +9,8 @@ See [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) for the roadmap and
 ## Stack
 
 React 19 · TypeScript 7 · Vite 8 · React Router 8 (framework mode, static) · Tailwind CSS 4 +
-shadcn/ui · Dexie (IndexedDB) · ts-fsrs 6 · Zustand · Vitest + Testing Library · Playwright ·
-oxlint + Prettier
+shadcn/ui · Dexie (IndexedDB) · ts-fsrs 6 · Zustand · Vitest + Testing Library · oxlint +
+Prettier
 
 ## Getting started
 
@@ -23,19 +23,16 @@ npm run dev
 
 ## Scripts
 
-| Script             | What it does                                                    |
-| ------------------ | --------------------------------------------------------------- |
-| `npm run dev`      | Start the dev server                                            |
-| `npm run build`    | Typecheck, then build and prerender to `build/client/`          |
-| `npm run preview`  | Serve the build exactly as Vercel will (rewrites, headers, 404) |
-| `npm run check`    | Format check, lint, typecheck and unit tests                    |
-| `npm run lint`     | oxlint (warnings fail the run)                                  |
-| `npm run format`   | Format everything with Prettier                                 |
-| `npm test`         | Unit and component tests (Vitest, jsdom)                        |
-| `npm run test:e2e` | Playwright tests against the production build                   |
-| `npm run images`   | Regenerate social preview images and app icons into `public/`   |
-
-First-time E2E setup: `npx playwright install chromium`.
+| Script            | What it does                                                    |
+| ----------------- | --------------------------------------------------------------- |
+| `npm run dev`     | Start the dev server                                            |
+| `npm run build`   | Typecheck, then build and prerender to `build/client/`          |
+| `npm run preview` | Serve the build exactly as Vercel will (rewrites, headers, 404) |
+| `npm run check`   | Format check, lint, typecheck and unit tests                    |
+| `npm run lint`    | oxlint (warnings fail the run)                                  |
+| `npm run format`  | Format everything with Prettier                                 |
+| `npm test`        | Unit and component tests (Vitest, jsdom)                        |
+| `npm run images`  | Regenerate social preview images and app icons into `public/`   |
 
 ## Project layout
 
@@ -53,7 +50,6 @@ src/
   lib/                  utilities, site constants, structured data
 tests/
   unit/  node/          Vitest tests
-  e2e/                  Playwright specs (SEO checks run against raw HTML)
 ```
 
 ## SEO

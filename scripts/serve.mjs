@@ -1,5 +1,5 @@
-// Serves build/client the way Vercel does, driven by vercel.json, so `npm run preview` and the
-// Playwright tests exercise the real production routing: static files first, then rewrites,
+// Serves build/client the way Vercel does, driven by vercel.json, so `npm run preview`
+// exercises the real production routing: static files first, then rewrites,
 // then 404.html with a 404 status. Headers and trailing-slash redirects are applied too.
 //
 // Supported vercel.json subset: "rewrites" and "headers" whose "source" is a plain path or a

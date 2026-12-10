@@ -28,15 +28,7 @@
       }
     ]
   },
-  "ignorePatterns": [
-    "build",
-    ".react-router",
-    "dist",
-    "coverage",
-    "playwright-report",
-    "test-results",
-    "docs"
-  ],
+  "ignorePatterns": ["build", ".react-router", "dist", "coverage", "docs"],
   "overrides": [
     {
       "files": ["src/components/ui/**", "src/root.tsx", "src/routes/**"],

@@ -1,0 +1,284 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { type FormEvent, useId, useState } from 'react'
+import { Link } from 'react-router'
+import { Seo } from '@/components/Seo'
+import { createDeck, deleteDeck, updateDeck } from '@/db/repositories'
+import { useNow } from '@/lib/use-now'
+import {
+  dangerButton,
+  fieldClass,
+  ghostButton,
+  labelClass,
+  panelClass,
+  primaryButton,
+  secondaryButton,
+} from '@/features/app-shell/styles'
+import { type DeckSummary, loadDeckSummaries } from './deck-data'
+import { DueCounts } from './DueCounts'
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'เกิดข้อผิดพลาด ลองอีกครั้ง'
+}
+
+export function DeckListPage() {
+  const now = useNow()
+  const summaries = useLiveQuery(() => loadDeckSummaries(now), [now])
+
+  return (
+    <>
+      <Seo title="สำรับการ์ด" description="สำรับแฟลชการ์ด Ebbflow ของคุณ" noindex />
+      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
+        <div className="animate-section-in">
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground">
+            พื้นที่ทำงานแบบ Local-first · เก็บในเบราว์เซอร์นี้
+          </p>
+          <h1 className="mt-2 font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
+            สำรับการ์ด
+          </h1>
+        </div>
+
+        <CreateDeckForm />
+
+        <div className="mt-8 flex flex-col gap-4">
+          {summaries === undefined ? (
+            <p className="text-sm text-muted-foreground" aria-busy="true">
+              กำลังโหลดสำรับ…
+            </p>
+          ) : summaries.length === 0 ? (
+            <div className={`${panelClass} text-center`}>
+              <h2 className="font-display text-2xl font-bold tracking-tight">
+                ยังไม่มีสำรับ
+              </h2>
+              <p className="mt-2 text-muted-foreground">
+                สร้างสำรับแรกด้านบน แล้วเพิ่มการ์ดเพื่อเริ่มทบทวนด้วย FSRS
+              </p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-4" aria-label="รายการสำรับ">
+              {summaries.map((summary) => (
+                <DeckRow key={summary.deck.id} summary={summary} />
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </>
+  )
+}
+
+function CreateDeckForm() {
+  const nameId = useId()
+  const descriptionId = useId()
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setError(null)
+    try {
+      await createDeck({ name, description })
+      setName('')
+      setDescription('')
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      aria-label="สร้างสำรับใหม่"
+      className={`${panelClass} animate-section-in mt-8`}
+      style={{ animationDelay: '80ms' }}
+    >
+      <h2 className="font-display text-xl font-bold tracking-tight">สร้างสำรับใหม่</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={nameId} className={labelClass}>
+            ชื่อสำรับ
+          </label>
+          <input
+            id={nameId}
+            className={fieldClass}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="เช่น คำศัพท์ภาษาญี่ปุ่น"
+            maxLength={120}
+            required
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={descriptionId} className={labelClass}>
+            คำอธิบาย (ไม่บังคับ)
+          </label>
+          <input
+            id={descriptionId}
+            className={fieldClass}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={300}
+          />
+        </div>
+        <button type="submit" className={primaryButton} disabled={saving}>
+          <Plus className="size-4" aria-hidden="true" />
+          สร้างสำรับ
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-3 text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
+  )
+}
+
+function DeckRow({ summary }: { summary: DeckSummary }) {
+  const { deck, counts, totalCards } = summary
+  const renameId = useId()
+  const [mode, setMode] = useState<'view' | 'rename' | 'confirm-delete'>('view')
+  const [draftName, setDraftName] = useState(deck.name)
+  const [error, setError] = useState<string | null>(null)
+  const due = counts.new + counts.learning + counts.review
+
+  async function handleRename(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    try {
+      await updateDeck(deck.id, { name: draftName })
+      setError(null)
+      setMode('view')
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
+  async function handleDelete() {
+    try {
+      await deleteDeck(deck.id)
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
+  return (
+    <li className={`${panelClass} flex flex-col gap-4`} aria-label={deck.name}>
+      {mode === 'rename' ? (
+        <form
+          onSubmit={handleRename}
+          className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        >
+          <div className="flex flex-1 flex-col gap-1.5">
+            <label htmlFor={renameId} className={labelClass}>
+              ชื่อสำรับใหม่
+            </label>
+            <input
+              id={renameId}
+              className={fieldClass}
+              value={draftName}
+              onChange={(e) => setDraftName(e.target.value)}
+              maxLength={120}
+              required
+            />
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" className={primaryButton}>
+              บันทึก
+            </button>
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={() => {
+                setDraftName(deck.name)
+                setError(null)
+                setMode('view')
+              }}
+            >
+              ยกเลิก
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold tracking-tight break-words">
+              {deck.name}
+            </h2>
+            {deck.description && (
+              <p className="mt-1 text-sm text-muted-foreground">{deck.description}</p>
+            )}
+            <p className="mt-1 text-xs text-ink-faint">ทั้งหมด {totalCards} การ์ด</p>
+          </div>
+          <DueCounts counts={counts} />
+        </div>
+      )}
+
+      {mode === 'confirm-delete' ? (
+        <div
+          role="alertdialog"
+          aria-label={`ยืนยันการลบสำรับ ${deck.name}`}
+          className="flex flex-wrap items-center gap-3 rounded-2xl bg-destructive/8 px-4 py-3"
+        >
+          <p className="text-sm font-medium text-foreground">
+            ลบสำรับนี้และการ์ดทั้งหมด {totalCards} ใบ?
+          </p>
+          <button type="button" className={dangerButton} onClick={handleDelete}>
+            ยืนยันลบ
+          </button>
+          <button type="button" className={ghostButton} onClick={() => setMode('view')}>
+            ยกเลิก
+          </button>
+        </div>
+      ) : (
+        mode === 'view' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/app/decks/${deck.id}/review`}
+              className={due > 0 ? primaryButton : secondaryButton}
+            >
+              <Play className="size-4" aria-hidden="true" />
+              เริ่มทบทวน
+            </Link>
+            <Link to={`/app/decks/${deck.id}`} className={secondaryButton}>
+              <Plus className="size-4" aria-hidden="true" />
+              เพิ่มการ์ด
+            </Link>
+            <span className="flex-1" />
+            <button
+              type="button"
+              className={ghostButton}
+              onClick={() => {
+                setDraftName(deck.name)
+                setMode('rename')
+              }}
+              aria-label={`เปลี่ยนชื่อสำรับ ${deck.name}`}
+            >
+              <Pencil className="size-3.5" aria-hidden="true" />
+              เปลี่ยนชื่อ
+            </button>
+            <button
+              type="button"
+              className={ghostButton}
+              onClick={() => setMode('confirm-delete')}
+              aria-label={`ลบสำรับ ${deck.name}`}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              ลบ
+            </button>
+          </div>
+        )
+      )}
+
+      {error && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </li>
+  )
+}
