@@ -1,4 +1,12 @@
-import { type FormEvent, type KeyboardEvent, useId, useState } from 'react'
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import { createNote, updateNote } from '@/db/repositories'
 import type { ID, Note } from '@/db/types'
 import {
@@ -8,6 +16,8 @@ import {
   primaryButton,
   secondaryButton,
 } from '@/features/app-shell/styles'
+import { modKeyLabel } from '@/lib/platform'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 type EditableType = 'basic' | 'basic-reversed'
@@ -25,37 +35,71 @@ export function NoteEditor({
   deckId,
   note,
   onDone,
+  onDirtyChange,
+  autoFocusFront = false,
+  formRef,
 }: {
   deckId: ID
   note: Note | null
   onDone: () => void
+  onDirtyChange?: (dirty: boolean) => void
+  autoFocusFront?: boolean
+  formRef?: RefObject<HTMLFormElement | null>
 }) {
   const frontId = useId()
   const backId = useId()
-  const [type, setType] = useState<EditableType>(
-    note?.type === 'basic-reversed' ? 'basic-reversed' : 'basic',
-  )
-  const [front, setFront] = useState(note?.fields.Front ?? '')
-  const [back, setBack] = useState(note?.fields.Back ?? '')
+  const frontRef = useRef<HTMLTextAreaElement>(null)
+  const initialType: EditableType =
+    note?.type === 'basic-reversed' ? 'basic-reversed' : 'basic'
+  const initialFront = note?.fields.Front ?? ''
+  const initialBack = note?.fields.Back ?? ''
+
+  const [type, setType] = useState<EditableType>(initialType)
+  const [front, setFront] = useState(initialFront)
+  const [back, setBack] = useState(initialBack)
   const [error, setError] = useState<string | null>(null)
-  const [status, setStatus] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const modKey = modKeyLabel()
+
+  const isDirty = type !== initialType || front !== initialFront || back !== initialBack
+  const onDirtyChangeRef = useRef(onDirtyChange)
+
+  useEffect(() => {
+    onDirtyChangeRef.current = onDirtyChange
+  }, [onDirtyChange])
+
+  useEffect(() => {
+    onDirtyChangeRef.current?.(isDirty)
+  }, [isDirty])
+
+  useEffect(
+    () => () => {
+      onDirtyChangeRef.current?.(false)
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (autoFocusFront) frontRef.current?.focus()
+  }, [autoFocusFront])
 
   async function save() {
     if (saving) return
     setSaving(true)
     setError(null)
-    setStatus(null)
     try {
       if (note) {
         await updateNote(note.id, { front, back, type })
+        onDirtyChangeRef.current?.(false)
+        toast.success('บันทึกการแก้ไขโน้ตแล้ว')
         onDone()
       } else {
         const { cards } = await createNote({ deckId, type, front, back })
         setFront('')
         setBack('')
-        setStatus(`เพิ่มแล้ว ${cards.length} การ์ด`)
-        document.getElementById(frontId)?.focus()
+        onDirtyChangeRef.current?.(false)
+        toast.success(`เพิ่มแล้ว ${cards.length} การ์ด`)
+        frontRef.current?.focus()
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง')
@@ -78,6 +122,7 @@ export function NoteEditor({
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
       aria-label={note ? 'แก้ไขโน้ต' : 'เพิ่มการ์ดใหม่'}
       className={panelClass}
@@ -119,6 +164,7 @@ export function NoteEditor({
             ด้านหน้า
           </label>
           <textarea
+            ref={frontRef}
             id={frontId}
             className={cn(fieldClass, 'min-h-32 resize-y')}
             value={front}
@@ -154,10 +200,9 @@ export function NoteEditor({
           </button>
         )}
         <span className="text-xs text-ink-faint">
-          กด <kbd className="font-mono">Ctrl</kbd> +{' '}
+          กด <kbd className="font-mono">{modKey}</kbd> +{' '}
           <kbd className="font-mono">Enter</kbd> เพื่อบันทึก
         </span>
-        <output className="text-sm font-medium text-[#19724B]">{status}</output>
       </div>
       {error && (
         <p role="alert" className="mt-3 text-sm font-medium text-destructive">

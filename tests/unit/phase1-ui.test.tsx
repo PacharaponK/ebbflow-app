@@ -1,31 +1,41 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { Toaster } from '@/components/Toaster'
 import { db } from '@/db/db'
 import { createDeck, createNote } from '@/db/repositories'
 import { CardState } from '@/db/types'
+import { AppLayout } from '@/features/app-shell/AppLayout'
+import { CreateDeckPage } from '@/features/decks/CreateDeckPage'
 import { DeckListPage } from '@/features/decks/DeckListPage'
 import { DeckDetailPage } from '@/features/editor/DeckDetailPage'
 import { ReviewPage } from '@/features/review/ReviewPage'
+import { buildBackupPayload } from '@/lib/backup'
+import { clearToasts } from '@/lib/toast'
 
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/app" element={<DeckListPage />} />
-        <Route path="/app/decks/:deckId" element={<DeckDetailPage />} />
-        <Route path="/app/decks/:deckId/review" element={<ReviewPage />} />
+        <Route path="/app" element={<AppLayout />}>
+          <Route index element={<DeckListPage />} />
+          <Route path="decks/new" element={<CreateDeckPage />} />
+          <Route path="decks/:deckId" element={<DeckDetailPage />} />
+          <Route path="decks/:deckId/review" element={<ReviewPage />} />
+        </Route>
       </Routes>
+      <Toaster />
     </MemoryRouter>,
   )
 }
 
 beforeEach(async () => {
+  clearToasts()
   await Promise.all(db.tables.map((table) => table.clear()))
 })
 
 describe('deck list page', () => {
-  it('creates a deck and shows its due counts', async () => {
+  it('navigates to create-deck page, creates a deck with toast, and shows its due counts', async () => {
     const user = userEvent.setup()
     renderAt('/app')
     expect(
@@ -33,29 +43,134 @@ describe('deck list page', () => {
     ).toBeInTheDocument()
     expect(await screen.findByText('ยังไม่มีสำรับ')).toBeInTheDocument()
 
+    const main = screen.getByRole('main')
+    await user.click(within(main).getByRole('link', { name: 'สร้างสำรับใหม่' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'สร้างสำรับใหม่' }),
+    ).toBeInTheDocument()
     await user.type(screen.getByLabelText('ชื่อสำรับ'), 'คำศัพท์ญี่ปุ่น')
     await user.click(screen.getByRole('button', { name: 'สร้างสำรับ' }))
 
-    const row = await screen.findByRole('listitem', { name: 'คำศัพท์ญี่ปุ่น' })
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'คำศัพท์ญี่ปุ่น' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('สร้างสำรับ "คำศัพท์ญี่ปุ่น" แล้ว')).toBeInTheDocument()
+    expect(await db.decks.count()).toBe(1)
+
+    await user.click(within(main).getByRole('link', { name: 'สำรับการ์ด' }))
+    const userDecksList = await screen.findByRole('list', { name: 'รายการสำรับ' })
+    const row = await within(userDecksList).findByRole('listitem', {
+      name: 'คำศัพท์ญี่ปุ่น',
+    })
     expect(within(row).getByText('ทั้งหมด 0 การ์ด')).toBeInTheDocument()
     expect(within(row).getByRole('link', { name: 'เริ่มทบทวน' })).toHaveAttribute(
       'href',
       expect.stringMatching(/^\/app\/decks\/.+\/review$/),
     )
-    expect(await db.decks.count()).toBe(1)
   })
 
-  it('counts new cards per deck', async () => {
+  it('counts new cards per deck and emits toast when renaming a deck', async () => {
+    const user = userEvent.setup()
     const deck = await createDeck({ name: 'Thai' })
     await createNote({ deckId: deck.id, type: 'basic-reversed', front: 'a', back: 'b' })
     await createNote({ deckId: deck.id, type: 'basic', front: 'c', back: 'd' })
     renderAt('/app')
 
-    const row = await screen.findByRole('listitem', { name: 'Thai' })
+    const userDecksList = await screen.findByRole('list', { name: 'รายการสำรับ' })
+    const row = await within(userDecksList).findByRole('listitem', { name: 'Thai' })
     expect(within(row).getByText('ทั้งหมด 3 การ์ด')).toBeInTheDocument()
     // Sibling burying: only one card per note today.
     const newPill = within(row).getByText('ใหม่').parentElement
     expect(newPill).toHaveTextContent('ใหม่2')
+
+    await user.click(within(row).getByRole('button', { name: 'เปลี่ยนชื่อสำรับ Thai' }))
+    const renameInput = screen.getByLabelText('ชื่อสำรับใหม่')
+    await user.clear(renameInput)
+    await user.type(renameInput, 'ภาษาไทย')
+    await user.click(screen.getByRole('button', { name: 'บันทึก' }))
+
+    expect(await screen.findByText('เปลี่ยนชื่อสำรับเป็น "ภาษาไทย" แล้ว')).toBeInTheDocument()
+  })
+
+  it('installs a ready-to-use starter deck and emits a toast', async () => {
+    const user = userEvent.setup()
+    renderAt('/app')
+
+    expect(await screen.findByText('ยังไม่มีสำรับ')).toBeInTheDocument()
+    const starterList = screen.getByRole('list', { name: 'รายการสำรับพร้อมใช้งาน' })
+    const medCard = within(starterList).getByRole('listitem', {
+      name: 'คำศัพท์การแพทย์และกายวิภาคศาสตร์',
+    })
+    await user.click(within(medCard).getByRole('button', { name: 'เพิ่มสำรับนี้' }))
+
+    expect(
+      await screen.findByText('เพิ่มสำรับ "คำศัพท์การแพทย์และกายวิภาคศาสตร์" แล้ว'),
+    ).toBeInTheDocument()
+    const userDecksList = await screen.findByRole('list', { name: 'รายการสำรับ' })
+    const installedRow = await within(userDecksList).findByRole('listitem', {
+      name: 'คำศัพท์การแพทย์และกายวิภาคศาสตร์',
+    })
+    expect(within(installedRow).getByText('ทั้งหมด 10 การ์ด')).toBeInTheDocument()
+    expect(await db.decks.count()).toBe(1)
+    expect(await db.notes.count()).toBe(10)
+    expect(await db.cards.count()).toBe(10)
+  })
+
+  it('cancels deck rename and delete confirmation on Escape, and undoes deck deletion via toast', async () => {
+    const user = userEvent.setup()
+    const deck = await createDeck({ name: 'Kanji' })
+    await createNote({ deckId: deck.id, type: 'basic', front: '日', back: 'sun' })
+    renderAt('/app')
+
+    const userDecksList = await screen.findByRole('list', { name: 'รายการสำรับ' })
+    const row = await within(userDecksList).findByRole('listitem', { name: 'Kanji' })
+
+    await user.click(within(row).getByRole('button', { name: 'เปลี่ยนชื่อสำรับ Kanji' }))
+    const renameInput = screen.getByLabelText('ชื่อสำรับใหม่')
+    expect(renameInput).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByLabelText('ชื่อสำรับใหม่')).not.toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'เปลี่ยนชื่อสำรับ Kanji' })).toHaveFocus()
+
+    await user.click(within(row).getByRole('button', { name: 'ลบสำรับ Kanji' }))
+    const cancelDelete = within(row).getByRole('button', { name: 'ยกเลิก' })
+    expect(cancelDelete).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'ลบสำรับ Kanji' })).toHaveFocus()
+
+    await user.click(within(row).getByRole('button', { name: 'ลบสำรับ Kanji' }))
+    await user.click(within(row).getByRole('button', { name: 'ยืนยันลบ' }))
+    expect(await screen.findByText('ลบสำรับ "Kanji" แล้ว')).toBeInTheDocument()
+    expect(await screen.findByText('ยังไม่มีสำรับ')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'เลิกทำ' }))
+    expect(await screen.findByText('กู้คืนสำรับ "Kanji" แล้ว')).toBeInTheDocument()
+    const restoredList = await screen.findByRole('list', { name: 'รายการสำรับ' })
+    expect(
+      within(restoredList).getByRole('listitem', { name: 'Kanji' }),
+    ).toBeInTheDocument()
+  })
+
+  it('builds a JSON backup payload with only active decks, notes, cards, and review logs', async () => {
+    const activeDeck = await createDeck({ name: 'Active' })
+    const { cards } = await createNote({
+      deckId: activeDeck.id,
+      type: 'basic',
+      front: 'q1',
+      back: 'a1',
+    })
+    const deletedDeck = await createDeck({ name: 'Deleted' })
+    await createNote({ deckId: deletedDeck.id, type: 'basic', front: 'q2', back: 'a2' })
+    await db.decks.update(deletedDeck.id, { deletedAt: Date.now() })
+
+    const payload = await buildBackupPayload()
+    expect(payload.version).toBe(1)
+    expect(payload.decks.map((d) => d.name)).toEqual(['Active'])
+    expect(payload.notes).toHaveLength(1)
+    expect(payload.cards.map((c) => c.id)).toEqual([cards[0]?.id])
+    expect(payload.reviewLogs).toHaveLength(0)
   })
 })
 
@@ -84,7 +199,7 @@ describe('deck detail page', () => {
     expect(await db.cards.count()).toBe(3)
   })
 
-  it('edits a note', async () => {
+  it('edits and deletes a note with toast feedback', async () => {
     const user = userEvent.setup()
     const deck = await createDeck({ name: 'Vocab' })
     await createNote({ deckId: deck.id, type: 'basic', front: 'cat', back: 'cta' })
@@ -97,6 +212,7 @@ describe('deck detail page', () => {
     await user.type(back, 'แมว')
     await user.click(screen.getByRole('button', { name: 'บันทึกการแก้ไข' }))
 
+    expect(await screen.findByText('บันทึกการแก้ไขโน้ตแล้ว')).toBeInTheDocument()
     const list = screen.getByRole('list', { name: 'รายการโน้ต' })
     expect(await within(list).findByText('แมว')).toBeInTheDocument()
     await waitFor(() =>
@@ -106,6 +222,10 @@ describe('deck detail page', () => {
     )
     const [note] = await db.notes.toArray()
     expect(note?.fields.Back).toBe('แมว')
+
+    await user.click(screen.getByRole('button', { name: 'ลบโน้ต cat' }))
+    await user.click(screen.getByRole('button', { name: 'ยืนยันลบ' }))
+    expect(await screen.findByText('ลบโน้ตออกจากสำรับแล้ว')).toBeInTheDocument()
   })
 
   it('shows a message for an unknown deck', async () => {
@@ -115,7 +235,26 @@ describe('deck detail page', () => {
 })
 
 describe('review page', () => {
-  it('reveals, rates with labelled intervals, undoes and finishes the day', async () => {
+  it('hides the sidebar by default during review and allows toggling it open', async () => {
+    const user = userEvent.setup()
+    const deck = await createDeck({ name: 'Focus' })
+    renderAt(`/app/decks/${deck.id}/review`)
+
+    expect(await screen.findByText('สำรับนี้ยังไม่มีการ์ด')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('complementary', { name: 'เมนูหลัก' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'เปิดแถบด้านข้าง' }))
+    expect(screen.getByRole('complementary', { name: 'เมนูหลัก' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'ซ่อนแถบด้านข้าง' }))
+    expect(
+      screen.queryByRole('complementary', { name: 'เมนูหลัก' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('reveals, rates with labelled intervals, undoes and finishes the day with toasts', async () => {
     const user = userEvent.setup()
     const deck = await createDeck({ name: 'Review me' })
     // Distinct creation times so new cards come out in a fixed order.
@@ -173,6 +312,26 @@ describe('review page', () => {
     expect((await db.cards.toArray()).every((c) => c.state === CardState.Review)).toBe(
       true,
     )
+  })
+
+  it('shows a non-celebratory empty-queue message when cards exist but none are due', async () => {
+    const deck = await createDeck({ name: 'Scheduled' })
+    const { cards } = await createNote({
+      deckId: deck.id,
+      type: 'basic',
+      front: 'future',
+      back: 'later',
+    })
+    const cardId = cards[0]?.id ?? ''
+    await db.cards.update(cardId, {
+      state: CardState.Review,
+      scheduleStatus: 'review',
+      due: Date.now() + 3 * 24 * 60 * 60 * 1000,
+    })
+
+    renderAt(`/app/decks/${deck.id}/review`)
+    expect(await screen.findByText('ยังไม่มีการ์ดที่ถึงกำหนดทบทวน')).toBeInTheDocument()
+    expect(screen.queryByText('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว')).not.toBeInTheDocument()
   })
 
   it('prompts to add cards to an empty deck', async () => {

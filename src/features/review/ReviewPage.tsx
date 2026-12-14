@@ -1,5 +1,5 @@
 import { ArrowLeft, PartyPopper, Plus, Undo2 } from 'lucide-react'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import { Seo } from '@/components/Seo'
 import type { Card, Note } from '@/db/types'
@@ -11,6 +11,7 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { DueCounts } from '@/features/decks/DueCounts'
+import { modKeyLabel } from '@/lib/platform'
 import { formatInterval } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
@@ -21,25 +22,25 @@ const RATING_BUTTONS = [
     rating: Rating.Again,
     key: '1',
     label: 'อีกครั้ง',
-    className: 'border-state-relearn/40 hover:bg-state-relearn/10 text-state-relearn',
+    className: 'border-state-relearn/40 hover:bg-state-relearn/10 text-state-relearn-ink',
   },
   {
     rating: Rating.Hard,
     key: '2',
     label: 'ยาก',
-    className: 'border-state-learn/50 hover:bg-state-learn/10 text-[#9A5706]',
+    className: 'border-state-learn/50 hover:bg-state-learn/10 text-state-learn-ink',
   },
   {
     rating: Rating.Good,
     key: '3',
     label: 'ดี',
-    className: 'border-state-review/50 hover:bg-state-review/10 text-[#19724B]',
+    className: 'border-state-review/50 hover:bg-state-review/10 text-state-review-ink',
   },
   {
     rating: Rating.Easy,
     key: '4',
     label: 'ง่าย',
-    className: 'border-state-new/40 hover:bg-state-new/10 text-state-new',
+    className: 'border-state-new/40 hover:bg-state-new/10 text-state-new-ink',
   },
 ] as const
 
@@ -84,6 +85,26 @@ export function ReviewPage() {
 function ReviewScreen({ deckId }: { deckId: string }) {
   const session = useReviewSession(deckId)
   const { data, current, revealed, reveal, rate, undo, canUndo } = session
+  const hasInteractedRef = useRef(false)
+
+  const handleReveal = useCallback(() => {
+    hasInteractedRef.current = true
+    reveal()
+  }, [reveal])
+
+  const handleRate = useCallback(
+    async (rating: Rating) => {
+      hasInteractedRef.current = true
+      await rate(rating)
+    },
+    [rate],
+  )
+
+  const handleUndo = useCallback(async () => {
+    if (!canUndo) return
+    hasInteractedRef.current = true
+    await undo()
+  }, [canUndo, undo])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -92,7 +113,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
 
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
         event.preventDefault()
-        if (canUndo) void undo()
+        if (canUndo) void handleUndo()
         return
       }
       if (mod || event.altKey) return
@@ -103,20 +124,20 @@ function ReviewScreen({ deckId }: { deckId: string }) {
         // Stop a focused button from also being clicked when Space is released.
         if (event.target instanceof HTMLButtonElement) event.target.blur()
         if (event.repeat) return
-        if (revealed) void rate(Rating.Good)
-        else reveal()
+        if (revealed) void handleRate(Rating.Good)
+        else handleReveal()
         return
       }
 
       const rating = KEY_TO_RATING[event.key]
       if (rating !== undefined && revealed && current && !event.repeat) {
         event.preventDefault()
-        void rate(rating)
+        void handleRate(rating)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [current, revealed, reveal, rate, undo, canUndo])
+  }, [current, revealed, handleReveal, handleRate, handleUndo, canUndo])
 
   const deck = data?.deck
 
@@ -129,9 +150,19 @@ function ReviewScreen({ deckId }: { deckId: string }) {
       />
       <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-8 sm:px-10 sm:py-10">
         {data === undefined ? (
-          <p className="text-sm text-muted-foreground" aria-busy="true">
-            กำลังเตรียมเซสชันทบทวน…
-          </p>
+          <div aria-busy="true" className="flex flex-1 flex-col gap-6">
+            <span className="sr-only">กำลังเตรียมเซสชันทบทวน…</span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="h-8 w-44 animate-pulse rounded-full bg-muted" />
+              <div className="h-7 w-40 animate-pulse rounded-full bg-muted" />
+            </div>
+            <div className={`${panelClass} flex min-h-72 flex-1 flex-col gap-4 sm:p-10`}>
+              <div className="h-3.5 w-20 animate-pulse rounded-full bg-muted" />
+              <div className="mt-2 h-8 w-3/4 animate-pulse rounded-2xl bg-muted" />
+              <div className="h-8 w-1/2 animate-pulse rounded-2xl bg-muted" />
+            </div>
+            <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
+          </div>
         ) : data === null ? (
           <div className={panelClass}>
             <h1 className="font-display text-3xl font-bold tracking-tight">ไม่พบสำรับนี้</h1>
@@ -143,17 +174,36 @@ function ReviewScreen({ deckId }: { deckId: string }) {
             </Link>
           </div>
         ) : (
-          <ReviewBody session={session} />
+          <ReviewBody
+            session={session}
+            hasInteractedRef={hasInteractedRef}
+            onReveal={handleReveal}
+            onRate={handleRate}
+            onUndo={handleUndo}
+          />
         )}
       </section>
     </>
   )
 }
 
-function ReviewBody({ session }: { session: ReviewSession }) {
+function ReviewBody({
+  session,
+  hasInteractedRef,
+  onReveal,
+  onRate,
+  onUndo,
+}: {
+  session: ReviewSession
+  hasInteractedRef: React.RefObject<boolean>
+  onReveal: () => void
+  onRate: (rating: Rating) => Promise<void>
+  onUndo: () => Promise<void>
+}) {
   const { data, queue, current, previews, revealed, canUndo, error } = session
   if (!data || !queue) return null
   const { deck } = data
+  const modKey = modKeyLabel()
 
   return (
     <>
@@ -161,6 +211,9 @@ function ReviewBody({ session }: { session: ReviewSession }) {
         <div className="flex min-w-0 items-center gap-2">
           <Link to="/app" className={`${ghostButton} -ml-3`} aria-label="กลับไปที่สำรับการ์ด">
             <ArrowLeft className="size-4" aria-hidden="true" />
+            <span className="text-xs sm:hidden" aria-hidden="true">
+              สำรับ
+            </span>
           </Link>
           <h1 className="truncate font-display text-2xl font-bold tracking-tight">
             {deck.name}
@@ -171,9 +224,9 @@ function ReviewBody({ session }: { session: ReviewSession }) {
           <button
             type="button"
             className={ghostButton}
-            onClick={() => void session.undo()}
+            onClick={() => void onUndo()}
             disabled={!canUndo}
-            title="เลิกทำ (Ctrl+Z)"
+            title={`เลิกทำ (${modKey}+Z)`}
           >
             <Undo2 className="size-4" aria-hidden="true" />
             เลิกทำ
@@ -189,15 +242,17 @@ function ReviewBody({ session }: { session: ReviewSession }) {
 
       {current ? (
         <CardView
+          key={current.id}
           card={current}
           note={data.notes.get(current.noteId)}
           revealed={revealed}
           previews={previews}
-          onReveal={session.reveal}
-          onRate={(rating) => void session.rate(rating)}
+          hasInteractedRef={hasInteractedRef}
+          onReveal={onReveal}
+          onRate={(rating) => void onRate(rating)}
         />
       ) : (
-        <DoneView session={session} />
+        <DoneView session={session} onUndo={onUndo} />
       )}
     </>
   )
@@ -208,6 +263,7 @@ function CardView({
   note,
   revealed,
   previews,
+  hasInteractedRef,
   onReveal,
   onRate,
 }: {
@@ -215,10 +271,22 @@ function CardView({
   note: Note | undefined
   revealed: boolean
   previews: ReviewSession['previews']
+  hasInteractedRef: React.RefObject<boolean>
   onReveal: () => void
   onRate: (rating: Rating) => void
 }) {
   const { prompt, answer } = cardSides(card, note)
+  const answerRef = useRef<HTMLParagraphElement>(null)
+  const revealBtnRef = useRef<HTMLButtonElement>(null)
+  const modKey = modKeyLabel()
+
+  useEffect(() => {
+    if (revealed) {
+      answerRef.current?.focus()
+    } else if (hasInteractedRef.current) {
+      revealBtnRef.current?.focus()
+    }
+  }, [revealed, hasInteractedRef])
 
   return (
     <div className="mt-6 flex flex-1 flex-col">
@@ -232,54 +300,64 @@ function CardView({
         </p>
         <p
           data-testid="card-prompt"
-          className="mt-4 font-serif text-3xl leading-snug break-words whitespace-pre-wrap text-foreground"
+          className="mt-4 font-display text-3xl leading-snug break-words whitespace-pre-wrap text-foreground"
         >
           {prompt || '(ไม่มีเนื้อหา)'}
         </p>
-        {revealed && (
-          <>
-            <hr className="my-6 border-border" />
-            <p
-              data-testid="card-answer"
-              className="text-xl leading-relaxed break-words whitespace-pre-wrap text-foreground"
-            >
-              {answer || '(ไม่มีเนื้อหา)'}
-            </p>
-          </>
-        )}
+        <div aria-live="polite">
+          {revealed && (
+            <>
+              <hr className="my-6 border-border" />
+              <p
+                ref={answerRef}
+                tabIndex={-1}
+                data-testid="card-answer"
+                className="text-xl leading-relaxed break-words whitespace-pre-wrap text-foreground focus:outline-none"
+              >
+                {answer || '(ไม่มีเนื้อหา)'}
+              </p>
+            </>
+          )}
+        </div>
       </article>
 
       <div className="mt-6">
         {revealed ? (
-          <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <legend className="sr-only">ให้คะแนนความจำ</legend>
-            {RATING_BUTTONS.map((button) => {
-              const interval = previews
-                ? formatInterval(previews[button.rating].intervalMs)
-                : ''
-              return (
-                <button
-                  key={button.rating}
-                  type="button"
-                  onClick={() => onRate(button.rating)}
-                  aria-label={`${button.label} (${button.key}) · ${interval}`}
-                  aria-keyshortcuts={button.key}
-                  className={cn(
-                    'flex flex-col items-center gap-0.5 rounded-2xl border-2 bg-card px-3 py-3 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                    button.className,
-                  )}
-                >
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {interval}
-                  </span>
-                  <span className="text-base font-bold">{button.label}</span>
-                  <kbd className="font-mono text-[11px] text-ink-faint">{button.key}</kbd>
-                </button>
-              )
-            })}
-          </fieldset>
+          <>
+            <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <legend className="sr-only">ให้คะแนนความจำ</legend>
+              {RATING_BUTTONS.map((button) => {
+                const interval = previews
+                  ? formatInterval(previews[button.rating].intervalMs)
+                  : ''
+                return (
+                  <button
+                    key={button.rating}
+                    type="button"
+                    onClick={() => onRate(button.rating)}
+                    aria-label={`${button.label} (${button.key}) · ${interval}`}
+                    aria-keyshortcuts={button.key}
+                    className={cn(
+                      'flex flex-col items-center gap-0.5 rounded-2xl border-2 bg-card px-3 py-3 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                      button.className,
+                    )}
+                  >
+                    <span className="text-xs font-medium opacity-80">{interval}</span>
+                    <span className="text-base font-bold">{button.label}</span>
+                    <kbd className="font-mono text-[11px] text-ink-faint">
+                      {button.key}
+                    </kbd>
+                  </button>
+                )
+              })}
+            </fieldset>
+            <p className="mt-2.5 text-center text-xs text-ink-faint">
+              กด 1–4 เพื่อให้คะแนน · Space แทน &quot;ดี&quot; · {modKey}+Z เลิกทำ
+            </p>
+          </>
         ) : (
           <button
+            ref={revealBtnRef}
             type="button"
             onClick={onReveal}
             aria-keyshortcuts="Space"
@@ -296,7 +374,13 @@ function CardView({
   )
 }
 
-function DoneView({ session }: { session: ReviewSession }) {
+function DoneView({
+  session,
+  onUndo,
+}: {
+  session: ReviewSession
+  onUndo: () => Promise<void>
+}) {
   const { data, queue, canUndo, sessionNow } = session
   if (!data || !queue) return null
   const { deck } = data
@@ -307,7 +391,7 @@ function DoneView({ session }: { session: ReviewSession }) {
     </Link>
   )
   const undoButton = canUndo && (
-    <button type="button" className={secondaryButton} onClick={() => void session.undo()}>
+    <button type="button" className={secondaryButton} onClick={() => void onUndo()}>
       <Undo2 className="size-4" aria-hidden="true" />
       เลิกทำ
     </button>
@@ -330,6 +414,26 @@ function DoneView({ session }: { session: ReviewSession }) {
         <h2 className="font-display text-2xl font-bold tracking-tight">ทบทวนครบชุดนี้แล้ว</h2>
         <p className="mt-2 text-muted-foreground">
           การ์ดที่กำลังเรียนจะกลับมาในอีก {formatInterval(wait)}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {undoButton}
+          <Link to="/app" className={primaryButton}>
+            กลับไปที่สำรับการ์ด
+          </Link>
+          {addCardsLink}
+        </div>
+      </div>
+    )
+  }
+
+  if (data.todayLogs.length === 0) {
+    return (
+      <div className={`${panelClass} mt-6 text-center`}>
+        <h2 className="font-display text-2xl font-bold tracking-tight">
+          ยังไม่มีการ์ดที่ถึงกำหนดทบทวน
+        </h2>
+        <p className="mt-2 text-muted-foreground">
+          การ์ดในสำรับนี้ยังไม่ถึงเวลาทบทวนรอบถัดไป กลับมาใหม่เมื่อถึงกำหนด หรือเพิ่มการ์ดใหม่ได้
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {undoButton}

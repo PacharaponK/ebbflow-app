@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Pencil, Play, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { deleteNote } from '@/db/repositories'
@@ -13,6 +13,7 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { DueCounts } from '@/features/decks/DueCounts'
+import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
 import { loadDeckDetail } from './deck-detail-data'
 import { NoteEditor } from './NoteEditor'
@@ -22,6 +23,24 @@ export function DeckDetailPage() {
   const now = useNow()
   const detail = useLiveQuery(() => loadDeckDetail(deckId, now), [deckId, now])
   const [editing, setEditing] = useState<Note | null>(null)
+  const editorRef = useRef<HTMLFormElement>(null)
+  const editorDirtyRef = useRef(false)
+
+  const handleDirtyChange = useCallback((dirty: boolean) => {
+    editorDirtyRef.current = dirty
+  }, [])
+
+  function handleEditNote(note: Note) {
+    if (
+      editorDirtyRef.current &&
+      editing?.id !== note.id &&
+      !window.confirm('คุณมีการแก้ไขที่ยังไม่ได้บันทึก ต้องการละทิ้งและแก้ไขโน้ตอื่นหรือไม่?')
+    ) {
+      return
+    }
+    setEditing(note)
+    editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+  }
 
   const deck = detail?.summary.deck
 
@@ -39,9 +58,24 @@ export function DeckDetailPage() {
         </Link>
 
         {detail === undefined ? (
-          <p className="mt-6 text-sm text-muted-foreground" aria-busy="true">
-            กำลังโหลด…
-          </p>
+          <div aria-busy="true" className="mt-6 flex flex-col gap-6">
+            <span className="sr-only">กำลังโหลด…</span>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="flex flex-col gap-2">
+                <div className="h-4 w-36 animate-pulse rounded-full bg-muted" />
+                <div className="h-10 w-64 animate-pulse rounded-2xl bg-muted" />
+                <div className="h-7 w-48 animate-pulse rounded-full bg-muted" />
+              </div>
+              <div className="h-10 w-32 animate-pulse rounded-full bg-muted" />
+            </div>
+            <div className={`${panelClass} flex flex-col gap-4`}>
+              <div className="h-6 w-32 animate-pulse rounded-full bg-muted" />
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="h-32 animate-pulse rounded-2xl bg-muted" />
+                <div className="h-32 animate-pulse rounded-2xl bg-muted" />
+              </div>
+            </div>
+          </div>
         ) : detail === null ? (
           <div className={`${panelClass} mt-6`}>
             <h1 className="font-display text-3xl font-bold tracking-tight">ไม่พบสำรับนี้</h1>
@@ -77,6 +111,9 @@ export function DeckDetailPage() {
                 deckId={detail.summary.deck.id}
                 note={editing}
                 onDone={() => setEditing(null)}
+                onDirtyChange={handleDirtyChange}
+                autoFocusFront={editing !== null}
+                formRef={editorRef}
               />
             </div>
 
@@ -94,7 +131,7 @@ export function DeckDetailPage() {
                     key={note.id}
                     note={note}
                     isEditing={editing?.id === note.id}
-                    onEdit={() => setEditing(note)}
+                    onEdit={() => handleEditNote(note)}
                     onDeleted={() => {
                       if (editing?.id === note.id) setEditing(null)
                     }}
@@ -121,15 +158,52 @@ function NoteRow({
   onDeleted: () => void
 }) {
   const [confirming, setConfirming] = useState(false)
+  const rowRef = useRef<HTMLLIElement>(null)
+  const cancelBtnRef = useRef<HTMLButtonElement>(null)
+  const deleteBtnRef = useRef<HTMLButtonElement>(null)
+  const returnFocusRef = useRef(false)
   const front = note.fields.Front ?? ''
 
+  useEffect(() => {
+    if (confirming) {
+      cancelBtnRef.current?.focus()
+    } else if (returnFocusRef.current) {
+      returnFocusRef.current = false
+      deleteBtnRef.current?.focus()
+    }
+  }, [confirming])
+
+  useEffect(() => {
+    if (!confirming) return
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      if (!rowRef.current?.contains(document.activeElement)) return
+      event.preventDefault()
+      returnFocusRef.current = true
+      setConfirming(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [confirming])
+
+  function cancelDelete() {
+    returnFocusRef.current = true
+    setConfirming(false)
+  }
+
   async function handleDelete() {
-    await deleteNote(note.id)
-    onDeleted()
+    try {
+      await deleteNote(note.id)
+      toast.info('ลบโน้ตออกจากสำรับแล้ว')
+      onDeleted()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'ลบโน้ตไม่สำเร็จ ลองอีกครั้ง')
+    }
   }
 
   return (
     <li
+      ref={rowRef}
       className={`rounded-2xl border bg-card px-5 py-4 ${isEditing ? 'border-ring' : 'border-border'}`}
     >
       <div className="flex flex-wrap items-start gap-3">
@@ -153,9 +227,10 @@ function NoteRow({
               ยืนยันลบ
             </button>
             <button
+              ref={cancelBtnRef}
               type="button"
               className={secondaryButton}
-              onClick={() => setConfirming(false)}
+              onClick={cancelDelete}
             >
               ยกเลิก
             </button>
@@ -172,6 +247,7 @@ function NoteRow({
               แก้ไข
             </button>
             <button
+              ref={deleteBtnRef}
               type="button"
               className={ghostButton}
               onClick={() => setConfirming(true)}
