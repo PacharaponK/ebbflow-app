@@ -13,6 +13,7 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { DueCounts } from '@/features/decks/DueCounts'
+import { htmlToText } from '@/lib/html'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
 import { loadDeckDetail } from './deck-detail-data'
@@ -162,7 +163,8 @@ function NoteRow({
   const cancelBtnRef = useRef<HTMLButtonElement>(null)
   const deleteBtnRef = useRef<HTMLButtonElement>(null)
   const returnFocusRef = useRef(false)
-  const front = note.fields.Front ?? ''
+  const front = htmlToText(note.fields.Front ?? '')
+  const back = htmlToText(note.fields.Back ?? '')
 
   useEffect(() => {
     if (confirming) {
@@ -212,7 +214,7 @@ function NoteRow({
             {front}
           </p>
           <p className="line-clamp-3 break-words whitespace-pre-wrap text-muted-foreground">
-            {note.fields.Back}
+            {back}
           </p>
         </div>
         <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">

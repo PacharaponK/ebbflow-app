@@ -1,16 +1,7 @@
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react'
+import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { createNote, updateNote } from '@/db/repositories'
 import type { ID, Note } from '@/db/types'
 import {
-  fieldClass,
   labelClass,
   panelClass,
   primaryButton,
@@ -19,6 +10,7 @@ import {
 import { modKeyLabel } from '@/lib/platform'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { RichTextEditor, type RichTextEditorHandle } from './RichTextEditor'
 
 type EditableType = 'basic' | 'basic-reversed'
 
@@ -28,7 +20,7 @@ const TYPE_OPTIONS: { value: EditableType; label: string }[] = [
 ]
 
 /**
- * Plain-text editor for Basic and Basic + Reversed notes. Pass `note` to edit; remount with
+ * Rich-text editor for Basic and Basic + Reversed notes; fields are saved as HTML. Pass `note` to edit; remount with
  * a new `key` to switch notes.
  */
 export function NoteEditor({
@@ -48,7 +40,7 @@ export function NoteEditor({
 }) {
   const frontId = useId()
   const backId = useId()
-  const frontRef = useRef<HTMLTextAreaElement>(null)
+  const frontRef = useRef<RichTextEditorHandle>(null)
   const initialType: EditableType =
     note?.type === 'basic-reversed' ? 'basic-reversed' : 'basic'
   const initialFront = note?.fields.Front ?? ''
@@ -113,13 +105,6 @@ export function NoteEditor({
     void save()
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault()
-      void save()
-    }
-  }
-
   return (
     <form
       ref={formRef}
@@ -159,33 +144,29 @@ export function NoteEditor({
       </fieldset>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={frontId} className={labelClass}>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span id={frontId} className={labelClass}>
             ด้านหน้า
-          </label>
-          <textarea
+          </span>
+          <RichTextEditor
             ref={frontRef}
-            id={frontId}
-            className={cn(fieldClass, 'min-h-32 resize-y')}
+            labelId={frontId}
             value={front}
-            onChange={(e) => setFront(e.target.value)}
-            onKeyDown={handleKeyDown}
+            onChange={setFront}
+            onSubmit={() => void save()}
             placeholder="คำถาม หรือคำศัพท์"
-            required
           />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={backId} className={labelClass}>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span id={backId} className={labelClass}>
             ด้านหลัง
-          </label>
-          <textarea
-            id={backId}
-            className={cn(fieldClass, 'min-h-32 resize-y')}
+          </span>
+          <RichTextEditor
+            labelId={backId}
             value={back}
-            onChange={(e) => setBack(e.target.value)}
-            onKeyDown={handleKeyDown}
+            onChange={setBack}
+            onSubmit={() => void save()}
             placeholder="คำตอบ หรือความหมาย"
-            required
           />
         </div>
       </div>

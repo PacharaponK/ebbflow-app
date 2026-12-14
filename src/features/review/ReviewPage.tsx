@@ -1,6 +1,7 @@
 import { ArrowLeft, PartyPopper, Plus, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
+import { RichContent } from '@/components/RichContent'
 import { Seo } from '@/components/Seo'
 import type { Card, Note } from '@/db/types'
 import { CardState, Rating } from '@/db/types'
@@ -11,6 +12,7 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { DueCounts } from '@/features/decks/DueCounts'
+import { isBlankHtml } from '@/lib/html'
 import { modKeyLabel } from '@/lib/platform'
 import { formatInterval } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -68,7 +70,9 @@ function isTypingTarget(target: EventTarget | null): boolean {
   )
 }
 
-/** Prompt and answer text for a card: ordinal 0 asks Front, ordinal 1 (reverse) asks Back. */
+const EMPTY_FIELD = '<p>(ไม่มีเนื้อหา)</p>'
+
+/** Prompt and answer HTML for a card: ordinal 0 asks Front, ordinal 1 (reverse) asks Back. */
 function cardSides(card: Card, note: Note | undefined) {
   const front = note?.fields.Front ?? ''
   const back = note?.fields.Back ?? ''
@@ -276,7 +280,7 @@ function CardView({
   onRate: (rating: Rating) => void
 }) {
   const { prompt, answer } = cardSides(card, note)
-  const answerRef = useRef<HTMLParagraphElement>(null)
+  const answerRef = useRef<HTMLDivElement>(null)
   const revealBtnRef = useRef<HTMLButtonElement>(null)
   const modKey = modKeyLabel()
 
@@ -298,24 +302,22 @@ function CardView({
           {STATE_LABELS[card.state]}
           {card.ordinal === 1 && ' · ด้านกลับ'}
         </p>
-        <p
+        <RichContent
           data-testid="card-prompt"
-          className="mt-4 font-display text-3xl leading-snug break-words whitespace-pre-wrap text-foreground"
-        >
-          {prompt || '(ไม่มีเนื้อหา)'}
-        </p>
+          className="mt-4 font-display text-3xl leading-snug text-foreground"
+          html={isBlankHtml(prompt) ? EMPTY_FIELD : prompt}
+        />
         <div aria-live="polite">
           {revealed && (
             <>
               <hr className="my-6 border-border" />
-              <p
+              <RichContent
                 ref={answerRef}
                 tabIndex={-1}
                 data-testid="card-answer"
-                className="text-xl leading-relaxed break-words whitespace-pre-wrap text-foreground focus:outline-none"
-              >
-                {answer || '(ไม่มีเนื้อหา)'}
-              </p>
+                className="text-xl leading-relaxed text-foreground focus:outline-none"
+                html={isBlankHtml(answer) ? EMPTY_FIELD : answer}
+              />
             </>
           )}
         </div>

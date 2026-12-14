@@ -1,4 +1,5 @@
 import { Dexie, type Table } from 'dexie'
+import { textToHtml } from '@/lib/html'
 import type { Card, Deck, DeckConfig, ID, Note, ReviewLog } from './types'
 
 export interface MediaAsset {
@@ -32,6 +33,19 @@ export class EbbflowDB extends Dexie {
       reviewLogs: 'id, cardId, deckId, reviewedAt, [deckId+reviewedAt]',
       media: 'id, name',
     })
+    // v2: note fields hold HTML (rich-text editor). Convert v1's plain-text fields.
+    this.version(2)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table<Note, ID>('notes')
+          .toCollection()
+          .modify((note) => {
+            note.fields = Object.fromEntries(
+              Object.entries(note.fields).map(([key, value]) => [key, textToHtml(value)]),
+            )
+          }),
+      )
   }
 }
 

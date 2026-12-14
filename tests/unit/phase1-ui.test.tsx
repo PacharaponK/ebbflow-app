@@ -12,6 +12,7 @@ import { DeckDetailPage } from '@/features/editor/DeckDetailPage'
 import { ReviewPage } from '@/features/review/ReviewPage'
 import { buildBackupPayload } from '@/lib/backup'
 import { clearToasts } from '@/lib/toast'
+import { fillRichText } from './rich-text'
 
 function renderAt(path: string) {
   return render(
@@ -166,7 +167,7 @@ describe('deck list page', () => {
     await db.decks.update(deletedDeck.id, { deletedAt: Date.now() })
 
     const payload = await buildBackupPayload()
-    expect(payload.version).toBe(1)
+    expect(payload.version).toBe(2)
     expect(payload.decks.map((d) => d.name)).toEqual(['Active'])
     expect(payload.notes).toHaveLength(1)
     expect(payload.cards.map((c) => c.id)).toEqual([cards[0]?.id])
@@ -181,15 +182,15 @@ describe('deck detail page', () => {
     renderAt(`/app/decks/${deck.id}`)
 
     await screen.findByRole('heading', { level: 1, name: 'Vocab' })
-    await user.type(screen.getByLabelText('ด้านหน้า'), 'cat')
-    await user.type(screen.getByLabelText('ด้านหลัง'), 'แมว')
+    await fillRichText(user, screen.getByLabelText('ด้านหน้า'), 'cat')
+    await fillRichText(user, screen.getByLabelText('ด้านหลัง'), 'แมว')
     await user.click(screen.getByRole('button', { name: 'เพิ่มการ์ด' }))
     expect(await screen.findByText('เพิ่มแล้ว 1 การ์ด')).toBeInTheDocument()
-    expect(screen.getByLabelText('ด้านหน้า')).toHaveValue('')
+    expect(screen.getByLabelText('ด้านหน้า')).toHaveTextContent(/^$/)
 
     await user.click(screen.getByLabelText('ไป-กลับ (2 การ์ด)'))
-    await user.type(screen.getByLabelText('ด้านหน้า'), 'dog')
-    await user.type(screen.getByLabelText('ด้านหลัง'), 'หมา')
+    await fillRichText(user, screen.getByLabelText('ด้านหน้า'), 'dog')
+    await fillRichText(user, screen.getByLabelText('ด้านหลัง'), 'หมา')
     await user.keyboard('{Control>}{Enter}{/Control}')
     expect(await screen.findByText('เพิ่มแล้ว 2 การ์ด')).toBeInTheDocument()
 
@@ -207,9 +208,8 @@ describe('deck detail page', () => {
 
     await user.click(await screen.findByRole('button', { name: 'แก้ไขโน้ต cat' }))
     const back = screen.getByLabelText('ด้านหลัง')
-    expect(back).toHaveValue('cta')
-    await user.clear(back)
-    await user.type(back, 'แมว')
+    expect(back).toHaveTextContent('cta')
+    await fillRichText(user, back, 'แมว')
     await user.click(screen.getByRole('button', { name: 'บันทึกการแก้ไข' }))
 
     expect(await screen.findByText('บันทึกการแก้ไขโน้ตแล้ว')).toBeInTheDocument()
@@ -221,7 +221,7 @@ describe('deck detail page', () => {
       ).not.toBeInTheDocument(),
     )
     const [note] = await db.notes.toArray()
-    expect(note?.fields.Back).toBe('แมว')
+    expect(note?.fields.Back).toBe('<p>แมว</p>')
 
     await user.click(screen.getByRole('button', { name: 'ลบโน้ต cat' }))
     await user.click(screen.getByRole('button', { name: 'ยืนยันลบ' }))

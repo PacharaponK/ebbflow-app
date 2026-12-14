@@ -1,3 +1,4 @@
+import { isBlankHtml, sanitizeHtml, textToHtml } from '@/lib/html'
 import { newId } from '@/lib/id'
 import { learningDayStart } from '@/lib/time'
 import {
@@ -38,6 +39,13 @@ function requireNonEmpty(value: string, message: string): string {
   const trimmed = value.trim()
   if (!trimmed) throw new Error(message)
   return trimmed
+}
+
+/** Sanitises an HTML note field and rejects one with no visible text. */
+function requireField(html: string, message: string): string {
+  const clean = sanitizeHtml(html).trim()
+  if (isBlankHtml(clean)) throw new Error(message)
+  return clean
 }
 
 function markDeleted<T extends { deletedAt?: number; updatedAt: number }>(
@@ -162,6 +170,7 @@ export async function createDeck(
   return deck
 }
 
+/** Plain-text note content (starter decks); converted to HTML on save. */
 export interface CreateDeckNoteInput {
   type: 'basic' | 'basic-reversed'
   front: string
@@ -184,8 +193,8 @@ export async function createDeckWithNotes(
 
   const validatedNotes = input.notes.map((item) => ({
     type: item.type,
-    front: requireNonEmpty(item.front, 'กรุณากรอกข้อความด้านหน้า'),
-    back: requireNonEmpty(item.back, 'กรุณากรอกข้อความด้านหลัง'),
+    front: textToHtml(requireNonEmpty(item.front, 'กรุณากรอกข้อความด้านหน้า')),
+    back: textToHtml(requireNonEmpty(item.back, 'กรุณากรอกข้อความด้านหลัง')),
     tags: normalizeTags(item.tags),
   }))
 
@@ -352,8 +361,8 @@ export async function createNote(
   now = Date.now(),
   database: EbbflowDB = db,
 ): Promise<{ note: Note; cards: Card[] }> {
-  const front = requireNonEmpty(input.front, 'กรุณากรอกข้อความด้านหน้า')
-  const back = requireNonEmpty(input.back, 'กรุณากรอกข้อความด้านหลัง')
+  const front = requireField(input.front, 'กรุณากรอกข้อความด้านหน้า')
+  const back = requireField(input.back, 'กรุณากรอกข้อความด้านหลัง')
 
   const note: Note = {
     id: newId(),
@@ -397,11 +406,11 @@ export async function updateNote(
 
     const front =
       patch.front !== undefined
-        ? requireNonEmpty(patch.front, 'กรุณากรอกข้อความด้านหน้า')
+        ? requireField(patch.front, 'กรุณากรอกข้อความด้านหน้า')
         : (existing.fields.Front ?? '')
     const back =
       patch.back !== undefined
-        ? requireNonEmpty(patch.back, 'กรุณากรอกข้อความด้านหลัง')
+        ? requireField(patch.back, 'กรุณากรอกข้อความด้านหลัง')
         : (existing.fields.Back ?? '')
     const nextType =
       patch.type ?? (existing.type === 'basic-reversed' ? 'basic-reversed' : 'basic')

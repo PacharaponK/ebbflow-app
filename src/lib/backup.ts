@@ -1,8 +1,9 @@
 import { db, type EbbflowDB } from '@/db/db'
 import type { Card, Deck, DeckConfig, Note, ReviewLog } from '@/db/types'
 
+/** v1: note fields are plain text. v2: note fields are HTML (rich-text editor). */
 export interface BackupPayload {
-  version: 1
+  version: 2
   exportedAt: string
   decks: Deck[]
   deckConfigs: DeckConfig[]
@@ -58,7 +59,7 @@ export async function buildBackupPayload(
   const reviewLogs = allLogs.filter((log) => activeCardIds.has(log.cardId))
 
   return {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     decks,
     deckConfigs,
