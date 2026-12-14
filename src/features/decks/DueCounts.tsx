@@ -2,9 +2,17 @@ import type { QueueCounts } from '@/scheduler/queue'
 import { cn } from '@/lib/utils'
 
 const ITEMS = [
-  { key: 'new', label: 'ใหม่', className: 'bg-state-new/12 text-state-new' },
-  { key: 'learning', label: 'กำลังเรียน', className: 'bg-state-learn/15 text-[#9A5706]' },
-  { key: 'review', label: 'ทบทวน', className: 'bg-state-review/15 text-[#19724B]' },
+  { key: 'new', label: 'ใหม่', className: 'bg-state-new/12 text-state-new-ink' },
+  {
+    key: 'learning',
+    label: 'กำลังเรียน',
+    className: 'bg-state-learn/15 text-state-learn-ink',
+  },
+  {
+    key: 'review',
+    label: 'ทบทวน',
+    className: 'bg-state-review/15 text-state-review-ink',
+  },
 ] as const
 
 /** Today's new / learning / review counts as coloured pills. */

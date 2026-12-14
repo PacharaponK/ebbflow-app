@@ -23,13 +23,19 @@
   --eb-border: #e9dccb;
   --eb-border-strong: #dcc9b3;
   --eb-ink: #2e0a2e;
-  --eb-ink-muted: #6b5368;
-  --eb-ink-faint: #9c8499;
+  --eb-ink-muted: #5c4e4a;
+  /* Warm taupe faint ink passing WCAG AA (≥4.5:1) on both white and cream. */
+  --eb-ink-faint: #756560;
   --eb-accent: #3e63dd;
   --eb-new: #3e63dd;
   --eb-learn: #f5a63b;
   --eb-review: #2fa96b;
   --eb-relearn: #d94668;
+  /* Text-safe shades of the state colours (≥4.5:1 on white and on their 10–15% tints). */
+  --eb-new-ink: #2f4fc0;
+  --eb-learn-ink: #8a4d05;
+  --eb-review-ink: #19724b;
+  --eb-relearn-ink: #b3284c;
   --eb-heat-0: #f3e6d6;
   --eb-heat-1: #e6d1bd;
   --eb-heat-2: #c9a79d;
@@ -60,7 +66,7 @@
   --muted-foreground: var(--eb-ink-muted);
   --accent: var(--eb-surface-hover);
   --accent-foreground: var(--eb-ink);
-  --destructive: var(--eb-relearn);
+  --destructive: var(--eb-relearn-ink);
   --border: var(--eb-border);
   --input: var(--eb-border-strong);
   --ring: var(--eb-accent);
@@ -89,7 +95,7 @@
   --eb-border-strong: #493149;
   --eb-ink: #faf1e6;
   --eb-ink-muted: #c2adc0;
-  --eb-ink-faint: #8c738a;
+  --eb-ink-faint: #a68ca4;
   --eb-accent: #7b96ff;
   --eb-new: #7b96ff;
   --eb-learn: #f5a63b;
@@ -114,8 +120,8 @@
   --eb-border: #e9dccb;
   --eb-border-strong: #dcc9b3;
   --eb-ink: #2e0a2e;
-  --eb-ink-muted: #6b5368;
-  --eb-ink-faint: #9c8499;
+  --eb-ink-muted: #5c4e4a;
+  --eb-ink-faint: #756560;
   --eb-accent: #3e63dd;
 
   --background: #faf1e6;
@@ -129,7 +135,7 @@
   --secondary: #f6e2d4;
   --secondary-foreground: #2e0a2e;
   --muted: #f3e6d6;
-  --muted-foreground: #6b5368;
+  --muted-foreground: #5c4e4a;
   --accent: #f6e2d4;
   --accent-foreground: #2e0a2e;
   --border: #e9dccb;
@@ -168,6 +174,11 @@
   --color-state-learn: var(--eb-learn);
   --color-state-review: var(--eb-review);
   --color-state-relearn: var(--eb-relearn);
+  --color-state-new-ink: var(--eb-new-ink);
+  --color-state-learn-ink: var(--eb-learn-ink);
+  --color-state-review-ink: var(--eb-review-ink);
+  --color-state-relearn-ink: var(--eb-relearn-ink);
+  --color-secondary-hover: #edd3c1;
   --color-heat-0: var(--eb-heat-0);
   --color-heat-1: var(--eb-heat-1);
   --color-heat-2: var(--eb-heat-2);
