@@ -2,6 +2,7 @@ import { Dexie } from 'dexie'
 import { db, DEFAULT_CONFIG_ID, EbbflowDB } from '@/db/db'
 import {
   createDeck,
+  createDeckWithNotes,
   createNote,
   deleteDeck,
   deleteNote,
@@ -100,6 +101,45 @@ describe('deck repository', () => {
     expect(raw).toHaveLength(2)
     expect(raw.every((c) => c.deletedAt === NOW + 10)).toBe(true)
     expect(await listCardsByDeck(other.id, database)).toHaveLength(1)
+  })
+
+  it('creates a deck with initial notes and cards atomically', async () => {
+    const result = await createDeckWithNotes(
+      {
+        name: 'Starter',
+        description: 'Ready deck',
+        notes: [
+          { type: 'basic', front: 'Q1', back: 'A1', tags: ['tag1'] },
+          { type: 'basic-reversed', front: 'Q2', back: 'A2' },
+        ],
+      },
+      NOW,
+      database,
+    )
+
+    expect(result.noteCount).toBe(2)
+    expect(result.cardCount).toBe(3)
+    expect(await database.decks.count()).toBe(1)
+    expect(await listNotesByDeck(result.deck.id, database)).toHaveLength(2)
+    expect(await listCardsByDeck(result.deck.id, database)).toHaveLength(3)
+
+    await expect(
+      createDeckWithNotes(
+        {
+          name: 'Broken',
+          notes: [
+            { type: 'basic', front: 'ok', back: 'ok' },
+            { type: 'basic', front: ' ', back: 'missing front' },
+          ],
+        },
+        NOW,
+        database,
+      ),
+    ).rejects.toThrow('กรุณากรอกข้อความด้านหน้า')
+
+    expect(await database.decks.count()).toBe(1)
+    expect(await database.notes.count()).toBe(2)
+    expect(await database.cards.count()).toBe(3)
   })
 })
 

@@ -49,6 +49,20 @@ function markDeleted<T extends { deletedAt?: number; updatedAt: number }>(
     .map((item) => ({ ...item, deletedAt: now, updatedAt: now }))
 }
 
+function clearDeletedAt<T extends { deletedAt?: number; updatedAt: number }>(
+  items: readonly T[],
+  deletedAt: number,
+  now: number,
+): T[] {
+  return items
+    .filter((item) => item.deletedAt === deletedAt)
+    .map((item) => {
+      const next = { ...item, updatedAt: now }
+      delete next.deletedAt
+      return next
+    })
+}
+
 async function ensureActiveCard(
   database: EbbflowDB,
   existingCards: readonly Card[],
@@ -148,6 +162,81 @@ export async function createDeck(
   return deck
 }
 
+export interface CreateDeckNoteInput {
+  type: 'basic' | 'basic-reversed'
+  front: string
+  back: string
+  tags?: string[]
+}
+
+/** Creates a deck along with initial notes and cards inside one atomic transaction. */
+export async function createDeckWithNotes(
+  input: {
+    name: string
+    description?: string
+    notes: readonly CreateDeckNoteInput[]
+  },
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<{ deck: Deck; noteCount: number; cardCount: number }> {
+  const name = requireNonEmpty(input.name, 'กรุณาระบุชื่อสำรับ')
+  const description = input.description?.trim() || undefined
+
+  const validatedNotes = input.notes.map((item) => ({
+    type: item.type,
+    front: requireNonEmpty(item.front, 'กรุณากรอกข้อความด้านหน้า'),
+    back: requireNonEmpty(item.back, 'กรุณากรอกข้อความด้านหลัง'),
+    tags: normalizeTags(item.tags),
+  }))
+
+  return database.transaction(
+    'rw',
+    [database.deckConfigs, database.decks, database.notes, database.cards],
+    async () => {
+      const config = await ensureDefaultConfig(now, database)
+      const deck: Deck = {
+        id: newId(),
+        name,
+        ...(description ? { description } : {}),
+        configId: config.id,
+        createdAt: now,
+        updatedAt: now,
+      }
+
+      const notes: Note[] = []
+      const cards: Card[] = []
+
+      for (const [index, item] of validatedNotes.entries()) {
+        const noteTime = now + index
+        const note: Note = {
+          id: newId(),
+          deckId: deck.id,
+          type: item.type,
+          fields: { Front: item.front, Back: item.back },
+          tags: item.tags,
+          createdAt: noteTime,
+          updatedAt: noteTime,
+        }
+        notes.push(note)
+        cards.push(buildNewCard(note.id, deck.id, 0, noteTime))
+        if (item.type === 'basic-reversed') {
+          cards.push(buildNewCard(note.id, deck.id, 1, noteTime))
+        }
+      }
+
+      await database.decks.add(deck)
+      if (notes.length > 0) await database.notes.bulkAdd(notes)
+      if (cards.length > 0) await database.cards.bulkAdd(cards)
+
+      return {
+        deck,
+        noteCount: notes.length,
+        cardCount: cards.length,
+      }
+    },
+  )
+}
+
 export async function updateDeck(
   id: ID,
   patch: { name?: string; description?: string },
@@ -201,6 +290,43 @@ export async function deleteDeck(
         now,
       )
       if (deletedCards.length > 0) await database.cards.bulkPut(deletedCards)
+    },
+  )
+}
+
+/** Restores a deck and its notes/cards that share the same `deletedAt` timestamp. */
+export async function restoreDeck(
+  id: ID,
+  deletedAt: number,
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<boolean> {
+  return database.transaction(
+    'rw',
+    [database.decks, database.notes, database.cards],
+    async () => {
+      const deck = await database.decks.get(id)
+      if (!deck || deck.deletedAt !== deletedAt) return false
+
+      const restoredDeck: Deck = { ...deck, updatedAt: now }
+      delete restoredDeck.deletedAt
+      await database.decks.put(restoredDeck)
+
+      const restoredNotes = clearDeletedAt(
+        await database.notes.where('deckId').equals(id).toArray(),
+        deletedAt,
+        now,
+      )
+      if (restoredNotes.length > 0) await database.notes.bulkPut(restoredNotes)
+
+      const restoredCards = clearDeletedAt(
+        await database.cards.where('deckId').equals(id).toArray(),
+        deletedAt,
+        now,
+      )
+      if (restoredCards.length > 0) await database.cards.bulkPut(restoredCards)
+
+      return true
     },
   )
 }
