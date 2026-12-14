@@ -34,13 +34,13 @@ const FOOTER_COLUMNS = [
       { label: 'Anki .apkg', to: '/#formats' },
       { label: 'CSV และ TSV', to: '/#formats' },
       { label: 'Cloze และ LaTeX', to: '/#formats' },
-      { label: 'PWA แบบออฟไลน์', to: '/#formats' },
+      { label: 'ใช้งานแบบออฟไลน์', to: '/#formats' },
     ],
   },
   {
     heading: 'โปรเจกต์',
     links: [
-      { label: 'ความเป็นส่วนตัวแบบ Local-first', to: '/#faq' },
+      { label: 'ความเป็นส่วนตัว', to: '/#faq' },
       { label: 'การปรับพารามิเตอร์เฉพาะบุคคล', to: '/how-fsrs-works#personalised' },
       { label: 'FSRS-6 และ FSRS-7', to: '/how-fsrs-works#versions' },
     ],
@@ -135,7 +135,7 @@ export function MarketingLayout() {
                 ebbflow
               </Link>
               <p className="max-w-xs text-sm leading-relaxed text-[#FAF1E6]/65">
-                แฟลชการ์ดแบบออฟไลน์เฟิร์ส ที่จัดตารางทบทวนด้วยโมเดลความจำ FSRS
+                แฟลชการ์ดที่จัดตารางทบทวนด้วยโมเดลความจำ FSRS
               </p>
             </div>
 
@@ -177,7 +177,7 @@ export function MarketingLayout() {
           </div>
 
           <div className="mt-14 flex flex-col justify-between gap-4 border-t border-white/10 pt-8 text-xs text-[#FAF1E6]/55 sm:flex-row sm:items-center">
-            <p>Ebbflow · ระบบทบทวนแบบเว้นระยะแบบ Local-first · พัฒนาแบบเปิดเผย</p>
+            <p>Ebbflow · ระบบทบทวนแบบเว้นระยะ · พัฒนาแบบเปิดเผย</p>
             <div className="flex items-center gap-6">
               <Link to="/#faq" className="transition-colors hover:text-white">
                 คำถามที่พบบ่อย

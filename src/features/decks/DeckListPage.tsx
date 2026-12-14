@@ -69,10 +69,7 @@ export function DeckListPage() {
       <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-              พื้นที่ทำงานแบบ Local-first · เก็บในเบราว์เซอร์นี้
-            </p>
-            <h1 className="mt-2 font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
+            <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
               สำรับการ์ด
             </h1>
           </div>
@@ -85,7 +82,7 @@ export function DeckListPage() {
               className={secondaryButton}
             >
               <Download className="size-4" aria-hidden="true" />
-              {exporting ? 'กำลังสำรอง…' : 'สำรองข้อมูล JSON'}
+              {exporting ? 'กำลังสำรอง…' : 'สำรองข้อมูล'}
             </button>
             <Link to="/app/decks/new" className={primaryButton}>
               <Plus className="size-4" aria-hidden="true" />

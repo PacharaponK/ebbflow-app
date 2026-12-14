@@ -28,13 +28,12 @@ const AUDIENCE_COPY: Record<AudienceMode, string> = {
 
 const FORMAT_ROW_1 = [
   { label: 'FSRS-6', dotColor: '#3E63DD' },
-  { label: 'IndexedDB', dotColor: null },
   { label: 'ts-fsrs', dotColor: null },
-  { label: 'สำรองข้อมูล JSON', dotColor: '#35C98E' },
+  { label: 'สำรองข้อมูล', dotColor: '#35C98E' },
   { label: 'Anki .apkg', dotColor: null, planned: true },
   { label: 'CSV / TSV', dotColor: null, planned: true },
   { label: 'สมการ LaTeX', dotColor: '#A78BFA', planned: true },
-  { label: 'PWA ออฟไลน์', dotColor: null, planned: true },
+  { label: 'ใช้งานออฟไลน์', dotColor: null, planned: true },
 ] as const
 
 const FORMAT_ROW_2 = [
@@ -49,15 +48,15 @@ const FORMAT_ROW_2 = [
 const PRICING_AVAILABLE = [
   'จัดตารางความจำด้วยอัลกอริทึม FSRS-6 ตั้งแต่เริ่มต้น',
   'สร้างสำรับและแฟลชการ์ดได้ไม่จำกัด ทั้งแบบพื้นฐานและแบบไป-กลับ',
-  'จัดเก็บข้อมูลในเบราว์เซอร์ผ่าน IndexedDB แบบ Local-first พร้อมสำรองเป็นไฟล์ JSON',
+  'เก็บข้อมูลไว้ในเครื่องของคุณ พร้อมสำรองเป็นไฟล์ได้ทุกเมื่อ',
   'ไม่ต้องสมัครบัญชี ไม่มีการติดตามข้อมูล และไม่มีเพย์วอลล์รายเดือน',
 ] as const
 
 const PRICING_PLANNED = [
   'นำเข้าและส่งออก CSV รวมถึงแพ็กเกจสำรับ Anki .apkg พร้อมประวัติเดิม',
   'การ์ด Cloze รูปภาพ และสมการ LaTeX',
-  'ปรับจูนพารามิเตอร์ FSRS ในเบราว์เซอร์ และคาดการณ์ภาระงาน 30 วัน',
-  'ติดตั้งเป็นแอป (PWA) ใช้งานออฟไลน์ และซิงค์ข้ามอุปกรณ์แบบเลือกเปิดเอง',
+  'ปรับ FSRS ให้เข้ากับความจำของคุณ และคาดการณ์ภาระงาน 30 วัน',
+  'ติดตั้งเป็นแอป ใช้งานออฟไลน์ และซิงค์ข้ามอุปกรณ์แบบเลือกเปิดเอง',
 ] as const
 
 const DECK_QUEUE_ROWS = [
@@ -386,7 +385,7 @@ export function LandingPage() {
             <div className="rounded-2xl border border-border-strong bg-card p-5 shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-transform duration-200 ease-out hover:-translate-y-0.5">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground">
-                  สำรับในเครื่อง · IndexedDB
+                  สำรับในเครื่อง
                 </span>
                 <span className="font-mono text-xs text-muted-foreground">
                   เก็บในเครื่อง
@@ -448,7 +447,7 @@ export function LandingPage() {
             </h3>
             <p className="max-w-md text-base leading-relaxed text-muted-foreground">
               สำรับการ์ดและประวัติการทบทวนเก็บอยู่ในเบราว์เซอร์ของคุณโดยไม่ต้องล็อกอิน และสำรองเป็นไฟล์
-              JSON ได้ทุกเมื่อ การติดตั้งเป็นแอปออฟไลน์กำลังตามมาเร็ว ๆ นี้
+              ได้ทุกเมื่อ การติดตั้งเป็นแอปออฟไลน์กำลังตามมาเร็ว ๆ นี้
             </p>
           </div>
         </Reveal>
@@ -469,8 +468,8 @@ export function LandingPage() {
               ลดภาระทบทวนซ้ำ ปรับโมเดลให้เข้ากับสมองของคุณ
             </h3>
             <p className="max-w-md text-base leading-relaxed text-muted-foreground">
-              คำนวณปรับพารามิเตอร์ FSRS-6 จากสถิติการทบทวนจริงของคุณในเบราว์เซอร์
-              พร้อมดูคาดการณ์ภาระงานล่วงหน้า 30 วันเพื่อไม่ให้การ์ดค้างสะสม
+              ปรับ FSRS ให้เข้ากับสถิติการทบทวนจริงของคุณ พร้อมดูคาดการณ์ภาระงานล่วงหน้า 30
+              วันเพื่อไม่ให้การ์ดค้างสะสม
             </p>
           </div>
 

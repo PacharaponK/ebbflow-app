@@ -421,7 +421,7 @@ export function HowFsrsWorksPage() {
             นำ FSRS ไปใช้งานจริง
           </h2>
           <p className="text-muted-foreground">
-            Ebbflow คือแอปแฟลชการ์ดแบบ Local-first ที่ขับเคลื่อนด้วย FSRS กำลังอยู่ในช่วงเริ่มต้นการพัฒนา
+            Ebbflow คือแอปแฟลชการ์ดที่ขับเคลื่อนด้วย FSRS กำลังอยู่ในช่วงเริ่มต้นการพัฒนา
           </p>
           <Button asChild className="rounded-full px-6">
             <Link to="/">ทำความรู้จัก Ebbflow</Link>
