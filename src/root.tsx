@@ -10,6 +10,7 @@ import {
 import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import newsreaderLatinUrl from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url'
 import { BrandMark } from '@/components/BrandMark'
+import { Toaster } from '@/components/Toaster'
 import { SITE } from '@/lib/site'
 import type { Route } from './+types/root'
 import './index.css'
@@ -58,7 +59,12 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />
+  return (
+    <>
+      <Outlet />
+      <Toaster />
+    </>
+  )
 }
 
 /** Rendered into __spa-fallback.html: what /app shows while the bundle loads. */
