@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/utils'
@@ -30,12 +29,12 @@ const FOOTER_COLUMNS = [
     ],
   },
   {
-    heading: 'รูปแบบไฟล์',
+    heading: 'รูปแบบไฟล์ (เร็ว ๆ นี้)',
     links: [
       { label: 'Anki .apkg', to: '/#formats' },
       { label: 'CSV และ TSV', to: '/#formats' },
       { label: 'Cloze และ LaTeX', to: '/#formats' },
-      { label: 'PWA แบบออฟไลน์', to: '/#how-it-works' },
+      { label: 'PWA แบบออฟไลน์', to: '/#formats' },
     ],
   },
   {
@@ -43,7 +42,6 @@ const FOOTER_COLUMNS = [
     links: [
       { label: 'ความเป็นส่วนตัวแบบ Local-first', to: '/#faq' },
       { label: 'การปรับพารามิเตอร์เฉพาะบุคคล', to: '/how-fsrs-works#personalised' },
-      { label: 'คาดการณ์ภาระงาน 30 วัน', to: '/#how-it-works' },
       { label: 'FSRS-6 และ FSRS-7', to: '/how-fsrs-works#versions' },
     ],
   },
@@ -87,16 +85,9 @@ export function MarketingLayout() {
           <nav aria-label="เมนูหลัก" className="flex items-center gap-1 sm:gap-2">
             <Link
               to="/#how-it-works"
-              className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground lg:inline-flex"
+              className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground md:inline-flex"
             >
-              ฟีเจอร์
-            </Link>
-            <Link
-              to="/#how-it-works"
-              className="hidden items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground md:inline-flex"
-            >
-              <span>วิธีใช้งาน</span>
-              <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+              วิธีใช้งาน
             </Link>
             <NavLink to="/how-fsrs-works" className={navLinkClass}>
               การทำงานของ FSRS
@@ -109,20 +100,13 @@ export function MarketingLayout() {
             </Link>
             <Link
               to="/#faq"
-              className="hidden items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground lg:inline-flex"
+              className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground lg:inline-flex"
             >
-              <span>คำถามที่พบบ่อย</span>
-              <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+              คำถามที่พบบ่อย
             </Link>
           </nav>
 
           <div className="flex shrink-0 items-center gap-4">
-            <Link
-              to="/how-fsrs-works"
-              className="hidden text-sm font-medium text-foreground/80 transition-colors hover:text-foreground sm:inline-flex"
-            >
-              คู่มือ
-            </Link>
             <Link
               to="/app"
               className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
@@ -196,10 +180,10 @@ export function MarketingLayout() {
             <p>Ebbflow · ระบบทบทวนแบบเว้นระยะแบบ Local-first · พัฒนาแบบเปิดเผย</p>
             <div className="flex items-center gap-6">
               <Link to="/#faq" className="transition-colors hover:text-white">
-                ความเป็นส่วนตัว
+                คำถามที่พบบ่อย
               </Link>
-              <Link to="/#pricing" className="transition-colors hover:text-white">
-                เงื่อนไข
+              <Link to="/app" className="transition-colors hover:text-white">
+                เปิดแอป
               </Link>
             </div>
           </div>

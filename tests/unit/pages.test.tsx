@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { HowFsrsWorksPage } from '@/features/marketing/HowFsrsWorksPage'
@@ -18,6 +19,23 @@ describe('marketing pages', () => {
       ...container.querySelectorAll('script[type="application/ld+json"]'),
     ].map((s) => JSON.parse(s.textContent ?? '{}')['@type'])
     expect(types).toEqual(['Organization', 'WebSite', 'WebApplication', 'FAQPage'])
+  })
+
+  it('landing page renders the hero workflow preview and switches steps', async () => {
+    const user = userEvent.setup()
+    wrap(<LandingPage />)
+
+    expect(screen.getByText(/ตัวอย่างการทำงาน/)).toBeInTheDocument()
+    const stepTwo = screen.getByRole('button', { name: '2 เพิ่มการ์ด' })
+    await user.click(stepTwo)
+
+    expect(stepTwo).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('เพิ่มแล้ว 2 การ์ด')).toBeInTheDocument()
+
+    const stepFour = screen.getByRole('button', { name: '4 FSRS-6' })
+    await user.click(stepFour)
+    expect(stepFour).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/S 1\.0d → 6\.2d/)).toBeInTheDocument()
   })
 
   it('FSRS guide has one h1, linked sections and article metadata', () => {

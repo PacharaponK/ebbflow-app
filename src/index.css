@@ -239,6 +239,55 @@
   }
 }
 
+/* Tactile stationery & notebook surface utilities (marketing pages) */
+.paper-dot-grid {
+  background-image: radial-gradient(rgba(46, 10, 46, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.paper-dot-grid-dark {
+  background-image: radial-gradient(rgba(250, 241, 230, 0.13) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.paper-graph {
+  background-image:
+    linear-gradient(to right, rgba(46, 10, 46, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(46, 10, 46, 0.055) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.paper-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(46, 10, 46, 0.065) 31px,
+    rgba(46, 10, 46, 0.065) 32px
+  );
+}
+
+.card-tactile {
+  box-shadow:
+    0 2px 0 rgba(46, 10, 46, 0.06),
+    0 14px 32px -18px rgba(46, 10, 46, 0.2);
+}
+
+.highlighter-stroke {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.14em;
+  margin: 0 -0.14em;
+  border-radius: 0.22em;
+  background: linear-gradient(
+    104deg,
+    rgba(245, 166, 59, 0) 0.9%,
+    rgba(245, 166, 59, 0.28) 2.4%,
+    rgba(245, 166, 59, 0.22) 93%,
+    rgba(245, 166, 59, 0.08) 98%
+  );
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ribbon-draw {
     from {
