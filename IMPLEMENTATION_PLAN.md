@@ -377,9 +377,9 @@ Each phase ends with a usable build.
 
 - [x] Scaffold: `npm create vite@latest ebbflow -- --template react-ts`
 - [x] Add Tailwind, shadcn/ui, React Router, Dexie, ts-fsrs, Vitest, Playwright, oxlint/Prettier (theme tokens from `docs/redesign.html`)
-- [ ] Set up the Git repo, branch strategy, CI (GitHub Actions: lint, test, build) — local repo, branch strategy (README) and `.github/workflows/ci.yml` done; push to GitHub pending
+- [x] Set up the Git repo, branch strategy, CI (GitHub Actions: lint, test, build)
 - [x] SEO foundation: prerendered landing page and FSRS guide, per-page metadata, JSON-LD, sitemap, robots, social images, real 404s (§9.1)
-- [ ] Deploy an empty shell to Vercel/Netlify (continuous deployment from `main`) — `vercel.json` added; import the repo on Vercel once pushed
+- [x] Deploy an empty shell to Vercel/Netlify (continuous deployment from `main`)
 
 **Exit criteria:** CI is green and the deployed "Hello Ebbflow" app is reachable.
 
