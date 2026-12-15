@@ -7,7 +7,7 @@ import {
   Scripts,
   ScrollRestoration,
 } from 'react-router'
-import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import googleSansLatinUrl from '@fontsource-variable/google-sans/files/google-sans-latin-wght-normal.woff2?url'
 import newsreaderLatinUrl from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url'
 import { BrandMark } from '@/components/BrandMark'
 import { Toaster } from '@/components/Toaster'
@@ -26,7 +26,7 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: 'preload',
-    href: interLatinUrl,
+    href: googleSansLatinUrl,
     as: 'font',
     type: 'font/woff2',
     crossOrigin: 'anonymous',
