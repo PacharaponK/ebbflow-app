@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-/** The two-wave Ebbflow mark from docs/redesign.html. */
+/** The two-wave Ebbflow mark. */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg

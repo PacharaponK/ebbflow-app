@@ -1,7 +1,7 @@
 # Ebbflow: project overview
 
 A guide to the project as it stands, written from the code (not only from `IMPLEMENTATION_PLAN.md`).
-Checked against `main` at commit `4c4df07` on 2026-12-14. Anything not checked is marked
+Checked against `main` on 2026-12-15 (first written at `4c4df07`, updated with the fixes in §7). Anything not checked is marked
 **(unverified)**.
 
 ## 1. What Ebbflow is
@@ -21,22 +21,22 @@ Checked against `main` at commit `4c4df07` on 2026-12-14. Anything not checked i
 
 ## 2. Tech stack
 
-| Area              | Library (installed version)                                                             |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| Language          | TypeScript 7.0                                                                          |
-| UI                | React 19.3                                                                              |
-| Routing and build | React Router 8.5 (framework mode, `ssr: false`) on Vite 8.4                             |
-| Styling           | Tailwind CSS 4.3, shadcn/ui (only `button.tsx` so far), radix-ui, lucide-react icons    |
-| Fonts             | Fontsource: Anuphan (Thai), Bricolage Grotesque, Inter, Newsreader, JetBrains Mono      |
-| Local database    | Dexie 4.4 + dexie-react-hooks (`useLiveQuery`)                                          |
-| Scheduling        | ts-fsrs 6.0                                                                             |
-| Rich text         | TipTap 3.35 (`@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/extensions`)              |
-| HTML sanitising   | DOMPurify 3.5                                                                           |
-| App state         | Zustand 5.1 (used only for the toast store, `src/lib/toast.ts`)                         |
-| Tests             | Vitest 5.1, Testing Library, jsdom, fake-indexeddb                                      |
-| Lint and format   | oxlint (warnings fail), Prettier with the Tailwind plugin                               |
-| CI                | GitHub Actions, `.github/workflows/ci.yml`: format check, lint, typecheck, tests, build |
-| Hosting           | Vercel, static files from `build/client` (`vercel.json`)                                |
+| Area              | Library (installed version)                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Language          | TypeScript 7.0                                                                                                                   |
+| UI                | React 19.3                                                                                                                       |
+| Routing and build | React Router 8.5 (framework mode, `ssr: false`) on Vite 8.4                                                                      |
+| Styling           | Tailwind CSS 4.3, shadcn/ui (only `button.tsx` so far), radix-ui, lucide-react icons                                             |
+| Fonts             | Fontsource: Anuphan (Thai), Bricolage Grotesque, Inter, Newsreader, JetBrains Mono                                               |
+| Local database    | Dexie 4.4 + dexie-react-hooks (`useLiveQuery`)                                                                                   |
+| Scheduling        | ts-fsrs 6.0                                                                                                                      |
+| Rich text         | TipTap 3.35 (`@tiptap/react`, `@tiptap/starter-kit`, `@tiptap/extensions`)                                                       |
+| HTML sanitising   | DOMPurify 3.5                                                                                                                    |
+| App state         | Zustand 5.1 (used only for the toast store, `src/lib/toast.ts`)                                                                  |
+| Tests             | Vitest 5.1, Testing Library, jsdom, fake-indexeddb; Playwright 1.66 (Chromium) for e2e                                           |
+| Lint and format   | oxlint (warnings fail), Prettier with the Tailwind plugin                                                                        |
+| CI                | GitHub Actions, `.github/workflows/ci.yml`: check job (format, lint, typecheck, unit tests, build), then an e2e job (Playwright) |
+| Hosting           | Vercel, static files from `build/client` (`vercel.json`)                                                                         |
 
 > **Every push to `main` deploys to production on Vercel.** CI runs on the same push, but the
 > Vercel deploy does not wait for it (Vercel's default; the project settings were not checked, so
@@ -144,7 +144,8 @@ through `src/db/repositories.ts`. Times are stored as epoch milliseconds.
 | `src/lib/time.ts`                                | Learning-day boundaries and interval labels                                     |
 | `src/index.css`                                  | Theme colours, fonts, `.rich-content` styles for card HTML                      |
 | `tests/setup.ts`                                 | Test setup: jest-dom, fake IndexedDB, layout stand-ins for TipTap               |
-| `tests/unit/`, `tests/node/`                     | 11 test files, 86 tests                                                         |
+| `tests/unit/`, `tests/node/`                     | 11 test files, 86 tests (Vitest)                                                |
+| `tests/e2e/`, `playwright.config.ts`             | 12 browser tests: navigation, SEO output, and create → add → review in the app  |
 | `IMPLEMENTATION_PLAN.md`                         | The roadmap and phase checklists                                                |
 | `docs/TO-DO.md`                                  | The user's own short UI to-do list (all 5 items are done in the code)           |
 | `docs/WORK_REPORT.th.md`                         | Earlier work report in Thai, up to Phase 0 (dated 2026-12-07)                   |
@@ -161,8 +162,8 @@ plan's checkboxes.
 - ✅ SEO foundation: prerendered pages, metadata, JSON-LD, sitemap, robots, social images,
   real 404s.
 - ✅ Deployed to Vercel from `main`.
-- Note: Playwright end-to-end tests were set up at first but removed in `92d2bb9`. CI now runs
-  one job with no browser tests.
+- Note: Playwright end-to-end tests were set up at first, removed in `92d2bb9`, and restored on
+  2026-12-15 with a new test of the app's core loop. CI runs them after the check job.
 
 ### Phase 1: MVP (decks, cards, review) ✅
 
@@ -199,7 +200,8 @@ plan's checkboxes.
 - 🟡 PWA: `public/manifest.webmanifest` and icons exist and are linked. There's **no service
   worker**, so no offline use, and no install prompt.
 - ✅ Persistent storage request (`navigator.storage.persist()`), called when creating or
-  installing a deck. Not ticked in the plan, but built.
+  installing a deck. Now ticked in the plan, and the plan notes the partly built backup and
+  PWA items too.
 
 ### Phase 4: Statistics and optimiser ❌
 
@@ -243,6 +245,18 @@ plan's checkboxes.
 - Kept FSRS (the product's selling point), CSV and .apkg, and the FAQ warning that clearing
   browser data deletes cards (reworded).
 
+### 2026-12-15: follow-up fixes
+
+- **FSRS-7 in the marketing copy:** landing page, hero, demo card and CTA now say FSRS-7, matching
+  the code. The guide explains that its examples use FSRS-6.
+- **Plan checklist:** persistent storage ticked; backup and PWA items say what's built.
+- **Browser tests restored:** Playwright is back in CI (job "End-to-end (Playwright)"), with the
+  original navigation and SEO tests and a new test of the app's core loop: create a deck, write
+  a card with bold text and a list, save, reload, review, reload. This was the first time the
+  rich-text editor was checked in a real browser.
+- **Broken links fixed:** README, plan and `BrandMark.tsx` no longer point to the deleted design
+  files. The README links to this overview.
+
 ## 8. Things to know
 
 - **A push to `main` is a live release.** Vercel deploys every push. Run `npm run check`
@@ -253,19 +267,23 @@ plan's checkboxes.
 - **The landing page shows cloze and LaTeX before they exist.** They're labelled "coming soon"
   (`planned: true`, "เร็ว ๆ นี้", "แผนพัฒนา") on the landing page, the demo card and the menu,
   so it's honest. It will be out of date once they ship, so update it then.
-- **FSRS version mismatch.** The marketing pages and the hero say **FSRS-6**, but new decks
-  use **FSRS-7** (`DEFAULT_DECK_CONFIG.fsrsVersion`). One of them should change.
+- **FSRS-6 vs FSRS-7.** New decks use **FSRS-7** (`DEFAULT_DECK_CONFIG.fsrsVersion`). FSRS-6 is
+  meant for imported review histories. The marketing pages said FSRS-6 until 2026-12-15; they
+  now say FSRS-7. The FSRS guide's worked examples still use FSRS-6 default weights on purpose,
+  and the guide now says so. The "DSR" chart label stays FSRS-6 because it's drawn with that
+  curve.
 - **Testing TipTap in jsdom.** jsdom has no layout, so typing key by key into the editor can
   drop letters. Tests fill the editor with `fillRichText()` in `tests/unit/rich-text.ts`
   (select all, then paste). `tests/setup.ts` adds empty `getClientRects`,
   `getBoundingClientRect` and `elementFromPoint` so ProseMirror doesn't crash.
-- **No real-browser checks on devbox yet.** Playwright's Chromium is downloaded in
-  `~/.cache/ms-playwright`, but it can't start: it needs system libraries installed with
-  `sudo apt` (libatk1.0, libatk-bridge2.0, libxcomposite, libxdamage, libxfixes, libxrandr,
-  libgbm, libasound, libatspi). The rich-text editor has only been tested in jsdom.
-- **Broken links in the README.** `docs/DESIGN.md` and `docs/redesign.html` were deleted in
-  `92d2bb9`, but `README.md`, `IMPLEMENTATION_PLAN.md` and a comment in
-  `src/components/BrandMark.tsx` still point to `docs/redesign.html`.
+- **Running browser tests on devbox.** Chromium needs system libraries and fonts that devbox
+  doesn't have. Instead of `sudo apt install`, they were downloaded with `apt download` and
+  unpacked (no root) into `~/.local/share/chromium-deps`. Load them first:
+  `source ~/.local/share/chromium-deps/env.sh && npm run test:e2e`. CI doesn't need this: it
+  runs `npx playwright install --with-deps chromium`.
+- **The original design files are gone.** `docs/DESIGN.md` and `docs/redesign.html` were deleted
+  in `92d2bb9`. The links to them were fixed on 2026-12-15; theme colours and fonts now live
+  only in `src/index.css`. The old files are still in git history (`git show 9bc9829:docs/redesign.html`).
 - **Node on devbox.** Node 24.24.0 is installed in `~/.local/lib/nodejs` and symlinked into
   `~/.local/bin`. The project needs Node 24 or newer (`.nvmrc`).
 - **`/home/devbox/context.md`** is devbox's shared log for AI agents (Claude Code and
@@ -274,15 +292,16 @@ plan's checkboxes.
 
 ## 9. Commands
 
-| Command                     | What it does                                                                  |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| `npm ci` (or `npm install`) | Install dependencies (`npm ci` uses the lockfile exactly, like CI and Vercel) |
-| `npm run dev`               | Dev server with hot reload (port **(unverified)**, Vite usually uses 5173)    |
-| `npm run check`             | Format check, lint, typecheck and all tests: what CI runs, minus the build    |
-| `npm run build`             | Typecheck, then build and prerender into `build/client/`                      |
-| `npm run preview`           | Serve `build/client` like Vercel does, at http://localhost:4173               |
-| `npm test`                  | Tests only                                                                    |
-| `npm run format`            | Format everything with Prettier                                               |
+| Command                     | What it does                                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci` (or `npm install`) | Install dependencies (`npm ci` uses the lockfile exactly, like CI and Vercel)                                                             |
+| `npm run dev`               | Dev server with hot reload (port **(unverified)**, Vite usually uses 5173)                                                                |
+| `npm run check`             | Format check, lint, typecheck and all tests: what CI runs, minus the build                                                                |
+| `npm run build`             | Typecheck, then build and prerender into `build/client/`                                                                                  |
+| `npm run preview`           | Serve `build/client` like Vercel does, at http://localhost:4173                                                                           |
+| `npm test`                  | Unit tests only (Vitest)                                                                                                                  |
+| `npm run test:e2e`          | Browser tests (Playwright): builds, serves on port 4173, runs `tests/e2e/`. On devbox, `source ~/.local/share/chromium-deps/env.sh` first |
+| `npm run format`            | Format everything with Prettier                                                                                                           |
 
 ## 10. My notes / to expand
 

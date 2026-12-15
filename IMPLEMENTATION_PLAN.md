@@ -354,7 +354,7 @@ Each phase ends with a usable build.
 ### Phase 0 — Setup
 
 - [x] Scaffold: `npm create vite@latest ebbflow -- --template react-ts`
-- [x] Add Tailwind, shadcn/ui, React Router, Dexie, ts-fsrs, Vitest, oxlint/Prettier (theme tokens from `docs/redesign.html`)
+- [x] Add Tailwind, shadcn/ui, React Router, Dexie, ts-fsrs, Vitest, oxlint/Prettier (theme tokens in `src/index.css`, taken from the original design mock-up, since removed)
 - [x] Set up the Git repo, branch strategy, CI (GitHub Actions: lint, test, build) — pushed to GitHub, CI green
 - [x] SEO foundation: prerendered landing page and FSRS guide, per-page metadata, JSON-LD, sitemap, robots, social images, real 404s (§9.1)
 - [x] Deploy an empty shell to Vercel/Netlify (continuous deployment from `main`) — deployed
@@ -397,9 +397,9 @@ Each phase ends with a usable build.
   3. Map Basic/Cloze models. Other models fall back to "first field → front, rest → back"
   4. Import media via the `media` JSON mapping
   5. **Import `revlog`**, which gives real review history for the optimiser
-- [ ] JSON full backup / restore
-- [ ] PWA: manifest, icons, service worker, offline fallback, install prompt
-- [ ] Request persistent storage (`navigator.storage.persist()`) so the browser does not evict data
+- [ ] JSON full backup / restore — backup (download) done: `src/lib/backup.ts`, button on the deck list; restore not built yet
+- [ ] PWA: manifest, icons, service worker, offline fallback, install prompt — manifest and icons done (`public/manifest.webmanifest`); no service worker, offline fallback or install prompt yet
+- [x] Request persistent storage (`navigator.storage.persist()`) so the browser does not evict data — on creating or installing a deck
 
 **Exit criteria:** a public shared deck imports successfully, the app works with the network disabled, and Lighthouse PWA checks pass.
 

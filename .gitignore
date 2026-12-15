@@ -27,6 +27,10 @@ dist-ssr
 
 # Testing
 coverage
+playwright-report
+test-results
+blob-report
+playwright/.cache
 
 # Env
 .env

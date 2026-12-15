@@ -163,7 +163,7 @@ export function ProductDemoCard() {
     setSelectedCard({
       category: 'การ์ดใหม่',
       front: trimmed,
-      back: 'จัดตารางทบทวนอัตโนมัติด้วย FSRS-6 ที่เป้าหมายการจำ 90%',
+      back: 'จัดตารางทบทวนอัตโนมัติด้วย FSRS-7 ที่เป้าหมายการจำ 90%',
       interval: '3 วัน',
     })
   }

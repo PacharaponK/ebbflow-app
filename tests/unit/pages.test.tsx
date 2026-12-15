@@ -32,7 +32,7 @@ describe('marketing pages', () => {
     expect(stepTwo).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('เพิ่มแล้ว 2 การ์ด')).toBeInTheDocument()
 
-    const stepFour = screen.getByRole('button', { name: '4 FSRS-6' })
+    const stepFour = screen.getByRole('button', { name: '4 FSRS-7' })
     await user.click(stepFour)
     expect(stepFour).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText(/S 1\.0d → 6\.2d/)).toBeInTheDocument()

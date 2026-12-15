@@ -21,13 +21,13 @@ type AudienceMode = 'students' | 'lifelong'
 
 const AUDIENCE_COPY: Record<AudienceMode, string> = {
   students:
-    'ขับเคลื่อนด้วย FSRS-6 เพื่อคาดการณ์ช่วงเวลาที่คุณกำลังจะลืมการ์ดวิชาสอบ ภาษา หรือกายวิภาคศาสตร์แต่ละใบ และจัดตารางทบทวนให้พอดีก่อนความจำจางหาย',
+    'ขับเคลื่อนด้วย FSRS-7 เพื่อคาดการณ์ช่วงเวลาที่คุณกำลังจะลืมการ์ดวิชาสอบ ภาษา หรือกายวิภาคศาสตร์แต่ละใบ และจัดตารางทบทวนให้พอดีก่อนความจำจางหาย',
   lifelong:
     'เก็บคลังคำศัพท์ สูตร และโน้ตความรู้ทางเทคนิคไว้ในเบราว์เซอร์ของคุณไปอีกหลายสิบปี ไม่ต้องสมัครบัญชี ไม่ผูกมัด และไม่เสียเวลาทวนซ้ำโดยเปล่าประโยชน์',
 }
 
 const FORMAT_ROW_1 = [
-  { label: 'FSRS-6', dotColor: '#3E63DD' },
+  { label: 'FSRS-7', dotColor: '#3E63DD' },
   { label: 'ts-fsrs', dotColor: null },
   { label: 'สำรองข้อมูล', dotColor: '#35C98E' },
   { label: 'Anki .apkg', dotColor: null, planned: true },
@@ -46,7 +46,7 @@ const FORMAT_ROW_2 = [
 ] as const
 
 const PRICING_AVAILABLE = [
-  'จัดตารางความจำด้วยอัลกอริทึม FSRS-6 ตั้งแต่เริ่มต้น',
+  'จัดตารางความจำด้วยอัลกอริทึม FSRS-7 ตั้งแต่เริ่มต้น',
   'สร้างสำรับและแฟลชการ์ดได้ไม่จำกัด ทั้งแบบพื้นฐานและแบบไป-กลับ',
   'เก็บข้อมูลไว้ในเครื่องของคุณ พร้อมสำรองเป็นไฟล์ได้ทุกเมื่อ',
   'ไม่ต้องสมัครบัญชี ไม่มีการติดตามข้อมูล และไม่มีเพย์วอลล์รายเดือน',
@@ -207,7 +207,7 @@ export function LandingPage() {
             style={{ animationDelay: '90ms' }}
           >
             <h1 className="font-display text-3xl leading-[1.18] font-bold tracking-tight text-balance text-foreground sm:text-4xl">
-              แฟลชการ์ดจัดตารางความจำด้วย FSRS-6
+              แฟลชการ์ดจัดตารางความจำด้วย FSRS-7
             </h1>
 
             <fieldset
@@ -266,7 +266,7 @@ export function LandingPage() {
 
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground">
               <span aria-hidden="true" className="size-2 rounded-full bg-kage-green" />
-              <span>FSRS-6 · เก็บข้อมูลในเครื่องและใช้ออฟไลน์ได้ · กำลังพัฒนา</span>
+              <span>FSRS-7 · เก็บข้อมูลในเครื่องและใช้ออฟไลน์ได้ · กำลังพัฒนา</span>
             </div>
           </div>
         </div>
@@ -521,7 +521,7 @@ export function LandingPage() {
             <div className="mt-4 border-t border-dashed border-border pt-4">
               <div className="flex items-center justify-between rounded-xl border border-border-strong/70 bg-[#FFFDF9] px-4 py-2.5 text-xs">
                 <span className="font-medium text-foreground">
-                  ตัวปรับแต่ง FSRS-6 ในเครื่อง · ตัวอย่างแนวคิด
+                  ตัวปรับแต่ง FSRS ในเครื่อง · ตัวอย่างแนวคิด
                 </span>
                 <span className="font-mono font-semibold text-state-review-ink">
                   ภาระต่อวัน -18%
@@ -672,7 +672,7 @@ export function LandingPage() {
             </h2>
             <p className="mx-auto mt-5 max-w-md text-base leading-relaxed text-pretty text-muted-foreground">
               ฟรี $0 ตลอดไป เก็บข้อมูลในเครื่องของคุณ ไม่ต้องสมัครบัญชี แค่เปิด Ebbflow
-              ในเบราว์เซอร์แล้วเริ่มจัดตารางด้วย FSRS-6 ได้ทันที
+              ในเบราว์เซอร์แล้วเริ่มจัดตารางด้วย FSRS-7 ได้ทันที
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link

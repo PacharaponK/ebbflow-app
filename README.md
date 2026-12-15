@@ -4,7 +4,8 @@ An FSRS-based spaced repetition web app for long-term retention: decks, cards, r
 sessions, statistics and import/export, offline-first in the browser.
 
 See [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) for the roadmap and
-[`docs/redesign.html`](./docs/redesign.html) for the visual design reference.
+[`docs/PROJECT_OVERVIEW.md`](./docs/PROJECT_OVERVIEW.md) for a guide to the code as it is now.
+Theme colours and fonts live in [`src/index.css`](./src/index.css).
 
 ## Stack
 
@@ -23,16 +24,17 @@ npm run dev
 
 ## Scripts
 
-| Script            | What it does                                                    |
-| ----------------- | --------------------------------------------------------------- |
-| `npm run dev`     | Start the dev server                                            |
-| `npm run build`   | Typecheck, then build and prerender to `build/client/`          |
-| `npm run preview` | Serve the build exactly as Vercel will (rewrites, headers, 404) |
-| `npm run check`   | Format check, lint, typecheck and unit tests                    |
-| `npm run lint`    | oxlint (warnings fail the run)                                  |
-| `npm run format`  | Format everything with Prettier                                 |
-| `npm test`        | Unit and component tests (Vitest, jsdom)                        |
-| `npm run images`  | Regenerate social preview images and app icons into `public/`   |
+| Script             | What it does                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| `npm run dev`      | Start the dev server                                            |
+| `npm run build`    | Typecheck, then build and prerender to `build/client/`          |
+| `npm run preview`  | Serve the build exactly as Vercel will (rewrites, headers, 404) |
+| `npm run check`    | Format check, lint, typecheck and unit tests                    |
+| `npm run lint`     | oxlint (warnings fail the run)                                  |
+| `npm run format`   | Format everything with Prettier                                 |
+| `npm test`         | Unit and component tests (Vitest, jsdom)                        |
+| `npm run test:e2e` | Browser tests (Playwright, Chromium) against the built site     |
+| `npm run images`   | Regenerate social preview images and app icons into `public/`   |
 
 ## Project layout
 

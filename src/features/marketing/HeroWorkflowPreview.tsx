@@ -40,8 +40,8 @@ const WORKFLOW_STEPS: readonly WorkflowStep[] = [
   },
   {
     id: 'fsrs',
-    pillLabel: '4 FSRS-6',
-    title: 'จัดตารางด้วย FSRS-6',
+    pillLabel: '4 FSRS-7',
+    title: 'จัดตารางด้วย FSRS-7',
     caption: 'เลือกคะแนนความจำแล้วคำนวณวันทบทวนรอบถัดไปอัตโนมัติ',
     accentBg: 'bg-[#35C98E]/20',
     accentText: 'text-state-review-ink',
