@@ -91,8 +91,10 @@ through `src/db/repositories.ts`. Times are stored as epoch milliseconds.
   - **Basic:** 1 card (`ordinal 0`: front → back).
   - **Basic + Reversed:** 2 cards (`ordinal 0`, plus `ordinal 1`: back → front). Switching a
     note back to Basic soft-deletes the reverse card.
-  - **Cloze:** one card per cloze number. The type and the `{ Text, Extra }` fields exist
-    in `types.ts`, but **nothing creates or shows cloze cards yet.**
+  - **Cloze:** one card per cloze number, `ordinal n` for `{{cn::…}}` (fields `Text` and
+    `Extra`). Parsing and rendering are in `src/lib/cloze.ts`. Editing the text adds and
+    soft-deletes cards to match the numbers, so restoring a number restores its card and
+    history. Cloze and Basic notes can't be converted into each other.
 - **Fields are HTML since DB version 2.** The editor saves HTML. Every field is cleaned with
   DOMPurify when it's saved (`requireField` in `repositories.ts`) and again when it's shown
   (`src/components/RichContent.tsx`). Starter decks are written as plain text and converted
@@ -181,7 +183,8 @@ plan's checkboxes.
 ### Phase 2: Content and usability 🟡 (in progress)
 
 - 🟡 TipTap rich-text editor: done except **images**, which wait for media storage.
-- ❌ Cloze note type with live preview: only the type in `types.ts`.
+- ✅ Cloze note type with live preview: "ซ่อนคำ" button and `Ctrl/⌘+Shift+C` in the editor,
+  one preview per card, blank `[...]` or `[hint]` on the front, highlighted answer on the back.
 - ❌ KaTeX maths: not installed.
 - ❌ Media storage (paste or drag images): the `media` table exists but nothing uses it.
 - ❌ Card browser (search, sort, bulk actions).
@@ -264,9 +267,9 @@ plan's checkboxes.
 - **DB v2 note migration.** The first time a browser opens a build with v2, it converts all of
   that browser's notes to HTML. It can't be undone in place, so keep the rule: always add a new
   version, never edit an old one.
-- **The landing page shows cloze and LaTeX before they exist.** They're labelled "coming soon"
+- **The landing page shows LaTeX before it exists.** It's labelled "coming soon"
   (`planned: true`, "เร็ว ๆ นี้", "แผนพัฒนา") on the landing page, the demo card and the menu,
-  so it's honest. It will be out of date once they ship, so update it then.
+  so it's honest. Update it when it ships. (Cloze shipped and lost the label.)
 - **FSRS-6 vs FSRS-7.** New decks use **FSRS-7** (`DEFAULT_DECK_CONFIG.fsrsVersion`). FSRS-6 is
   meant for imported review histories. The marketing pages said FSRS-6 until 2026-12-15; they
   now say FSRS-7. The FSRS guide's worked examples still use FSRS-6 default weights on purpose,

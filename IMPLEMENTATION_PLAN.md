@@ -378,7 +378,7 @@ Each phase ends with a usable build.
 ### Phase 2 — Content and Usability
 
 - [ ] TipTap rich-text editor (bold, italic, lists, code, images) — done except images, which come with media storage below. Fields are HTML (DB v2 migrates v1 plain text), sanitised with DOMPurify (`src/lib/html.ts`)
-- [ ] Cloze note type with a live preview
+- [x] Cloze note type with a live preview (`src/lib/cloze.ts`; ordinal `n` = `c<n>`; editor button and `Mod+Shift+C`)
 - [ ] KaTeX rendering
 - [ ] Media storage (paste or drag images into IndexedDB)
 - [ ] Card browser: search (text, tag, deck, state, `is:due`), sort, bulk suspend/move/delete/tag
