@@ -6,6 +6,7 @@ import {
   useEditorState,
   type Editor,
 } from '@tiptap/react'
+import { TextSelection } from '@tiptap/pm/state'
 import { StarterKit } from '@tiptap/starter-kit'
 import {
   Bold,
@@ -15,6 +16,7 @@ import {
   ListOrdered,
   Quote,
   SquareCode,
+  SquareDashedText,
   Strikethrough,
   Underline,
   type LucideIcon,
@@ -27,6 +29,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { nextClozeNumber } from '@/lib/cloze'
 import { modKeyLabel } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 
@@ -38,8 +41,11 @@ interface ToolbarAction {
   id: string
   label: string
   shortcut?: string
+  /** Visible text next to the icon; icon-only buttons rely on `label`. */
+  text?: string
   icon: LucideIcon
-  isActive: (editor: Editor) => boolean
+  /** For toggles (bold, lists…): whether the format is on at the cursor. */
+  isActive?: (editor: Editor) => boolean
   run: (editor: Editor) => void
 }
 
@@ -113,6 +119,45 @@ const ACTIONS: ToolbarAction[] = [
   },
 ]
 
+/**
+ * Wraps the selection in a cloze, `{{cN::…}}`, numbered one past the highest in the field
+ * (or reusing the highest with `sameNumber`, for several blanks on one card). With nothing
+ * selected, inserts an empty cloze and puts the cursor inside it.
+ */
+function wrapInCloze(editor: Editor, sameNumber = false): boolean {
+  const next = nextClozeNumber(editor.getHTML())
+  const n = sameNumber ? Math.max(1, next - 1) : next
+  const open = `{{c${n}::`
+  return editor
+    .chain()
+    .focus()
+    .command(({ tr }) => {
+      // Move the ends into text: a select-all starts and ends between blocks, where
+      // inserting would create new paragraphs.
+      const { from, to } = TextSelection.between(
+        tr.doc.resolve(tr.selection.from),
+        tr.doc.resolve(tr.selection.to),
+      )
+      // Close first, so inserting the opening marker does not shift the closing position.
+      tr.insertText('}}', to)
+      tr.insertText(open, from)
+      tr.setSelection(TextSelection.create(tr.doc, from + open.length, to + open.length))
+      return true
+    })
+    .run()
+}
+
+const CLOZE_ACTION: ToolbarAction = {
+  id: 'cloze',
+  label: 'ซ่อนคำที่เลือก',
+  text: 'ซ่อนคำ',
+  shortcut: 'Shift+C',
+  icon: SquareDashedText,
+  run: (e) => wrapInCloze(e),
+}
+
+const CLOZE_ACTIONS = [...ACTIONS, CLOZE_ACTION]
+
 /** The editor's HTML, or '' when it has no content (TipTap reports `<p></p>`). */
 function editorValue(editor: Editor): string {
   return editor.isEmpty ? '' : editor.getHTML()
@@ -121,7 +166,9 @@ function editorValue(editor: Editor): string {
 /**
  * TipTap rich-text field: bold, italic, underline, strike, inline code, lists, quotes and
  * code blocks. Controlled through `value` (HTML) and `onChange`. `Mod+Enter` calls
- * `onSubmit`. Label it by passing the id of a visible label element as `labelId`.
+ * `onSubmit`. Label it by passing the id of a visible label element as `labelId`. With
+ * `cloze`, adds a "hide word" button: `Mod+Shift+C` makes a new cloze, `Mod+Shift+Alt+C`
+ * one with the same number as the last.
  */
 export function RichTextEditor({
   labelId,
@@ -129,6 +176,7 @@ export function RichTextEditor({
   onChange,
   onSubmit,
   placeholder,
+  cloze = false,
   ref,
   className,
 }: {
@@ -137,15 +185,18 @@ export function RichTextEditor({
   onChange: (html: string) => void
   onSubmit?: () => void
   placeholder?: string
+  cloze?: boolean
   ref?: Ref<RichTextEditorHandle>
   className?: string
 }) {
   const onChangeRef = useRef(onChange)
   const onSubmitRef = useRef(onSubmit)
+  const clozeRef = useRef(cloze)
   useEffect(() => {
     onChangeRef.current = onChange
     onSubmitRef.current = onSubmit
-  }, [onChange, onSubmit])
+    clozeRef.current = cloze
+  }, [onChange, onSubmit, cloze])
 
   const [submitShortcut] = useState(() =>
     Extension.create({
@@ -159,6 +210,18 @@ export function RichTextEditor({
     }),
   )
 
+  const [clozeShortcuts] = useState(() =>
+    Extension.create({
+      name: 'clozeShortcuts',
+      addKeyboardShortcuts() {
+        return {
+          'Mod-Shift-c': () => clozeRef.current && wrapInCloze(this.editor),
+          'Mod-Shift-Alt-c': () => clozeRef.current && wrapInCloze(this.editor, true),
+        }
+      },
+    }),
+  )
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -169,6 +232,8 @@ export function RichTextEditor({
       }),
       Placeholder.configure({ placeholder: placeholder ?? '' }),
       submitShortcut,
+      // Always registered; does nothing unless `cloze` is set (the note type can change).
+      clozeShortcuts,
     ],
     content: value,
     editorProps: {
@@ -201,24 +266,25 @@ export function RichTextEditor({
         className,
       )}
     >
-      {editor && <Toolbar editor={editor} />}
+      {editor && <Toolbar editor={editor} actions={cloze ? CLOZE_ACTIONS : ACTIONS} />}
       <EditorContent editor={editor} />
     </div>
   )
 }
 
 /** One tab stop for the whole toolbar; arrow keys, Home and End move between buttons. */
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[] }) {
   const [focusIndex, setFocusIndex] = useState(0)
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([])
   const modKey = modKeyLabel()
   const active = useEditorState({
     editor,
-    selector: ({ editor: current }) => ACTIONS.map((action) => action.isActive(current)),
+    selector: ({ editor: current }) =>
+      actions.map((action) => action.isActive?.(current) ?? false),
   })
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const last = ACTIONS.length - 1
+    const last = actions.length - 1
     const next =
       event.key === 'ArrowRight'
         ? focusIndex === last
@@ -247,7 +313,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       onKeyDown={handleKeyDown}
       className="flex flex-wrap gap-0.5 border-b border-border bg-muted/40 px-2 py-1.5"
     >
-      {ACTIONS.map((action, index) => {
+      {actions.map((action, index) => {
         const Icon = action.icon
         const pressed = active?.[index] ?? false
         const title = action.shortcut
@@ -262,7 +328,7 @@ function Toolbar({ editor }: { editor: Editor }) {
             type="button"
             tabIndex={index === focusIndex ? 0 : -1}
             aria-label={action.label}
-            aria-pressed={pressed}
+            aria-pressed={action.isActive ? pressed : undefined}
             title={title}
             // Keep the text selection: act on click without stealing focus first.
             onMouseDown={(event) => event.preventDefault()}
@@ -271,11 +337,17 @@ function Toolbar({ editor }: { editor: Editor }) {
               action.run(editor)
             }}
             className={cn(
-              'inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+              'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+              action.text && 'px-2',
               pressed && 'bg-secondary text-foreground',
             )}
           >
             <Icon className="size-4" aria-hidden />
+            {action.text && (
+              <span aria-hidden className="text-xs font-semibold">
+                {action.text}
+              </span>
+            )}
           </button>
         )
       })}

@@ -281,6 +281,16 @@
   padding: 0;
   font-size: inherit;
 }
+/* Cloze deletions: the blank on the front, the answer on the back (src/lib/cloze.ts). */
+.rich-content [data-cloze] {
+  font-weight: 700;
+  color: var(--primary);
+}
+.rich-content [data-cloze='answer'] {
+  border-radius: 0.375rem;
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  padding: 0 0.2em;
+}
 /* Empty-editor hint from TipTap's Placeholder extension. */
 .rich-content p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

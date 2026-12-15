@@ -1,0 +1,61 @@
+import { useId, useMemo, useState } from 'react'
+import { RichContent } from '@/components/RichContent'
+import { labelClass } from '@/features/app-shell/styles'
+import { clozeNumbers, renderCloze } from '@/lib/cloze'
+import { modKeyLabel } from '@/lib/platform'
+import { cn } from '@/lib/utils'
+
+/** Live preview of the cards a cloze note will make: one per cloze number. */
+export function ClozePreview({ text }: { text: string }) {
+  const headingId = useId()
+  const [showAnswers, setShowAnswers] = useState(false)
+  const numbers = useMemo(() => clozeNumbers(text), [text])
+  const modKey = modKeyLabel()
+
+  return (
+    <section aria-labelledby={headingId} className="mt-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={headingId} className={labelClass}>
+          ตัวอย่างการ์ด{numbers.length > 0 && ` (${numbers.length} การ์ด)`}
+        </h3>
+        {numbers.length > 0 && (
+          <button
+            type="button"
+            aria-pressed={showAnswers}
+            onClick={() => setShowAnswers((value) => !value)}
+            className={cn(
+              'rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+              showAnswers
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border bg-card text-muted-foreground hover:bg-secondary',
+            )}
+          >
+            แสดงคำตอบ
+          </button>
+        )}
+      </div>
+
+      {numbers.length === 0 ? (
+        <p className="mt-2 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+          เลือกคำในข้อความแล้วกด "ซ่อนคำ" (<kbd className="font-mono">{modKey}+Shift+C</kbd>)
+          คำนั้นจะกลายเป็นช่องว่างให้เติม แต่ละช่องจะได้ 1 การ์ด
+        </p>
+      ) : (
+        <ol aria-label="ตัวอย่างการ์ด" className="mt-2 grid gap-2">
+          {numbers.map((n) => (
+            <li
+              key={n}
+              className="rounded-2xl border border-border bg-muted/30 px-4 py-3"
+            >
+              <p className="text-xs font-semibold text-muted-foreground">ช่องที่ {n}</p>
+              <RichContent
+                className="mt-1 text-base text-foreground"
+                html={renderCloze(text, n, showAnswers ? 'back' : 'front')}
+              />
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}

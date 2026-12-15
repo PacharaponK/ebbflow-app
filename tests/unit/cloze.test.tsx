@@ -1,11 +1,26 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Dexie } from 'dexie'
-import { EbbflowDB } from '@/db/db'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { db, EbbflowDB } from '@/db/db'
 import { createDeck, createNote, listCardsByDeck, updateNote } from '@/db/repositories'
+import { DeckDetailPage } from '@/features/editor/DeckDetailPage'
 import { clozeNumbers, nextClozeNumber, renderCloze, revealClozes } from '@/lib/cloze'
 import { sanitizeHtml } from '@/lib/html'
+import { fillRichText } from './rich-text'
 
 const NOW = new Date('2026-03-10T12:00:00').getTime()
 const TOKYO = '<p>{{c1::Tokyo}} is the capital of {{c2::Japan::country}}.</p>'
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/app/decks/:deckId" element={<DeckDetailPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
 
 describe('cloze parsing', () => {
   it('finds distinct cloze numbers in order', () => {
@@ -113,5 +128,51 @@ describe('cloze notes in the database', () => {
     await expect(
       updateNote(note.id, { type: 'basic' }, NOW + 1, database),
     ).rejects.toThrow('เปลี่ยนประเภทของโน้ตเติมคำไม่ได้')
+  })
+})
+
+describe('cloze notes in the app', () => {
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((table) => table.clear()))
+  })
+
+  it('hides a word with the toolbar, previews each card and saves', async () => {
+    const user = userEvent.setup()
+    const deck = await createDeck({ name: 'Geo' })
+    renderAt(`/app/decks/${deck.id}`)
+
+    await user.click(await screen.findByText('เติมคำ (1 การ์ดต่อช่อง)'))
+    expect(screen.getByText(/เลือกคำในข้อความแล้วกด/)).toBeInTheDocument()
+
+    const text = screen.getByLabelText('ข้อความ')
+    await fillRichText(user, text, 'Tokyo')
+    await user.keyboard('{Control>}a{/Control}')
+    await user.click(screen.getByRole('button', { name: 'ซ่อนคำที่เลือก' }))
+    await waitFor(() => expect(text).toHaveTextContent('{{c1::Tokyo}}'))
+
+    const preview = screen.getByRole('list', { name: 'ตัวอย่างการ์ด' })
+    expect(within(preview).getAllByRole('listitem')).toHaveLength(1)
+    expect(preview).toHaveTextContent('[...]')
+    await user.click(screen.getByRole('button', { name: 'แสดงคำตอบ' }))
+    expect(preview).toHaveTextContent('Tokyo')
+    expect(preview).not.toHaveTextContent('[...]')
+
+    await user.click(screen.getByRole('button', { name: 'เพิ่มการ์ด' }))
+    await waitFor(async () => expect(await db.cards.count()).toBe(1))
+    const [note] = await db.notes.toArray()
+    expect(note).toMatchObject({
+      type: 'cloze',
+      fields: { Text: '<p>{{c1::Tokyo}}</p>', Extra: '' },
+    })
+
+    // The list shows the sentence filled in, and edits stay cloze-only.
+    const notes = await screen.findByRole('list', { name: 'รายการโน้ต' })
+    const row = within(notes).getByRole('listitem')
+    expect(row).toHaveTextContent('Tokyo')
+    expect(row).toHaveTextContent('เติมคำ')
+    expect(row).not.toHaveTextContent('{{c1::')
+    await user.click(within(row).getByRole('button', { name: /แก้ไข/ }))
+    const editForm = await screen.findByRole('form', { name: 'แก้ไขโน้ต' })
+    expect(within(editForm).queryByText('พื้นฐาน (1 การ์ด)')).toBeNull()
   })
 })

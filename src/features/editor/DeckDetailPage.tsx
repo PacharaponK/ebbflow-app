@@ -13,6 +13,7 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { DueCounts } from '@/features/decks/DueCounts'
+import { revealClozes } from '@/lib/cloze'
 import { htmlToText } from '@/lib/html'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
@@ -147,6 +148,12 @@ export function DeckDetailPage() {
   )
 }
 
+const NOTE_TYPE_LABELS: Record<Note['type'], string> = {
+  basic: 'พื้นฐาน',
+  'basic-reversed': 'ไป-กลับ',
+  cloze: 'เติมคำ',
+}
+
 function NoteRow({
   note,
   isEditing,
@@ -163,8 +170,11 @@ function NoteRow({
   const cancelBtnRef = useRef<HTMLButtonElement>(null)
   const deleteBtnRef = useRef<HTMLButtonElement>(null)
   const returnFocusRef = useRef(false)
-  const front = htmlToText(note.fields.Front ?? '')
-  const back = htmlToText(note.fields.Back ?? '')
+  const isCloze = note.type === 'cloze'
+  const front = htmlToText(
+    isCloze ? revealClozes(note.fields.Text ?? '') : (note.fields.Front ?? ''),
+  )
+  const back = htmlToText((isCloze ? note.fields.Extra : note.fields.Back) ?? '')
 
   useEffect(() => {
     if (confirming) {
@@ -218,7 +228,7 @@ function NoteRow({
           </p>
         </div>
         <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-          {note.type === 'basic-reversed' ? 'ไป-กลับ' : 'พื้นฐาน'}
+          {NOTE_TYPE_LABELS[note.type]}
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
