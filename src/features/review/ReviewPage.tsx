@@ -12,6 +12,7 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { DueCounts } from '@/features/decks/DueCounts'
+import { renderCloze } from '@/lib/cloze'
 import { isBlankHtml } from '@/lib/html'
 import { modKeyLabel } from '@/lib/platform'
 import { formatInterval } from '@/lib/time'
@@ -72,13 +73,44 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 const EMPTY_FIELD = '<p>(ไม่มีเนื้อหา)</p>'
 
-/** Prompt and answer HTML for a card: ordinal 0 asks Front, ordinal 1 (reverse) asks Back. */
-function cardSides(card: Card, note: Note | undefined) {
+interface CardSides {
+  /** Shown before the answer is revealed. */
+  prompt: string
+  /** Replaces the prompt once revealed (a cloze fills its blank). */
+  revealedPrompt: string
+  /** Shown under the line once revealed; a cloze's optional extra may be blank. */
+  answer: string
+  answerOptional: boolean
+  /** Which card of the note this is, after the card state. */
+  sideLabel: string | null
+}
+
+/**
+ * A card's sides. Basic: ordinal 0 asks Front, ordinal 1 (reverse) asks Back. Cloze:
+ * ordinal n blanks cloze n, and the answer is the note's extra text.
+ */
+function cardSides(card: Card, note: Note | undefined): CardSides {
+  if (note?.type === 'cloze') {
+    const text = note.fields.Text ?? ''
+    return {
+      prompt: renderCloze(text, card.ordinal, 'front'),
+      revealedPrompt: renderCloze(text, card.ordinal, 'back'),
+      answer: note.fields.Extra ?? '',
+      answerOptional: true,
+      sideLabel: `ช่องที่ ${card.ordinal}`,
+    }
+  }
   const front = note?.fields.Front ?? ''
   const back = note?.fields.Back ?? ''
-  return card.ordinal === 1
-    ? { prompt: back, answer: front }
-    : { prompt: front, answer: back }
+  const reverse = card.ordinal === 1
+  const prompt = reverse ? back : front
+  return {
+    prompt,
+    revealedPrompt: prompt,
+    answer: reverse ? front : back,
+    answerOptional: false,
+    sideLabel: reverse ? 'ด้านกลับ' : null,
+  }
 }
 
 export function ReviewPage() {
@@ -279,14 +311,21 @@ function CardView({
   onReveal: () => void
   onRate: (rating: Rating) => void
 }) {
-  const { prompt, answer } = cardSides(card, note)
+  const { prompt, revealedPrompt, answer, answerOptional, sideLabel } = cardSides(
+    card,
+    note,
+  )
+  const showAnswer = !(answerOptional && isBlankHtml(answer))
+  const promptRef = useRef<HTMLDivElement>(null)
   const answerRef = useRef<HTMLDivElement>(null)
   const revealBtnRef = useRef<HTMLButtonElement>(null)
   const modKey = modKeyLabel()
 
   useEffect(() => {
     if (revealed) {
-      answerRef.current?.focus()
+      // A cloze with no extra text has no answer block: focus the filled-in prompt.
+      const target = answerRef.current ?? promptRef.current
+      target?.focus()
     } else if (hasInteractedRef.current) {
       revealBtnRef.current?.focus()
     }
@@ -300,15 +339,17 @@ function CardView({
       >
         <p className="text-xs font-semibold tracking-wide text-muted-foreground">
           {STATE_LABELS[card.state]}
-          {card.ordinal === 1 && ' · ด้านกลับ'}
+          {sideLabel && ` · ${sideLabel}`}
         </p>
         <RichContent
+          ref={promptRef}
+          tabIndex={-1}
           data-testid="card-prompt"
-          className="mt-4 font-display text-3xl leading-snug text-foreground"
-          html={isBlankHtml(prompt) ? EMPTY_FIELD : prompt}
+          className="mt-4 font-display text-3xl leading-snug text-foreground focus:outline-none"
+          html={isBlankHtml(prompt) ? EMPTY_FIELD : revealed ? revealedPrompt : prompt}
         />
         <div aria-live="polite">
-          {revealed && (
+          {revealed && showAnswer && (
             <>
               <hr className="my-6 border-border" />
               <RichContent

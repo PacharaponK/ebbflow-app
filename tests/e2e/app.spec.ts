@@ -63,3 +63,47 @@ test('create a deck, add a rich-text card, review it and keep the result', async
 
   expect(errors).toEqual([])
 })
+
+test('add a cloze note with the shortcut and review its cards', async ({ page }) => {
+  const errors = collectErrors(page)
+
+  await page.goto('/app/decks/new')
+  await page.getByLabel('ชื่อสำรับ').fill('เติมคำ')
+  await page.getByRole('button', { name: 'สร้างสำรับ' }).click()
+  await expect(page).toHaveURL(/\/app\/decks\/(?!new$)[^/]+$/)
+  const deckUrl = page.url()
+
+  await page.getByText('เติมคำ (1 การ์ดต่อช่อง)').click()
+  const text = page.getByRole('textbox', { name: 'ข้อความ' })
+  await text.click()
+  await page.keyboard.type('Tokyo')
+  await page.keyboard.press('Shift+Home')
+  await page.keyboard.press('ControlOrMeta+Shift+C')
+  await page.keyboard.press('End')
+  await page.keyboard.type(' is the capital of Japan')
+  for (let i = 0; i < 'Japan'.length; i++) await page.keyboard.press('Shift+ArrowLeft')
+  await page.keyboard.press('ControlOrMeta+Shift+C')
+  await expect(text).toHaveText('{{c1::Tokyo}} is the capital of {{c2::Japan}}')
+
+  const preview = page.getByRole('list', { name: 'ตัวอย่างการ์ด' })
+  await expect(preview.getByRole('listitem')).toHaveCount(2)
+  await expect(preview.getByRole('listitem').nth(1)).toHaveText(
+    /Tokyo is the capital of \[\.\.\.\]/,
+  )
+
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(page.getByText('เพิ่มแล้ว 2 การ์ด')).toBeVisible()
+
+  // Siblings are spread over days, so only one card of the note is shown today.
+  await page.goto(`${deckUrl}/review`)
+  const prompt = page.getByTestId('card-prompt')
+  await expect(prompt).toHaveText('[...] is the capital of Japan')
+  // Click rather than press Space: a key pressed the moment the card appears can land
+  // before the shortcut listener is attached. The first test covers the keyboard.
+  await page.getByRole('button', { name: /แสดงคำตอบ/ }).click()
+  await expect(prompt.locator('[data-cloze="answer"]')).toHaveText('Tokyo')
+  await page.getByRole('button', { name: /ง่าย/ }).click()
+  await expect(page.getByText('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว')).toBeVisible()
+
+  expect(errors).toEqual([])
+})

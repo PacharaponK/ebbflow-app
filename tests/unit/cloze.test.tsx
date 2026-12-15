@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { db, EbbflowDB } from '@/db/db'
 import { createDeck, createNote, listCardsByDeck, updateNote } from '@/db/repositories'
 import { DeckDetailPage } from '@/features/editor/DeckDetailPage'
+import { ReviewPage } from '@/features/review/ReviewPage'
 import { clozeNumbers, nextClozeNumber, renderCloze, revealClozes } from '@/lib/cloze'
 import { sanitizeHtml } from '@/lib/html'
 import { fillRichText } from './rich-text'
@@ -17,6 +18,7 @@ function renderAt(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/app/decks/:deckId" element={<DeckDetailPage />} />
+        <Route path="/app/decks/:deckId/review" element={<ReviewPage />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -174,5 +176,41 @@ describe('cloze notes in the app', () => {
     await user.click(within(row).getByRole('button', { name: /แก้ไข/ }))
     const editForm = await screen.findByRole('form', { name: 'แก้ไขโน้ต' })
     expect(within(editForm).queryByText('พื้นฐาน (1 การ์ด)')).toBeNull()
+  })
+
+  it('reviews a cloze card: blank first, then the answer and extra text', async () => {
+    const user = userEvent.setup()
+    const deck = await createDeck({ name: 'Geo' })
+    const { cards } = await createNote({
+      deckId: deck.id,
+      type: 'cloze',
+      text: TOKYO,
+      extra: '<p>Since 1868</p>',
+    })
+    // Suspend c1 so the c2 card is the one shown.
+    await db.cards.update(cards[0]!.id, { suspended: true })
+    renderAt(`/app/decks/${deck.id}/review`)
+
+    const prompt = await screen.findByTestId('card-prompt')
+    expect(prompt).toHaveTextContent('Tokyo is the capital of [country].')
+    expect(screen.getByText(/ช่องที่ 2/)).toBeInTheDocument()
+
+    await user.keyboard(' ')
+    expect(prompt).toHaveTextContent('Tokyo is the capital of Japan.')
+    expect(prompt.querySelector('[data-cloze="answer"]')).toHaveTextContent('Japan')
+    expect(screen.getByTestId('card-answer')).toHaveTextContent('Since 1868')
+  })
+
+  it('shows no answer block for a cloze without extra text', async () => {
+    const user = userEvent.setup()
+    const deck = await createDeck({ name: 'Geo' })
+    await createNote({ deckId: deck.id, type: 'cloze', text: '<p>{{c1::Tokyo}}</p>' })
+    renderAt(`/app/decks/${deck.id}/review`)
+
+    const prompt = await screen.findByTestId('card-prompt')
+    await user.keyboard(' ')
+    expect(prompt).toHaveTextContent('Tokyo')
+    expect(prompt).toHaveFocus()
+    expect(screen.queryByTestId('card-answer')).toBeNull()
   })
 })
