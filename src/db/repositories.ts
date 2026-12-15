@@ -1,3 +1,4 @@
+import { clozeNumbers } from '@/lib/cloze'
 import { isBlankHtml, sanitizeHtml, textToHtml } from '@/lib/html'
 import { newId } from '@/lib/id'
 import { learningDayStart } from '@/lib/time'
@@ -350,34 +351,80 @@ export async function listNotesByDeck(
     .toSorted((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id))
 }
 
+/** A note's content as the editor sends it: HTML fields, sanitised on save. */
+export type NoteContent =
+  | { type: 'basic' | 'basic-reversed'; front: string; back: string }
+  | { type: 'cloze'; text: string; extra?: string }
+
+/** Validated, sanitised fields plus the card ordinals the note should have. */
+function buildNoteFields(content: NoteContent): {
+  fields: Record<string, string>
+  ordinals: number[]
+} {
+  if (content.type === 'cloze') {
+    const text = requireField(content.text, 'กรุณากรอกข้อความ')
+    const ordinals = clozeNumbers(text)
+    if (ordinals.length === 0) {
+      throw new Error('ยังไม่มีคำที่ซ่อนไว้ เลือกคำในข้อความแล้วกดปุ่ม "ซ่อนคำ"')
+    }
+    const extra = sanitizeHtml(content.extra ?? '').trim()
+    return { fields: { Text: text, Extra: isBlankHtml(extra) ? '' : extra }, ordinals }
+  }
+  return {
+    fields: {
+      Front: requireField(content.front, 'กรุณากรอกข้อความด้านหน้า'),
+      Back: requireField(content.back, 'กรุณากรอกข้อความด้านหลัง'),
+    },
+    ordinals: content.type === 'basic-reversed' ? [0, 1] : [0],
+  }
+}
+
+/**
+ * Makes the note's active cards match `ordinals`: creates missing ones, restores deleted
+ * ones (keeping their review history) and soft-deletes the rest. Run inside a transaction.
+ */
+async function syncNoteCards(
+  database: EbbflowDB,
+  note: Note,
+  ordinals: readonly number[],
+  now: number,
+): Promise<Card[]> {
+  const existingCards = await database.cards.where('noteId').equals(note.id).toArray()
+  const active: Card[] = []
+  for (const ordinal of ordinals) {
+    active.push(
+      await ensureActiveCard(database, existingCards, note.id, note.deckId, ordinal, now),
+    )
+  }
+  const keep = new Set(ordinals)
+  const removed = markDeleted(
+    existingCards.filter((card) => !keep.has(card.ordinal)),
+    now,
+  )
+  if (removed.length > 0) await database.cards.bulkPut(removed)
+  return active.toSorted((a, b) => a.ordinal - b.ordinal)
+}
+
 export async function createNote(
-  input: {
-    deckId: ID
-    type: 'basic' | 'basic-reversed'
-    front: string
-    back: string
-    tags?: string[]
-  },
+  input: NoteContent & { deckId: ID; tags?: string[] },
   now = Date.now(),
   database: EbbflowDB = db,
 ): Promise<{ note: Note; cards: Card[] }> {
-  const front = requireField(input.front, 'กรุณากรอกข้อความด้านหน้า')
-  const back = requireField(input.back, 'กรุณากรอกข้อความด้านหลัง')
+  const { fields, ordinals } = buildNoteFields(input)
 
   const note: Note = {
     id: newId(),
     deckId: input.deckId,
     type: input.type,
-    fields: { Front: front, Back: back },
+    fields,
     tags: normalizeTags(input.tags),
     createdAt: now,
     updatedAt: now,
   }
 
-  const cards: Card[] = [buildNewCard(note.id, input.deckId, 0, now)]
-  if (input.type === 'basic-reversed') {
-    cards.push(buildNewCard(note.id, input.deckId, 1, now))
-  }
+  const cards = ordinals.map((ordinal) =>
+    buildNewCard(note.id, input.deckId, ordinal, now),
+  )
 
   await database.transaction('rw', [database.notes, database.cards], async () => {
     await database.notes.add(note)
@@ -387,12 +434,19 @@ export async function createNote(
   return { note, cards }
 }
 
+/**
+ * Edits a note. Basic notes take `front`, `back` and may switch between Basic and
+ * Basic + Reversed; cloze notes take `text` and `extra`. A note cannot change between the
+ * two families, because their fields differ.
+ */
 export async function updateNote(
   id: ID,
   patch: {
     front?: string
     back?: string
     type?: 'basic' | 'basic-reversed'
+    text?: string
+    extra?: string
     tags?: string[]
   },
   now = Date.now(),
@@ -404,46 +458,34 @@ export async function updateNote(
       throw new Error('ไม่พบโน้ตที่ต้องการแก้ไข')
     }
 
-    const front =
-      patch.front !== undefined
-        ? requireField(patch.front, 'กรุณากรอกข้อความด้านหน้า')
-        : (existing.fields.Front ?? '')
-    const back =
-      patch.back !== undefined
-        ? requireField(patch.back, 'กรุณากรอกข้อความด้านหลัง')
-        : (existing.fields.Back ?? '')
-    const nextType =
-      patch.type ?? (existing.type === 'basic-reversed' ? 'basic-reversed' : 'basic')
+    let content: NoteContent
+    if (existing.type === 'cloze') {
+      if (patch.type !== undefined) throw new Error('เปลี่ยนประเภทของโน้ตเติมคำไม่ได้')
+      content = {
+        type: 'cloze',
+        text: patch.text ?? existing.fields.Text ?? '',
+        extra: patch.extra ?? existing.fields.Extra ?? '',
+      }
+    } else {
+      content = {
+        type: patch.type ?? existing.type,
+        front: patch.front ?? existing.fields.Front ?? '',
+        back: patch.back ?? existing.fields.Back ?? '',
+      }
+    }
+    const { fields, ordinals } = buildNoteFields(content)
 
     const updatedNote: Note = {
       ...existing,
-      type: nextType,
-      fields: { ...existing.fields, Front: front, Back: back },
+      type: content.type,
+      fields: { ...existing.fields, ...fields },
       tags: patch.tags !== undefined ? normalizeTags(patch.tags) : existing.tags,
       updatedAt: now,
     }
     await database.notes.put(updatedNote)
 
-    const existingCards = await database.cards.where('noteId').equals(id).toArray()
-    const activeCards: Card[] = [
-      await ensureActiveCard(database, existingCards, id, existing.deckId, 0, now),
-    ]
-
-    if (nextType === 'basic-reversed') {
-      activeCards.push(
-        await ensureActiveCard(database, existingCards, id, existing.deckId, 1, now),
-      )
-    } else {
-      const reverse = existingCards.find((card) => card.ordinal === 1)
-      if (reverse && reverse.deletedAt === undefined) {
-        await database.cards.put({ ...reverse, deletedAt: now, updatedAt: now })
-      }
-    }
-
-    return {
-      note: updatedNote,
-      cards: activeCards.toSorted((a, b) => a.ordinal - b.ordinal),
-    }
+    const cards = await syncNoteCards(database, updatedNote, ordinals, now)
+    return { note: updatedNote, cards }
   })
 }
 

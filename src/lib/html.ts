@@ -28,8 +28,11 @@ const ALLOWED_TAGS = [
   'div',
 ]
 
+/** `data-cloze` marks a rendered cloze (`src/lib/cloze.ts`) for styling; nothing else. */
+const ALLOWED_ATTR = ['data-cloze']
+
 export function sanitizeHtml(html: string): string {
-  return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR: [] })
+  return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOW_DATA_ATTR: false })
 }
 
 export function escapeHtml(text: string): string {
