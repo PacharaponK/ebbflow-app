@@ -12,6 +12,7 @@ import newsreaderLatinUrl from '@fontsource-variable/newsreader/files/newsreader
 import { BrandMark } from '@/components/BrandMark'
 import { Toaster } from '@/components/Toaster'
 import { SITE } from '@/lib/site'
+import { THEME_BOOT_SCRIPT } from '@/lib/theme'
 import type { Route } from './+types/root'
 import './index.css'
 
@@ -39,13 +40,15 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="th">
+    // The boot script may add the `dark` class before React hydrates.
+    <html lang="th" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        {/* Light-only for now: the dark palette is not wired up, so keep native controls light too. */}
+        {/* Light by default; the app switches to dark (src/lib/theme.ts) when chosen. */}
         <meta name="theme-color" content={SITE.themeColor.light} />
         <meta name="color-scheme" content="light" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <Meta />
         <Links />
       </head>

@@ -12,6 +12,8 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/utils'
+import { ThemeCycleButton, ThemeSwitcher } from './ThemeSwitcher'
+import { useThemePreference } from './use-theme'
 
 const ACCENT_DOTS = ['#A78BFA', '#3E63DD', '#F06CA8', '#35C98E', '#F5A63B'] as const
 const focusRing =
@@ -20,6 +22,7 @@ const focusRing =
 /** โครงหน้าแอป สำหรับผู้ใช้งานทั่วไป (ไม่จัดทำดัชนี: ดู props ของ Seo ในแต่ละหน้า) */
 export function AppLayout() {
   const { pathname } = useLocation()
+  const [theme, setTheme] = useThemePreference()
   const isReviewRoute = Boolean(useMatch('/app/decks/:deckId/review'))
   const [openedPath, setOpenedPath] = useState<string | null>(null)
 
@@ -48,18 +51,19 @@ export function AppLayout() {
             <BrandMark className="h-3.5 w-5" />
             <span>ebbflow</span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <Link
               to="/how-fsrs-works"
               title="การทำงานของ FSRS"
               className={cn(
-                'rounded-full p-2 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:px-3',
+                'rounded-full p-2 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground max-[359px]:hidden sm:px-3',
                 focusRing,
               )}
             >
               <BookOpen className="size-4 sm:hidden" aria-hidden="true" />
               <span className="max-sm:sr-only">การทำงานของ FSRS</span>
             </Link>
+            <ThemeCycleButton value={theme} onChange={setTheme} />
             <NavLink
               to="/app/browse"
               aria-label="การ์ดทั้งหมด"
@@ -211,6 +215,7 @@ export function AppLayout() {
           </div>
 
           <div className="flex flex-col gap-3 border-t border-border pt-5">
+            <ThemeSwitcher value={theme} onChange={setTheme} />
             <div className="flex items-center gap-1.5 px-3" aria-hidden="true">
               {ACCENT_DOTS.map((color) => (
                 <span

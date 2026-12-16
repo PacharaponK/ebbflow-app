@@ -41,3 +41,28 @@ test('the 404 page hydrates at any unknown URL', async ({ page }) => {
   await expect(page).toHaveURL('/')
   expect(errors.filter((e) => !e.includes('404'))).toEqual([])
 })
+
+test.describe('with the system set to dark mode', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('the app opens dark and the website stays light', async ({ page }) => {
+    const errors = collectErrors(page)
+    const html = page.locator('html')
+
+    await page.goto('/app')
+    await expect(page.getByRole('heading', { level: 1, name: 'สำรับการ์ด' })).toBeVisible()
+    await expect(html).toHaveClass(/\bdark\b/)
+
+    await page.getByRole('button', { name: 'สว่าง' }).click()
+    await expect(html).not.toHaveClass(/\bdark\b/)
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'สำรับการ์ด' })).toBeVisible()
+    await expect(html).not.toHaveClass(/\bdark\b/)
+
+    await page.getByRole('button', { name: 'มืด' }).click()
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(html).not.toHaveClass(/\bdark\b/)
+    expect(errors).toEqual([])
+  })
+})
