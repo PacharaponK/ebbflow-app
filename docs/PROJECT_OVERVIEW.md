@@ -112,9 +112,13 @@ through `src/db/repositories.ts`. Times are stored as epoch milliseconds.
   - **v1:** the original tables: `decks`, `deckConfigs`, `notes`, `cards`, `reviewLogs`, `media`.
   - **v2:** no index changes. It converts every note's plain-text fields to HTML, one paragraph
     per line.
-  - The `media` table exists but nothing uses it yet.
-- **Backup format:** `version: 2` since the rich-text change (HTML fields). `version: 1` files
-  have plain-text fields. Restoring a backup isn't built yet.
+  - **Images** live in the `media` table, keyed by a name made from a hash of their content
+    (`src/lib/media.ts`). Fields keep `<img src="name.png">`, as Anki does; cards and the
+    editor swap in blob URLs. The sanitiser removes any `src` that isn't a plain stored name
+    (no web links, no `data:`). Unused images are not cleaned up yet.
+- **Backup format:** `version: 3` adds `media` (the images the notes use, as base64).
+  `version: 2` has HTML fields and no images; `version: 1` has plain-text fields. Restoring a
+  backup isn't built yet.
 
 ## 5. Key files
 
@@ -182,13 +186,14 @@ plan's checkboxes.
 
 ### Phase 2: Content and usability 🟡 (in progress)
 
-- 🟡 TipTap rich-text editor: done except **images**, which wait for media storage.
+- ✅ TipTap rich-text editor, including images.
 - ✅ Cloze note type with live preview: "ซ่อนคำ" button and `Ctrl/⌘+Shift+C` in the editor,
   one preview per card, blank `[...]` or `[hint]` on the front, highlighted answer on the back.
 - ✅ KaTeX maths: `\( … \)` and `\[ … \]` in any field, drawn on cards and in the editor
   previews. "แทรกสมการ" button and `Ctrl/⌘+Shift+M` wrap the selection. Clozes work inside
   formulas. Maths in code is left as typed.
-- ❌ Media storage (paste or drag images): the `media` table exists but nothing uses it.
+- ✅ Media storage: paste, drag or pick images ("แทรกรูปภาพ" button). JPEG and PNG over 1600 px
+  are scaled down; files over 20 MB (or 5 MB after scaling) are refused.
 - ❌ Card browser (search, sort, bulk actions).
 - ❌ Nested decks and deck options page: only the `Parent::Child` naming idea in `types.ts`.
 - ❌ Dark mode: the site is set to light only (`<meta name="color-scheme" content="light">`).
