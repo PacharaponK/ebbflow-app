@@ -152,3 +152,80 @@ test('write maths with the shortcut and see it drawn on the card', async ({ page
 
   expect(errors).toEqual([])
 })
+
+/** An image in an editor; ProseMirror adds invisible separator images of its own. */
+const STORED_IMG = 'img:not(.ProseMirror-separator)'
+
+/** Makes an image file in the page (a canvas of one colour) and pastes or drops it. */
+async function putImage(
+  page: Page,
+  target: 'paste' | 'drop',
+  size: { width: number; height: number },
+  colour: string,
+) {
+  await page.evaluate(
+    `(async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = ${size.width}
+      canvas.height = ${size.height}
+      const context = canvas.getContext('2d')
+      context.fillStyle = '${colour}'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+      const data = new DataTransfer()
+      data.items.add(new File([blob], 'picture.png', { type: 'image/png' }))
+      const editor = document.activeElement.closest('.ProseMirror')
+      if ('${target}' === 'paste') {
+        editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+      } else {
+        const box = editor.getBoundingClientRect()
+        editor.dispatchEvent(new DragEvent('drop', { dataTransfer: data, clientX: box.left + 10, clientY: box.top + 10, bubbles: true, cancelable: true }))
+      }
+    })()`,
+  )
+}
+
+test('paste and drop images into a card and see them on review', async ({ page }) => {
+  const errors = collectErrors(page)
+
+  await page.goto('/app/decks/new')
+  await page.getByLabel('ชื่อสำรับ').fill('รูปภาพ')
+  await page.getByRole('button', { name: 'สร้างสำรับ' }).click()
+  await expect(page).toHaveURL(/\/app\/decks\/(?!new$)[^/]+$/)
+  const deckUrl = page.url()
+
+  // A large photo pasted into the front is stored, scaled down to 1600 px.
+  const front = page.getByRole('textbox', { name: 'ด้านหน้า' })
+  await front.click()
+  await putImage(page, 'paste', { width: 3200, height: 1200 }, '#c0392b')
+  await expect(front.locator(STORED_IMG)).toHaveAttribute('src', /^blob:/)
+
+  // An image dropped on the back, next to some text.
+  const back = page.getByRole('textbox', { name: 'ด้านหลัง' })
+  await back.click()
+  await page.keyboard.type('Heart')
+  await putImage(page, 'drop', { width: 40, height: 40 }, '#2e86de')
+  await expect(back.locator(STORED_IMG)).toHaveAttribute('src', /^blob:/)
+
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(page.getByText('เพิ่มแล้ว 1 การ์ด')).toBeVisible()
+  const notes = page.getByRole('list', { name: 'รายการโน้ต' })
+  await expect(notes.getByText('(รูปภาพ)', { exact: true })).toBeVisible()
+
+  // After a reload, the card still shows both images, from the browser's own storage.
+  await page.goto(`${deckUrl}/review`)
+  await page.reload()
+  const prompt = page.getByTestId('card-prompt').locator('img')
+  await expect(prompt).toHaveAttribute('src', /^blob:/)
+  await expect
+    .poll(() => prompt.evaluate((img) => (img as { naturalWidth: number }).naturalWidth))
+    .toBe(1600)
+  await page.getByRole('button', { name: /แสดงคำตอบ/ }).click()
+  await expect(page.getByTestId('card-answer').locator('img')).toHaveAttribute(
+    'src',
+    /^blob:/,
+  )
+
+  // Images never ask the server for their stored name.
+  expect(errors).toEqual([])
+})

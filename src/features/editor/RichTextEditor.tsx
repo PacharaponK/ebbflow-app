@@ -11,6 +11,7 @@ import { StarterKit } from '@tiptap/starter-kit'
 import {
   Bold,
   Code,
+  ImagePlus,
   Italic,
   List,
   ListOrdered,
@@ -33,6 +34,7 @@ import {
 import { nextClozeNumber } from '@/lib/cloze'
 import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { modKeyLabel } from '@/lib/platform'
+import { ImagePasteDrop, pickImages, StoredImage } from './editor-images'
 import { cn } from '@/lib/utils'
 
 export interface RichTextEditorHandle {
@@ -141,6 +143,13 @@ const ACTIONS: ToolbarAction[] = [
       'ครอบคำที่เลือกด้วย \\( \\) เช่น \\(x^2\\) จะแสดงเป็น x². สมการบรรทัดเดี่ยวใช้ \\[ … \\]',
     icon: Sigma,
     run: (e) => wrapInMath(e),
+  },
+  {
+    id: 'image',
+    label: 'แทรกรูปภาพ',
+    hint: (mod) => `หรือวางรูปด้วย ${mod}+V หรือลากไฟล์รูปมาวางในช่อง`,
+    icon: ImagePlus,
+    run: (e) => pickImages(e),
   },
 ]
 
@@ -282,6 +291,8 @@ export function RichTextEditor({
         dropcursor: false,
       }),
       LivePlaceholder,
+      StoredImage,
+      ImagePasteDrop,
       editorShortcuts,
       // Always registered; does nothing unless `cloze` is set (the note type can change).
       clozeShortcuts,
