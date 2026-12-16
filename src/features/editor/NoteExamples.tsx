@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { RichContent } from '@/components/RichContent'
 import type { Note } from '@/db/types'
 import { secondaryButton } from '@/features/app-shell/styles'
@@ -122,8 +122,14 @@ export function NoteExamples({
   onUse: (first: string, second: string) => void
 }) {
   const mathHeadingId = useId()
+  // Build the contents only once opened: they render maths, which would load KaTeX on
+  // every deck page.
+  const [open, setOpen] = useState(false)
   return (
-    <details className="group mt-4 rounded-2xl border border-border bg-muted/20">
+    <details
+      className="group mt-4 rounded-2xl border border-border bg-muted/20"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold text-foreground select-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
         <ChevronDown
           aria-hidden="true"
@@ -132,72 +138,74 @@ export function NoteExamples({
         ดูตัวอย่างการเขียน
       </summary>
 
-      <div className="grid gap-4 px-4 pt-1 pb-4">
-        <p className="text-sm text-muted-foreground">{TYPE_INTROS[type]}</p>
+      {open && (
+        <div className="grid gap-4 px-4 pt-1 pb-4">
+          <p className="text-sm text-muted-foreground">{TYPE_INTROS[type]}</p>
 
-        <ul aria-label="ตัวอย่างโน้ต" className="grid gap-3 lg:grid-cols-2">
-          {EXAMPLES[type].map((example) => (
-            <li
-              key={example.title}
-              className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-4"
-            >
-              <h4 className="text-sm font-semibold text-foreground">{example.title}</h4>
-              <div>
-                <p className="mb-1 text-xs text-muted-foreground">พิมพ์</p>
-                <code className={codeClass}>{example.first}</code>
-                {example.second && (
-                  <code className={cn(codeClass, 'mt-1.5')}>{example.second}</code>
-                )}
-              </div>
-              <div>
-                <p className="mb-1 text-xs text-muted-foreground">บนการ์ด</p>
-                <ExampleCards type={type} example={example} />
-              </div>
-              <button
-                type="button"
-                className={cn(secondaryButton, 'mt-auto self-start text-xs')}
-                disabled={!canUse}
-                aria-label={`ใช้ตัวอย่าง: ${example.title}`}
-                onClick={() =>
-                  onUse(textToHtml(example.first), textToHtml(example.second ?? ''))
-                }
+          <ul aria-label="ตัวอย่างโน้ต" className="grid gap-3 lg:grid-cols-2">
+            {EXAMPLES[type].map((example) => (
+              <li
+                key={example.title}
+                className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-4"
               >
-                ใช้ตัวอย่างนี้
-              </button>
-            </li>
-          ))}
-        </ul>
-        {!canUse && (
-          <p className="-mt-2 text-xs text-muted-foreground">
-            ใช้ตัวอย่างได้เมื่อช่องยังว่าง จะได้ไม่ทับข้อความที่พิมพ์ไว้
-          </p>
-        )}
-
-        <section aria-labelledby={mathHeadingId}>
-          <h4 id={mathHeadingId} className="text-sm font-semibold text-foreground">
-            สมการที่ใช้บ่อย
-          </h4>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            ใช้ได้ในทุกช่อง ครอบด้วย \( \) หรือกดปุ่ม Σ บนแถบเครื่องมือ
-          </p>
-          <dl className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {MATH_SNIPPETS.map((snippet) => (
-              <div
-                key={snippet.label}
-                className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card px-3 py-2"
-              >
-                <dt className="text-xs text-muted-foreground">{snippet.label}</dt>
-                <dd className="flex flex-wrap items-center justify-between gap-2">
-                  <code className="font-mono text-[13px] text-foreground">
-                    {snippet.tex}
-                  </code>
-                  <RichContent html={`<p>${snippet.tex}</p>`} />
-                </dd>
-              </div>
+                <h4 className="text-sm font-semibold text-foreground">{example.title}</h4>
+                <div>
+                  <p className="mb-1 text-xs text-muted-foreground">พิมพ์</p>
+                  <code className={codeClass}>{example.first}</code>
+                  {example.second && (
+                    <code className={cn(codeClass, 'mt-1.5')}>{example.second}</code>
+                  )}
+                </div>
+                <div>
+                  <p className="mb-1 text-xs text-muted-foreground">บนการ์ด</p>
+                  <ExampleCards type={type} example={example} />
+                </div>
+                <button
+                  type="button"
+                  className={cn(secondaryButton, 'mt-auto self-start text-xs')}
+                  disabled={!canUse}
+                  aria-label={`ใช้ตัวอย่าง: ${example.title}`}
+                  onClick={() =>
+                    onUse(textToHtml(example.first), textToHtml(example.second ?? ''))
+                  }
+                >
+                  ใช้ตัวอย่างนี้
+                </button>
+              </li>
             ))}
-          </dl>
-        </section>
-      </div>
+          </ul>
+          {!canUse && (
+            <p className="-mt-2 text-xs text-muted-foreground">
+              ใช้ตัวอย่างได้เมื่อช่องยังว่าง จะได้ไม่ทับข้อความที่พิมพ์ไว้
+            </p>
+          )}
+
+          <section aria-labelledby={mathHeadingId}>
+            <h4 id={mathHeadingId} className="text-sm font-semibold text-foreground">
+              สมการที่ใช้บ่อย
+            </h4>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              ใช้ได้ในทุกช่อง ครอบด้วย \( \) หรือกดปุ่ม Σ บนแถบเครื่องมือ
+            </p>
+            <dl className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {MATH_SNIPPETS.map((snippet) => (
+                <div
+                  key={snippet.label}
+                  className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card px-3 py-2"
+                >
+                  <dt className="text-xs text-muted-foreground">{snippet.label}</dt>
+                  <dd className="flex flex-wrap items-center justify-between gap-2">
+                    <code className="font-mono text-[13px] text-foreground">
+                      {snippet.tex}
+                    </code>
+                    <RichContent html={`<p>${snippet.tex}</p>`} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+      )}
     </details>
   )
 }

@@ -118,7 +118,9 @@ test('write maths with the shortcut and see it drawn on the card', async ({ page
   await page.getByRole('button', { name: 'สร้างสำรับ' }).click()
   await expect(page).toHaveURL(/\/app\/decks\/(?!new$)[^/]+$/)
   const deckUrl = page.url()
-  // KaTeX is only fetched once a field has maths.
+  // KaTeX is only fetched once a field has maths. Wait for the page to settle first, so a
+  // stray early load is caught rather than raced.
+  await page.waitForLoadState('networkidle')
   expect(requested.some((url) => /katex/i.test(url))).toBe(false)
 
   const front = page.getByRole('textbox', { name: 'ด้านหน้า' })
