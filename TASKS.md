@@ -15,8 +15,9 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
   - [x] Open a card's note in the editor from the list (`/app/decks/:id?edit=<noteId>`)
 - [ ] **Deck hierarchy**: `Parent::Child` names, a nested deck list, parent due counts that include
       children, and reviewing a parent includes its children
-- [ ] **Deck options page**: new cards per day, max reviews per day, desired retention,
-      learning and relearning steps
+- [x] **Deck options page** (`/app/decks/:id/options`): new cards per day, max reviews per day,
+      desired retention, maximum interval, learning and relearning steps; a deck gets its own copy
+      of the settings on first save
 - [ ] **Dark mode**: dark theme tokens, a toggle, follow the system setting by default
 - [x] **Responsive / mobile layout**: sidebar, deck page, editor and review screen at phone width;
       rating buttons easy to tap

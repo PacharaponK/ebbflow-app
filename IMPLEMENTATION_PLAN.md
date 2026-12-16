@@ -382,7 +382,7 @@ Each phase ends with a usable build.
 - [x] KaTeX rendering (`src/lib/math.ts`, loaded on demand; editor button and `Mod+Shift+M`; clozes inside formulas)
 - [x] Media storage (paste or drag images into IndexedDB) — `src/lib/media.ts`: content-hash names, JPEG/PNG over 1600 px scaled down, only stored names allowed in `src`, images included in JSON backups (v3)
 - [x] Card browser: search (text, tag, deck, state, `is:due`), sort, bulk suspend/move/delete/tag — `/app/browse`, `src/features/browse/`; move, tag and delete act on whole notes
-- [ ] Deck hierarchy (`Parent::Child`) and deck options page (limits, retention, steps)
+- [ ] Deck hierarchy (`Parent::Child`) and deck options page (limits, retention, steps) — options page done: `/app/decks/:id/options`, `src/features/decks/DeckOptionsPage.tsx`
 - [ ] Dark mode
 - [x] Responsive/mobile layout (phones and tablets; keyboard hints hidden on touch screens)
 - [ ] Accessibility pass (focus order, ARIA labels, contrast)
