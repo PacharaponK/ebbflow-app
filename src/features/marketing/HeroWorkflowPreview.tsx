@@ -34,7 +34,7 @@ const WORKFLOW_STEPS: readonly WorkflowStep[] = [
     id: 'review',
     pillLabel: '3 ทบทวน',
     title: 'ทบทวนและเฉลย',
-    caption: 'ซ่อนแถบข้างให้โฟกัสการ์ด กด Space เพื่อเปิดคำตอบทันที',
+    caption: 'ซ่อนแถบข้างให้โฟกัสการ์ด แล้วเปิดดูคำตอบได้ทันที',
     accentBg: 'bg-[#3E63DD]/15',
     accentText: 'text-[#2241A8]',
   },
@@ -232,7 +232,7 @@ function StepReviewCard() {
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold text-muted-foreground">คำถาม</span>
         <span className="inline-flex items-center gap-1 rounded-md border border-border bg-[#FAF7F2] px-2 py-0.5 font-mono text-[11px] text-foreground">
-          Space · เฉลยแล้ว
+          เฉลยแล้ว
         </span>
       </div>
       <p className="mt-2 font-serif text-xl font-bold text-foreground">記憶 (きおく)</p>
