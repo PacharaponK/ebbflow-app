@@ -153,6 +153,7 @@ through `src/db/repositories.ts`. Times are stored as epoch milliseconds.
 | `tests/unit/`, `tests/node/`                     | 11 test files, 86 tests (Vitest)                                                |
 | `tests/e2e/`, `playwright.config.ts`             | 12 browser tests: navigation, SEO output, and create → add → review in the app  |
 | `IMPLEMENTATION_PLAN.md`                         | The roadmap and phase checklists                                                |
+| `TASKS.md`                                       | Checklist of everything still to build, by phase                                |
 | `docs/TO-DO.md`                                  | The user's own short UI to-do list (all 5 items are done in the code)           |
 | `docs/WORK_REPORT.th.md`                         | Earlier work report in Thai, up to Phase 0 (dated 2026-12-07)                   |
 
