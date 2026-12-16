@@ -383,7 +383,8 @@ Each phase ends with a usable build.
 - [x] Media storage (paste or drag images into IndexedDB) — `src/lib/media.ts`: content-hash names, JPEG/PNG over 1600 px scaled down, only stored names allowed in `src`, images included in JSON backups (v3)
 - [ ] Card browser: search (text, tag, deck, state, `is:due`), sort, bulk suspend/move/delete/tag
 - [ ] Deck hierarchy (`Parent::Child`) and deck options page (limits, retention, steps)
-- [ ] Dark mode and responsive/mobile layout
+- [ ] Dark mode
+- [x] Responsive/mobile layout (phones and tablets; keyboard hints hidden on touch screens)
 - [ ] Accessibility pass (focus order, ARIA labels, contrast)
 
 **Exit criteria:** the app works comfortably on mobile, and cloze cards and maths render correctly.

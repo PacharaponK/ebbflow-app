@@ -4,7 +4,7 @@ Everything still to build, in the order of [`IMPLEMENTATION_PLAN.md`](IMPLEMENTA
 The plan has the design details. Tick items here and in the plan as they land.
 
 Done so far: Phase 0, Phase 1, and in Phase 2 the rich-text editor, cloze notes, KaTeX maths and
-images. Last updated 2026-12-16.
+images, and the phone and tablet layout. Last updated 2026-12-16.
 
 ## Phase 2: Content and usability
 
@@ -18,7 +18,7 @@ images. Last updated 2026-12-16.
 - [ ] **Deck options page**: new cards per day, max reviews per day, desired retention,
       learning and relearning steps
 - [ ] **Dark mode**: dark theme tokens, a toggle, follow the system setting by default
-- [ ] **Responsive / mobile layout**: sidebar, deck page, editor and review screen at phone width;
+- [x] **Responsive / mobile layout**: sidebar, deck page, editor and review screen at phone width;
       rating buttons easy to tap
 - [ ] **Accessibility pass**: focus order, visible focus, ARIA labels on icon buttons,
       colour contrast (WCAG 2.1 AA), full keyboard use
