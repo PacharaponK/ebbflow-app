@@ -13,8 +13,10 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
   - [x] Sort by created, due, interval, difficulty, lapses, reviews
   - [x] Select many cards; bulk suspend/unsuspend, move to deck, delete (with undo), add/remove tag
   - [x] Open a card's note in the editor from the list (`/app/decks/:id?edit=<noteId>`)
-- [ ] **Deck hierarchy**: `Parent::Child` names, a nested deck list, parent due counts that include
-      children, and reviewing a parent includes its children
+- [x] **Deck hierarchy**: `Parent::Child` names (`src/lib/deck-tree.ts`), a foldable nested deck
+      list, parent counts that include children, reviewing a parent includes its children (each
+      card scheduled with its own deck's settings; the parent's daily limits apply), parent picker
+      on the create page, renaming/deleting a parent carries its children
 - [x] **Deck options page** (`/app/decks/:id/options`): new cards per day, max reviews per day,
       desired retention, maximum interval, learning and relearning steps; a deck gets its own copy
       of the settings on first save
