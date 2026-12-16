@@ -107,3 +107,46 @@ test('add a cloze note with the shortcut and review its cards', async ({ page })
 
   expect(errors).toEqual([])
 })
+
+test('write maths with the shortcut and see it drawn on the card', async ({ page }) => {
+  const errors = collectErrors(page)
+  const requested: string[] = []
+  page.on('request', (request) => requested.push(request.url()))
+
+  await page.goto('/app/decks/new')
+  await page.getByLabel('ชื่อสำรับ').fill('คณิต')
+  await page.getByRole('button', { name: 'สร้างสำรับ' }).click()
+  await expect(page).toHaveURL(/\/app\/decks\/(?!new$)[^/]+$/)
+  const deckUrl = page.url()
+  // KaTeX is only fetched once a field has maths.
+  expect(requested.some((url) => /katex/i.test(url))).toBe(false)
+
+  const front = page.getByRole('textbox', { name: 'ด้านหน้า' })
+  await front.click()
+  await page.keyboard.type('Solve ')
+  await page.keyboard.press('ControlOrMeta+Shift+M')
+  await page.keyboard.type('x^2 = 4')
+  await expect(front).toHaveText('Solve \\(x^2 = 4\\)')
+
+  const back = page.getByRole('textbox', { name: 'ด้านหลัง' })
+  await back.click()
+  await page.keyboard.type('\\[x = \\pm 2\\]')
+
+  const preview = page.getByRole('region', { name: 'ตัวอย่างสมการ' })
+  await expect(preview.locator('.katex')).toHaveCount(2)
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(page.getByText('เพิ่มแล้ว 1 การ์ด')).toBeVisible()
+
+  await page.goto(`${deckUrl}/review`)
+  const prompt = page.getByTestId('card-prompt')
+  await expect(prompt.locator('.katex-html')).toBeVisible()
+  await expect(prompt.locator('annotation')).toHaveText('x^2 = 4')
+  await page.getByRole('button', { name: /แสดงคำตอบ/ }).click()
+  await expect(page.getByTestId('card-answer').locator('.katex-display')).toBeVisible()
+  // The KaTeX fonts loaded, so the maths is not drawn in a fallback font.
+  await expect
+    .poll(() => page.evaluate("document.fonts.check('16px KaTeX_Main')"))
+    .toBe(true)
+
+  expect(errors).toEqual([])
+})

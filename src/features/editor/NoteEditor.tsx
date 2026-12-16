@@ -10,7 +10,9 @@ import {
 import { modKeyLabel } from '@/lib/platform'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { hasMath } from '@/lib/math'
 import { ClozePreview } from './ClozePreview'
+import { MathPreview } from './MathPreview'
 import { RichTextEditor, type RichTextEditorHandle } from './RichTextEditor'
 
 type EditableType = Note['type']
@@ -208,7 +210,18 @@ export function NoteEditor({
         </div>
       </div>
 
-      {isCloze && <ClozePreview text={front} />}
+      {isCloze ? (
+        <ClozePreview text={front} />
+      ) : (
+        (hasMath(front) || hasMath(back)) && (
+          <MathPreview
+            sides={[
+              { label: copy.first.label, html: front },
+              { label: copy.second.label, html: back },
+            ]}
+          />
+        )
+      )}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button type="submit" className={primaryButton} disabled={saving}>

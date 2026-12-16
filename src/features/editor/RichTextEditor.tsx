@@ -16,6 +16,7 @@ import {
   ListOrdered,
   Quote,
   SquareCode,
+  Sigma,
   SquareDashedText,
   Strikethrough,
   Underline,
@@ -117,17 +118,20 @@ const ACTIONS: ToolbarAction[] = [
     isActive: (e) => e.isActive('codeBlock'),
     run: (e) => e.chain().focus().toggleCodeBlock().run(),
   },
+  {
+    id: 'math',
+    label: 'แทรกสมการ',
+    shortcut: 'Shift+M',
+    icon: Sigma,
+    run: (e) => wrapInMath(e),
+  },
 ]
 
 /**
- * Wraps the selection in a cloze, `{{cN::…}}`, numbered one past the highest in the field
- * (or reusing the highest with `sameNumber`, for several blanks on one card). With nothing
- * selected, inserts an empty cloze and puts the cursor inside it.
+ * Puts `open` before the selection and `close` after it, keeping the selection on the
+ * wrapped text; with nothing selected, inserts both and puts the cursor between them.
  */
-function wrapInCloze(editor: Editor, sameNumber = false): boolean {
-  const next = nextClozeNumber(editor.getHTML())
-  const n = sameNumber ? Math.max(1, next - 1) : next
-  const open = `{{c${n}::`
+function wrapSelection(editor: Editor, open: string, close: string): boolean {
   return editor
     .chain()
     .focus()
@@ -139,12 +143,27 @@ function wrapInCloze(editor: Editor, sameNumber = false): boolean {
         tr.doc.resolve(tr.selection.to),
       )
       // Close first, so inserting the opening marker does not shift the closing position.
-      tr.insertText('}}', to)
+      tr.insertText(close, to)
       tr.insertText(open, from)
       tr.setSelection(TextSelection.create(tr.doc, from + open.length, to + open.length))
       return true
     })
     .run()
+}
+
+/**
+ * Wraps the selection in a cloze, `{{cN::…}}`, numbered one past the highest in the field
+ * (or reusing the highest with `sameNumber`, for several blanks on one card).
+ */
+function wrapInCloze(editor: Editor, sameNumber = false): boolean {
+  const next = nextClozeNumber(editor.getHTML())
+  const n = sameNumber ? Math.max(1, next - 1) : next
+  return wrapSelection(editor, `{{c${n}::`, '}}')
+}
+
+/** Wraps the selection in inline maths, `\( … \)`, which KaTeX draws on cards. */
+function wrapInMath(editor: Editor): boolean {
+  return wrapSelection(editor, '\\(', '\\)')
 }
 
 const CLOZE_ACTION: ToolbarAction = {
@@ -164,8 +183,8 @@ function editorValue(editor: Editor): string {
 }
 
 /**
- * TipTap rich-text field: bold, italic, underline, strike, inline code, lists, quotes and
- * code blocks. Controlled through `value` (HTML) and `onChange`. `Mod+Enter` calls
+ * TipTap rich-text field: bold, italic, underline, strike, inline code, lists, quotes, code
+ * blocks, and `Mod+Shift+M` to wrap the selection in maths. Controlled through `value` (HTML) and `onChange`. `Mod+Enter` calls
  * `onSubmit`. Label it by passing the id of a visible label element as `labelId`. With
  * `cloze`, adds a "hide word" button: `Mod+Shift+C` makes a new cloze, `Mod+Shift+Alt+C`
  * one with the same number as the last.
@@ -198,15 +217,18 @@ export function RichTextEditor({
     clozeRef.current = cloze
   }, [onChange, onSubmit, cloze])
 
-  const [submitShortcut] = useState(() =>
+  const [editorShortcuts] = useState(() =>
     Extension.create({
-      name: 'submitShortcut',
-      addKeyboardShortcuts: () => ({
-        'Mod-Enter': () => {
-          onSubmitRef.current?.()
-          return true
-        },
-      }),
+      name: 'editorShortcuts',
+      addKeyboardShortcuts() {
+        return {
+          'Mod-Enter': () => {
+            onSubmitRef.current?.()
+            return true
+          },
+          'Mod-Shift-m': () => wrapInMath(this.editor),
+        }
+      },
     }),
   )
 
@@ -231,7 +253,7 @@ export function RichTextEditor({
         dropcursor: false,
       }),
       Placeholder.configure({ placeholder: placeholder ?? '' }),
-      submitShortcut,
+      editorShortcuts,
       // Always registered; does nothing unless `cloze` is set (the note type can change).
       clozeShortcuts,
     ],
