@@ -1,15 +1,37 @@
 import { db, type EbbflowDB } from '@/db/db'
 import type { Card, Deck, DeckConfig, Note, ReviewLog } from '@/db/types'
+import { mediaNamesIn } from './media'
 
-/** v1: note fields are plain text. v2: note fields are HTML (rich-text editor). */
+/** An image in a backup: its stored name, type and bytes as base64. */
+export interface BackupMedia {
+  name: string
+  mime: string
+  data: string
+}
+
+/**
+ * v1: note fields are plain text. v2: note fields are HTML (rich-text editor).
+ * v3: adds `media`, the images the notes use.
+ */
 export interface BackupPayload {
-  version: 2
+  version: 3
   exportedAt: string
   decks: Deck[]
   deckConfigs: DeckConfig[]
   notes: Note[]
   cards: Card[]
   reviewLogs: ReviewLog[]
+  media: BackupMedia[]
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  let binary = ''
+  // In slices: spreading a large array into fromCharCode overflows the stack.
+  for (let start = 0; start < bytes.length; start += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000))
+  }
+  return btoa(binary)
 }
 
 /**
@@ -58,14 +80,29 @@ export async function buildBackupPayload(
 
   const reviewLogs = allLogs.filter((log) => activeCardIds.has(log.cardId))
 
+  const mediaNames = [
+    ...new Set(notes.flatMap((note) => Object.values(note.fields).flatMap(mediaNamesIn))),
+  ]
+  const assets = await database.media.bulkGet(mediaNames)
+  const media = await Promise.all(
+    assets
+      .filter((asset) => asset !== undefined)
+      .map(async (asset) => ({
+        name: asset.name,
+        mime: asset.mime,
+        data: await blobToBase64(asset.blob),
+      })),
+  )
+
   return {
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     decks,
     deckConfigs,
     notes,
     cards,
     reviewLogs,
+    media,
   }
 }
 

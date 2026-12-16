@@ -167,7 +167,7 @@ describe('deck list page', () => {
     await db.decks.update(deletedDeck.id, { deletedAt: Date.now() })
 
     const payload = await buildBackupPayload()
-    expect(payload.version).toBe(2)
+    expect(payload.version).toBe(3)
     expect(payload.decks.map((d) => d.name)).toEqual(['Active'])
     expect(payload.notes).toHaveLength(1)
     expect(payload.cards.map((c) => c.id)).toEqual([cards[0]?.id])

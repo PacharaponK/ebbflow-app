@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { RichContent } from '@/components/RichContent'
 import { db } from '@/db/db'
 import { createDeck, createNote } from '@/db/repositories'
+import { buildBackupPayload } from '@/lib/backup'
 import { isBlankHtml, previewText, sanitizeHtml } from '@/lib/html'
 import { isMediaName, mediaNamesIn, resolveMediaSrc, storeImage } from '@/lib/media'
 
@@ -108,5 +109,23 @@ describe('storing images', () => {
   it('shows a note instead of a missing image', async () => {
     render(<RichContent data-testid="field" html='<p><img src="gone.png"></p>' />)
     expect(await screen.findByText('[ไม่พบรูปภาพ gone.png]')).toBeInTheDocument()
+  })
+
+  it('puts the images that notes use into the backup', async () => {
+    const used = await storeImage(PNG())
+    await storeImage(file(['GIF89a'], 'b.gif', 'image/gif')) // unused
+    const deck = await createDeck({ name: 'Anatomy' })
+    await createNote({
+      deckId: deck.id,
+      type: 'basic',
+      front: `<p><img src="${used}"></p>`,
+      back: '<p>Heart</p>',
+    })
+
+    const payload = await buildBackupPayload()
+    expect(payload.version).toBe(3)
+    expect(payload.media).toEqual([
+      { name: used, mime: 'image/png', data: btoa('\x89PNG\x01\x02\x03') },
+    ])
   })
 })
