@@ -185,7 +185,9 @@ plan's checkboxes.
 - 🟡 TipTap rich-text editor: done except **images**, which wait for media storage.
 - ✅ Cloze note type with live preview: "ซ่อนคำ" button and `Ctrl/⌘+Shift+C` in the editor,
   one preview per card, blank `[...]` or `[hint]` on the front, highlighted answer on the back.
-- ❌ KaTeX maths: not installed.
+- ✅ KaTeX maths: `\( … \)` and `\[ … \]` in any field, drawn on cards and in the editor
+  previews. "แทรกสมการ" button and `Ctrl/⌘+Shift+M` wrap the selection. Clozes work inside
+  formulas. Maths in code is left as typed.
 - ❌ Media storage (paste or drag images): the `media` table exists but nothing uses it.
 - ❌ Card browser (search, sort, bulk actions).
 - ❌ Nested decks and deck options page: only the `Parent::Child` naming idea in `types.ts`.
@@ -267,9 +269,13 @@ plan's checkboxes.
 - **DB v2 note migration.** The first time a browser opens a build with v2, it converts all of
   that browser's notes to HTML. It can't be undone in place, so keep the rule: always add a new
   version, never edit an old one.
-- **The landing page shows LaTeX before it exists.** It's labelled "coming soon"
-  (`planned: true`, "เร็ว ๆ นี้", "แผนพัฒนา") on the landing page, the demo card and the menu,
-  so it's honest. Update it when it ships. (Cloze shipped and lost the label.)
+- **"Coming soon" labels on the website.** Features that don't exist yet are labelled
+  (`planned: true`, "เร็ว ๆ นี้", "แผนพัฒนา") on the landing page, the demo card and the menu.
+  Remove the label when a feature ships, as was done for cloze and LaTeX.
+- **KaTeX loads on demand.** `src/lib/math.ts` imports KaTeX and its stylesheet only when a
+  field contains maths, so other pages stay light. Its output is not passed through DOMPurify
+  (that would strip its styling); safety comes from KaTeX escaping and the `trust` rule, which
+  allows only `\htmlData{cloze=blank|answer}`.
 - **FSRS-6 vs FSRS-7.** New decks use **FSRS-7** (`DEFAULT_DECK_CONFIG.fsrsVersion`). FSRS-6 is
   meant for imported review histories. The marketing pages said FSRS-6 until 2026-12-15; they
   now say FSRS-7. The FSRS guide's worked examples still use FSRS-6 default weights on purpose,

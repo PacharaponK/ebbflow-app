@@ -379,7 +379,7 @@ Each phase ends with a usable build.
 
 - [ ] TipTap rich-text editor (bold, italic, lists, code, images) — done except images, which come with media storage below. Fields are HTML (DB v2 migrates v1 plain text), sanitised with DOMPurify (`src/lib/html.ts`)
 - [x] Cloze note type with a live preview (`src/lib/cloze.ts`; ordinal `n` = `c<n>`; editor button and `Mod+Shift+C`)
-- [ ] KaTeX rendering
+- [x] KaTeX rendering (`src/lib/math.ts`, loaded on demand; editor button and `Mod+Shift+M`; clozes inside formulas)
 - [ ] Media storage (paste or drag images into IndexedDB)
 - [ ] Card browser: search (text, tag, deck, state, `is:due`), sort, bulk suspend/move/delete/tag
 - [ ] Deck hierarchy (`Parent::Child`) and deck options page (limits, retention, steps)
