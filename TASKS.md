@@ -93,3 +93,10 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 - [ ] Clean up stored images that no note uses any more (they stay in the database today)
 - [ ] Cloze toolbar button wraps to a second row in half-width fields (cosmetic)
 - [ ] Remove or merge `docs/TO-DO.md`: all five of its items are done
+- [ ] Deck options: a switch for letting FSRS skip the learning steps (`allowModelOverride`,
+      default on). Today Good on a new card can jump straight to ~5 days, but the options page
+      shows learning steps without saying they may be skipped. The plan says this is exposed;
+      it is not yet.
+- [ ] Reference test for the scheduler: an FSRS-7 written from fsrs-rs (`model_v7.rs`), compared
+      with the app's scheduler over random review histories, so a ts-fsrs upgrade that changes
+      results is caught. The 2026-12-16 audit did this by hand (6,000 reviews matched).
