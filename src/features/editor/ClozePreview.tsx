@@ -37,7 +37,11 @@ export function ClozePreview({ text }: { text: string }) {
 
       {numbers.length === 0 ? (
         <p className="mt-2 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
-          เลือกคำในข้อความแล้วกด "ซ่อนคำ" (<kbd className="font-mono">{modKey}+Shift+C</kbd>)
+          เลือกคำในข้อความแล้วกด "ซ่อนคำ"
+          <span className="pointer-coarse:hidden">
+            {' '}
+            (<kbd className="font-mono">{modKey}+Shift+C</kbd>)
+          </span>
           คำนั้นจะกลายเป็นช่องว่างให้เติม แต่ละช่องจะได้ 1 การ์ด
         </p>
       ) : (

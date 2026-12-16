@@ -184,7 +184,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
         description="เซสชันทบทวนแฟลชการ์ดด้วย FSRS"
         noindex
       />
-      <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-8 sm:px-10 sm:py-10">
+      <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-5 pb-6 sm:px-10 sm:py-10">
         {data === undefined ? (
           <div aria-busy="true" className="flex flex-1 flex-col gap-6">
             <span className="sr-only">กำลังเตรียมเซสชันทบทวน…</span>
@@ -332,10 +332,10 @@ function CardView({
   }, [revealed, hasInteractedRef])
 
   return (
-    <div className="mt-6 flex flex-1 flex-col">
+    <div className="mt-4 flex flex-1 flex-col sm:mt-6">
       <article
         aria-label="การ์ดปัจจุบัน"
-        className={`${panelClass} flex min-h-72 flex-1 flex-col sm:p-10`}
+        className={`${panelClass} flex min-h-64 flex-1 flex-col sm:min-h-72 sm:p-10`}
       >
         <p className="text-xs font-semibold tracking-wide text-muted-foreground">
           {STATE_LABELS[card.state]}
@@ -345,7 +345,7 @@ function CardView({
           ref={promptRef}
           tabIndex={-1}
           data-testid="card-prompt"
-          className="mt-4 font-display text-3xl leading-snug text-foreground focus:outline-none"
+          className="mt-4 font-display text-2xl leading-snug break-words text-foreground focus:outline-none sm:text-3xl"
           html={isBlankHtml(prompt) ? EMPTY_FIELD : revealed ? revealedPrompt : prompt}
         />
         <div aria-live="polite">
@@ -356,7 +356,7 @@ function CardView({
                 ref={answerRef}
                 tabIndex={-1}
                 data-testid="card-answer"
-                className="text-xl leading-relaxed text-foreground focus:outline-none"
+                className="text-lg leading-relaxed break-words text-foreground focus:outline-none sm:text-xl"
                 html={isBlankHtml(answer) ? EMPTY_FIELD : answer}
               />
             </>
@@ -364,10 +364,10 @@ function CardView({
         </div>
       </article>
 
-      <div className="mt-6">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-4 bg-background/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:mt-6 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         {revealed ? (
           <>
-            <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <fieldset className="grid grid-cols-4 gap-2 sm:gap-3">
               <legend className="sr-only">ให้คะแนนความจำ</legend>
               {RATING_BUTTONS.map((button) => {
                 const interval = previews
@@ -381,20 +381,25 @@ function CardView({
                     aria-label={`${button.label} (${button.key}) · ${interval}`}
                     aria-keyshortcuts={button.key}
                     className={cn(
-                      'flex flex-col items-center gap-0.5 rounded-2xl border-2 bg-card px-3 py-3 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                      'flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border-2 bg-card px-1 py-3 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-3 pointer-coarse:py-4',
                       button.className,
                     )}
                   >
-                    <span className="text-xs font-medium opacity-80">{interval}</span>
-                    <span className="text-base font-bold">{button.label}</span>
-                    <kbd className="font-mono text-[11px] text-ink-faint">
+                    <span className="text-xs font-medium whitespace-nowrap opacity-80">
+                      {interval}
+                    </span>
+                    <span className="text-base font-bold whitespace-nowrap">
+                      {button.label}
+                    </span>
+                    <kbd className="font-mono text-[11px] text-ink-faint pointer-coarse:hidden">
                       {button.key}
                     </kbd>
                   </button>
                 )
               })}
             </fieldset>
-            <p className="mt-2.5 text-center text-xs text-ink-faint">
+            {/* Keyboard help only where there is likely a keyboard: not on phones or tablets. */}
+            <p className="mt-2.5 text-center text-xs text-ink-faint pointer-coarse:hidden">
               กด 1–4 เพื่อให้คะแนน · Space แทน &quot;ดี&quot; · {modKey}+Z เลิกทำ
             </p>
           </>
@@ -407,7 +412,7 @@ function CardView({
             className={`${primaryButton} w-full py-3.5 text-base`}
           >
             แสดงคำตอบ
-            <kbd className="rounded-md bg-primary-foreground/15 px-1.5 font-mono text-xs">
+            <kbd className="rounded-md bg-primary-foreground/15 px-1.5 font-mono text-xs pointer-coarse:hidden">
               Space
             </kbd>
           </button>

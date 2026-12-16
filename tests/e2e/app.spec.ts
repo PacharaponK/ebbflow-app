@@ -229,3 +229,40 @@ test('paste and drop images into a card and see them on review', async ({ page }
   // Images never ask the server for their stored name.
   expect(errors).toEqual([])
 })
+
+test.describe('on a phone', () => {
+  // A touch screen with no mouse: Chromium reports `pointer: coarse`, as phones and tablets do.
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('shows no keyboard hints and keeps the rating buttons in one row', async ({
+    page,
+  }) => {
+    await page.goto('/app/decks/new')
+    await page.getByLabel('ชื่อสำรับ').fill('มือถือ')
+    await page.getByRole('button', { name: 'สร้างสำรับ' }).click()
+    await expect(page).toHaveURL(/\/app\/decks\/(?!new$)[^/]+$/)
+    const deckUrl = page.url()
+
+    await page.getByRole('textbox', { name: 'ด้านหน้า' }).click()
+    await page.keyboard.type('dog')
+    await page.getByRole('textbox', { name: 'ด้านหลัง' }).click()
+    await page.keyboard.type('สุนัข')
+    await expect(page.getByText('เพื่อบันทึก')).toBeHidden()
+    await page.getByRole('button', { name: 'เพิ่มการ์ด' }).click()
+    await expect(page.getByText('เพิ่มแล้ว 1 การ์ด')).toBeVisible()
+
+    await page.goto(`${deckUrl}/review`)
+    const reveal = page.getByRole('button', { name: /แสดงคำตอบ/ })
+    await expect(reveal.locator('kbd')).toBeHidden()
+    await reveal.click()
+
+    const ratings = page.getByRole('group', { name: 'ให้คะแนนความจำ' }).getByRole('button')
+    await expect(ratings).toHaveCount(4)
+    await expect(ratings.locator('kbd').first()).toBeHidden()
+    await expect(page.getByText('กด 1–4 เพื่อให้คะแนน')).toBeHidden()
+    const tops = await ratings.evaluateAll((buttons) =>
+      buttons.map((b) => Math.round(b.getBoundingClientRect().top)),
+    )
+    expect(new Set(tops).size).toBe(1)
+  })
+})

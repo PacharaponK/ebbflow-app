@@ -15,7 +15,7 @@ const ACCENT_DOTS = ['#A78BFA', '#3E63DD', '#F06CA8', '#35C98E', '#F5A63B'] as c
 const focusRing =
   'focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
 
-/** โครงหน้าแอปแบบ Local-first สำหรับผู้ใช้งานทั่วไป (ไม่จัดทำดัชนี: ดู props ของ Seo ในแต่ละหน้า) */
+/** โครงหน้าแอป สำหรับผู้ใช้งานทั่วไป (ไม่จัดทำดัชนี: ดู props ของ Seo ในแต่ละหน้า) */
 export function AppLayout() {
   const { pathname } = useLocation()
   const isReviewRoute = Boolean(useMatch('/app/decks/:deckId/review'))
@@ -25,7 +25,7 @@ export function AppLayout() {
   const sidebarHidden = isReviewRoute && !reviewSidebarOpen
 
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground md:flex-row">
+    <div className="flex min-h-svh flex-col bg-background text-foreground lg:flex-row">
       <a
         href="#app-main"
         className="sr-only z-50 rounded-full bg-card px-4 py-2 text-sm font-medium text-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -34,7 +34,7 @@ export function AppLayout() {
       </a>
 
       {!isReviewRoute && (
-        <header className="flex h-16 items-center justify-between border-b border-border bg-rail/70 px-5 md:hidden">
+        <header className="flex h-16 items-center justify-between border-b border-border bg-rail/70 px-5 lg:hidden">
           <Link
             to="/"
             className={cn(
@@ -82,7 +82,7 @@ export function AppLayout() {
           aria-label="เปิดแถบด้านข้าง"
           title="เปิดแถบด้านข้าง"
           className={cn(
-            'fixed top-4 left-4 z-30 hidden items-center justify-center rounded-full border border-border bg-card/90 p-2.5 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-secondary hover:text-foreground md:inline-flex',
+            'fixed top-4 left-4 z-30 hidden items-center justify-center rounded-full border border-border bg-card/90 p-2.5 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-secondary hover:text-foreground lg:inline-flex',
             focusRing,
           )}
         >
@@ -91,7 +91,7 @@ export function AppLayout() {
       ) : (
         <aside
           aria-label="เมนูหลัก"
-          className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col justify-between border-r border-border bg-rail/70 px-4 py-6 md:flex"
+          className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col justify-between border-r border-border bg-rail/70 px-4 py-6 lg:flex"
         >
           <div>
             <div className="flex items-center justify-between gap-2 pb-7">
@@ -195,7 +195,7 @@ export function AppLayout() {
 
       <main
         id="app-main"
-        className={cn('flex flex-1 flex-col', sidebarHidden && 'md:pl-14')}
+        className={cn('flex flex-1 flex-col', sidebarHidden && 'lg:pl-14')}
       >
         <Outlet />
       </main>

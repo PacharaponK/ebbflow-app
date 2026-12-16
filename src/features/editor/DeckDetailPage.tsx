@@ -72,7 +72,7 @@ export function DeckDetailPage() {
             </div>
             <div className={`${panelClass} flex flex-col gap-4`}>
               <div className="h-6 w-32 animate-pulse rounded-full bg-muted" />
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 lg:grid-cols-2">
                 <div className="h-32 animate-pulse rounded-2xl bg-muted" />
                 <div className="h-32 animate-pulse rounded-2xl bg-muted" />
               </div>

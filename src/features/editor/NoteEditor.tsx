@@ -193,7 +193,7 @@ export function NoteEditor({
         }}
       />
 
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <span id={frontId} className={labelClass}>
             {copy.first.label}
@@ -244,7 +244,7 @@ export function NoteEditor({
             ยกเลิก
           </button>
         )}
-        <span className="text-xs text-ink-faint">
+        <span className="text-xs text-ink-faint pointer-coarse:hidden">
           กด <kbd className="font-mono">{modKey}</kbd> +{' '}
           <kbd className="font-mono">Enter</kbd> เพื่อบันทึก
         </span>

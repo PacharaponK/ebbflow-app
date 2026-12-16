@@ -409,7 +409,7 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
                   action.run(editor)
                 }}
                 className={cn(
-                  'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                  'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:h-10 pointer-coarse:min-w-10',
                   action.text && 'px-2',
                   pressed && 'bg-secondary text-foreground',
                 )}
