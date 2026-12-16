@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Pencil, Play, Search, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Play, Search, Settings, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Seo } from '@/components/Seo'
@@ -114,13 +114,22 @@ export function DeckDetailPage() {
                 </h1>
                 <DueCounts counts={detail.summary.counts} className="mt-3" />
               </div>
-              <Link
-                to={`/app/decks/${detail.summary.deck.id}/review`}
-                className={primaryButton}
-              >
-                <Play className="size-4" aria-hidden="true" />
-                เริ่มทบทวน
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={`/app/decks/${detail.summary.deck.id}/options`}
+                  className={secondaryButton}
+                >
+                  <Settings className="size-4" aria-hidden="true" />
+                  ตั้งค่า
+                </Link>
+                <Link
+                  to={`/app/decks/${detail.summary.deck.id}/review`}
+                  className={primaryButton}
+                >
+                  <Play className="size-4" aria-hidden="true" />
+                  เริ่มทบทวน
+                </Link>
+              </div>
             </header>
 
             <div className="mt-8">

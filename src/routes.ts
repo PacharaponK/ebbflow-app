@@ -14,6 +14,7 @@ export default [
     route('starter-decks', 'routes/app-starter-decks.tsx'),
     route('decks/new', 'routes/app-deck-new.tsx'),
     route('decks/:deckId', 'routes/app-deck.tsx'),
+    route('decks/:deckId/options', 'routes/app-deck-options.tsx'),
     route('decks/:deckId/review', 'routes/app-review.tsx'),
   ]),
 ] satisfies RouteConfig

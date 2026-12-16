@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, Library, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { Download, Library, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Seo } from '@/components/Seo'
@@ -301,6 +301,14 @@ function DeckRow({ summary }: { summary: DeckSummary }) {
               เพิ่มการ์ด
             </Link>
             <span className="flex-1" />
+            <Link
+              to={`/app/decks/${deck.id}/options`}
+              className={ghostButton}
+              aria-label={`ตั้งค่าสำรับ ${deck.name}`}
+            >
+              <Settings className="size-3.5" aria-hidden="true" />
+              ตั้งค่า
+            </Link>
             <button
               ref={renameTriggerRef}
               type="button"
