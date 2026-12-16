@@ -66,7 +66,7 @@ describe('buildQueue', () => {
     expect(q.counts).toEqual({ new: 2, learning: 0, review: 2 })
   })
 
-  it('shows learning cards first when due within the learn-ahead window', () => {
+  it('shows due learning cards first, and learning cards due soon only after the rest', () => {
     const cards = [
       makeReviewCard(at(10, 6), { id: 'review' }),
       learning('in-15-min', NOW + 15 * MINUTE_MS),
@@ -75,9 +75,25 @@ describe('buildQueue', () => {
       makeCard({ id: 'relearn', due: NOW - MINUTE_MS, state: CardState.Relearning }),
     ]
     const q = queue({ cards })
-    expect(ids(q.cards)).toEqual(['relearn', 'due-now', 'in-15-min', 'review'])
+    expect(ids(q.cards)).toEqual(['relearn', 'due-now', 'review', 'in-15-min'])
     expect(q.counts.learning).toBe(3)
     expect(q.nextLearningDue).toBe(NOW + 60 * MINUTE_MS)
+  })
+
+  it('puts a card just answered "Again" behind the other cards, then shows it once due', () => {
+    const failed = learning('failed', NOW + MINUTE_MS)
+    const others = [1, 2].map((n) => makeCard({ id: `new-${n}`, createdAt: n }))
+    expect(ids(queue({ cards: [failed, ...others] }).cards)).toEqual([
+      'new-1',
+      'new-2',
+      'failed',
+    ])
+    // A minute later it is due, so it comes first again.
+    expect(
+      ids(queue({ cards: [failed, ...others], now: NOW + MINUTE_MS }).cards)[0],
+    ).toBe('failed')
+    // With nothing else left, it is shown early rather than making you wait.
+    expect(ids(queue({ cards: [failed] }).cards)).toEqual(['failed'])
   })
 
   it('skips deleted, suspended and buried cards', () => {

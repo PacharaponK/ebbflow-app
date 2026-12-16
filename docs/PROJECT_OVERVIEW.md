@@ -135,7 +135,7 @@ through `src/db/repositories.ts`. Times are stored as epoch milliseconds.
 | `src/db/types.ts`                                | Deck, DeckConfig, Note, Card, ReviewLog types                                   |
 | `src/db/repositories.ts`                         | Every read and write: create, update, soft delete, restore, review, undo        |
 | `src/scheduler/fsrs.ts`                          | Wrapper around ts-fsrs: preview the 4 ratings, review, retrievability           |
-| `src/scheduler/queue.ts`                         | Builds today's queue: limits, learning cards first, one card per note a day     |
+| `src/scheduler/queue.ts`                         | Builds today's queue: limits, due learning cards first, one card per note a day |
 | `src/scheduler/defaults.ts`                      | Default deck options, new-card state, learn-ahead (20 min), 04:00 day rollover  |
 | `src/features/decks/`                            | Deck list, create-deck page, due counts, starter decks page (4 decks, 38 notes) |
 | `src/features/browse/`                           | Card browser: search syntax, filters, sorting and bulk actions                  |

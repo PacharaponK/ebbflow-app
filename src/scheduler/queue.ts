@@ -21,7 +21,10 @@ export interface QueueCounts {
 }
 
 export interface Queue {
-  /** Cards to show, in order: learning cards first, then reviews and new cards interleaved. */
+  /**
+   * Cards to show, in order: learning cards that are due, then reviews and new cards
+   * interleaved, then learning cards due soon (within the learn-ahead window), as in Anki.
+   */
   cards: Card[]
   counts: QueueCounts
   /** When the next learning card left for today falls due; null if none. */
@@ -61,14 +64,20 @@ export function buildQueue(input: QueueInput): Queue {
       !(card.buriedUntil !== undefined && card.buriedUntil > now),
   )
 
-  const learning: Card[] = []
+  // A card just failed is due again in a minute or so. It waits behind the other cards and
+  // comes back once due; it's only shown early (learn-ahead) when nothing else is left.
+  const learningDue: Card[] = []
+  const learningAhead: Card[] = []
   let nextLearningDue: number | null = null
   for (const card of available) {
     if (!isLearning(card) || card.due >= dayEnd) continue
-    if (card.due <= now + learnAheadMs) learning.push(card)
+    if (card.due <= now) learningDue.push(card)
+    else if (card.due <= now + learnAheadMs) learningAhead.push(card)
     else nextLearningDue = Math.min(nextLearningDue ?? Infinity, card.due)
   }
-  learning.sort(byDue)
+  learningDue.sort(byDue)
+  learningAhead.sort(byDue)
+  const learning = [...learningDue, ...learningAhead]
 
   const answeredToday = new Map<ID, Set<ID>>()
   for (const log of logs) {
@@ -102,7 +111,7 @@ export function buildQueue(input: QueueInput): Queue {
   )
 
   return {
-    cards: [...learning, ...interleave(reviews, fresh)],
+    cards: [...learningDue, ...interleave(reviews, fresh), ...learningAhead],
     counts: { new: fresh.length, learning: learning.length, review: reviews.length },
     nextLearningDue,
   }
