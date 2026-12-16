@@ -185,6 +185,7 @@ export function NoteEditor({
 
       <NoteExamples
         type={type}
+        labels={{ first: copy.first.label, second: copy.second.label }}
         canUse={isBlankHtml(front) && isBlankHtml(back)}
         onUse={(first, second) => {
           setFront(first)

@@ -44,23 +44,41 @@ describe('editor help', () => {
     expect(maths).not.toHaveAttribute('title')
   })
 
-  it('shows examples for the chosen note type and fills empty fields with one', async () => {
+  it('shows one example at a time and fills empty fields with it', async () => {
     const user = userEvent.setup()
     const deck = await createDeck({ name: 'Help' })
     renderAt(`/app/decks/${deck.id}`)
 
-    await user.click(await screen.findByText('ดูตัวอย่างการเขียน'))
-    const examples = screen.getByRole('list', { name: 'ตัวอย่างโน้ต' })
+    // The type's description is always there; the examples wait behind a button.
+    expect(await screen.findByText(/เห็นด้านหน้า แล้วนึกคำตอบ/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'ตัวอย่างโน้ต' })).not.toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: 'ดูตัวอย่าง' })
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const examples = screen.getByRole('region', { name: 'ตัวอย่างโน้ต' })
     expect(examples).toHaveTextContent('ephemeral')
+    expect(examples).not.toHaveTextContent('อนุพันธ์')
 
-    await user.click(screen.getByRole('button', { name: 'ใช้ตัวอย่าง: คำศัพท์' }))
+    await user.click(within(examples).getByRole('button', { name: 'มีสมการ' }))
+    expect(examples).toHaveTextContent('อนุพันธ์')
+    expect(examples).not.toHaveTextContent('ephemeral')
+    await user.click(within(examples).getByRole('button', { name: 'คำศัพท์' }))
+
+    await user.click(within(examples).getByRole('button', { name: 'ใช้ตัวอย่างนี้' }))
     await waitFor(() =>
       expect(screen.getByLabelText('ด้านหน้า')).toHaveTextContent('ephemeral'),
     )
     expect(screen.getByLabelText('ด้านหลัง')).toHaveTextContent('อยู่ได้ไม่นาน')
     // Never overwrites what is already there.
-    expect(screen.getByRole('button', { name: 'ใช้ตัวอย่าง: คำศัพท์' })).toBeDisabled()
-    expect(screen.getByText(/ใช้ตัวอย่างได้เมื่อช่องยังว่าง/)).toBeInTheDocument()
+    expect(within(examples).getByRole('button', { name: 'ใช้ตัวอย่างนี้' })).toBeDisabled()
+    expect(screen.getByText(/ใช้ได้เมื่อช่องยังว่าง/)).toBeInTheDocument()
+
+    // The maths help is its own panel, and only one panel is open at a time.
+    await user.click(screen.getByRole('button', { name: 'วิธีเขียนสมการ' }))
+    expect(screen.getByRole('region', { name: 'วิธีเขียนสมการ' })).toHaveTextContent(
+      'เศษส่วน',
+    )
+    expect(screen.queryByRole('region', { name: 'ตัวอย่างโน้ต' })).not.toBeInTheDocument()
   })
 
   it('previews each card of the cloze examples', async () => {
@@ -69,16 +87,17 @@ describe('editor help', () => {
     renderAt(`/app/decks/${deck.id}`)
 
     await user.click(await screen.findByText('เติมคำ (1 การ์ดต่อช่อง)'))
-    await user.click(screen.getByText('ดูตัวอย่างการเขียน'))
-    const examples = screen.getByRole('list', { name: 'ตัวอย่างโน้ต' })
-    const several = within(examples)
-      .getByRole('heading', { name: 'หลายช่อง ได้หลายการ์ด' })
-      .closest('li')!
-    expect(within(several).getByText('การ์ด 1')).toBeInTheDocument()
-    expect(within(several).getByText('การ์ด 2')).toBeInTheDocument()
-    expect(several).toHaveTextContent('[...] เป็นแหล่งผลิต ATP ของเซลล์')
+    await user.click(screen.getByRole('button', { name: 'ดูตัวอย่าง' }))
+    const examples = screen.getByRole('region', { name: 'ตัวอย่างโน้ต' })
+    await user.click(within(examples).getByRole('button', { name: 'หลายการ์ด' }))
+    const cards = within(examples).getByRole('list', { name: 'การ์ดที่จะได้' })
+    expect(within(cards).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(cards).getByText('การ์ด 1')).toBeInTheDocument()
+    expect(within(cards).getByText('การ์ด 2')).toBeInTheDocument()
+    expect(cards).toHaveTextContent('[...] เป็นแหล่งผลิต ATP ของเซลล์')
 
-    await user.click(screen.getByRole('button', { name: 'ใช้ตัวอย่าง: ซ่อน 1 คำ' }))
+    await user.click(within(examples).getByRole('button', { name: 'ซ่อน 1 คำ' }))
+    await user.click(within(examples).getByRole('button', { name: 'ใช้ตัวอย่างนี้' }))
     await waitFor(() =>
       expect(screen.getByLabelText('ข้อความ')).toHaveTextContent(
         'เมืองหลวงของญี่ปุ่นคือ {{c1::โตเกียว}}',
