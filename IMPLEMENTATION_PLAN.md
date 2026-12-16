@@ -383,7 +383,7 @@ Each phase ends with a usable build.
 - [x] Media storage (paste or drag images into IndexedDB) — `src/lib/media.ts`: content-hash names, JPEG/PNG over 1600 px scaled down, only stored names allowed in `src`, images included in JSON backups (v3)
 - [x] Card browser: search (text, tag, deck, state, `is:due`), sort, bulk suspend/move/delete/tag — `/app/browse`, `src/features/browse/`; move, tag and delete act on whole notes
 - [x] Deck hierarchy (`Parent::Child`) and deck options page (limits, retention, steps) — `src/lib/deck-tree.ts`; options at `/app/decks/:id/options`. Reviewing a parent uses the parent's daily limits; each card keeps its own deck's scheduling settings
-- [ ] Dark mode
+- [x] Dark mode
 - [x] Responsive/mobile layout (phones and tablets; keyboard hints hidden on touch screens)
 - [ ] Accessibility pass (focus order, ARIA labels, contrast)
 

@@ -20,7 +20,7 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 - [x] **Deck options page** (`/app/decks/:id/options`): new cards per day, max reviews per day,
       desired retention, maximum interval, learning and relearning steps; a deck gets its own copy
       of the settings on first save
-- [ ] **Dark mode**: dark theme tokens, a toggle, follow the system setting by default
+- [x] **Dark mode**: dark theme tokens, a toggle, follow the system setting by default
 - [x] **Responsive / mobile layout**: sidebar, deck page, editor and review screen at phone width;
       rating buttons easy to tap
 - [ ] **Accessibility pass**: focus order, visible focus, ARIA labels on icon buttons,
@@ -82,7 +82,7 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 
 ## Non-functional requirements (plan §9)
 
-- [ ] Content-Security-Policy header in `vercel.json`
+- [ ] Content-Security-Policy header in `vercel.json` (allow the inline theme script in `src/lib/theme.ts` by its hash)
 - [ ] WCAG 2.1 AA audit (see the accessibility pass above)
 - [ ] Check on latest Chrome, Edge, Firefox and Safari, including iOS Safari as an installed app
 - [ ] First load under 2 s on 4G (measure, then trim the bundle)
