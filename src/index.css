@@ -305,6 +305,27 @@
   /* KaTeX's fonts have no Thai: fall back to the app's Thai font, not the system serif. */
   font-family: KaTeX_Main, 'Anuphan Variable', math, 'Times New Roman', serif;
 }
+/* Images from the media table (src/lib/media.ts). */
+.rich-content img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 24rem;
+  height: auto;
+  vertical-align: middle;
+  border-radius: 0.5rem;
+}
+.rich-content img[data-media-loading] {
+  min-width: 4rem;
+  min-height: 3rem;
+  background: var(--muted);
+}
+.rich-content [data-media-missing] {
+  font-size: 0.875em;
+  color: var(--muted-foreground);
+}
+.rich-content img.ProseMirror-selectednode {
+  outline: 3px solid color-mix(in oklab, var(--ring) 60%, transparent);
+}
 /* Empty-editor hint from TipTap's Placeholder extension. */
 .rich-content p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

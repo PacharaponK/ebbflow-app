@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify'
+import { isMediaName } from './media-name'
 
 /**
  * Note fields hold HTML. These helpers are the only way field content gets into the DOM:
@@ -26,10 +27,32 @@ const ALLOWED_TAGS = [
   'sup',
   'span',
   'div',
+  'img',
 ]
 
-/** `data-cloze` marks a rendered cloze (`src/lib/cloze.ts`) for styling; nothing else. */
-const ALLOWED_ATTR = ['data-cloze']
+/**
+ * `data-cloze` marks a rendered cloze (`src/lib/cloze.ts`) for styling. `src` and `alt` are
+ * for images, and `src` must name a stored image (see the hook below).
+ */
+const ALLOWED_ATTR = ['data-cloze', 'src', 'alt']
+
+// An image may only show a stored file (`src/lib/media.ts`): web links would leak what is
+// being studied and `data:` URLs would bloat fields. Images left without a source go.
+// Only where DOMPurify works (a browser): pre-rendering on the server has no DOM, and never
+// sanitises note fields.
+if (DOMPurify.isSupported) {
+  DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
+    if (
+      data.attrName === 'src' &&
+      (node.nodeName !== 'IMG' || !isMediaName(data.attrValue))
+    ) {
+      data.keepAttr = false
+    }
+  })
+  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (node.nodeName === 'IMG' && !node.hasAttribute('src')) node.remove()
+  })
+}
 
 export function sanitizeHtml(html: string): string {
   return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOW_DATA_ATTR: false })
@@ -64,7 +87,14 @@ export function htmlToText(html: string): string {
   return (template.content.textContent ?? '').replace(/\n{2,}/g, '\n').trim()
 }
 
-/** True when the field has no visible text (e.g. the editor's empty `<p></p>`). */
+/** True when the field shows nothing: no text and no image (e.g. the editor's `<p></p>`). */
 export function isBlankHtml(html: string): boolean {
-  return htmlToText(html) === ''
+  return htmlToText(html) === '' && !/<img\b/i.test(sanitizeHtml(html))
+}
+
+/** One-line text for lists and labels; an image shows as "(รูปภาพ)". */
+export function previewText(html: string): string {
+  const text = htmlToText(html)
+  if (!/<img\b/i.test(sanitizeHtml(html))) return text
+  return text ? `${text} (รูปภาพ)` : '(รูปภาพ)'
 }

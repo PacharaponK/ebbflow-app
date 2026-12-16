@@ -1,0 +1,112 @@
+import { File as NodeFile } from 'node:buffer'
+import { render, screen, waitFor } from '@testing-library/react'
+import { RichContent } from '@/components/RichContent'
+import { db } from '@/db/db'
+import { createDeck, createNote } from '@/db/repositories'
+import { isBlankHtml, previewText, sanitizeHtml } from '@/lib/html'
+import { isMediaName, mediaNamesIn, resolveMediaSrc, storeImage } from '@/lib/media'
+
+/**
+ * Test files are Node's: jsdom's Blob does not survive fake-indexeddb's copy, and the URL
+ * in scope is Node's, whose createObjectURL takes only Node blobs. Browsers have neither gap.
+ */
+function file(parts: BlobPart[], name: string, type: string): File {
+  return new NodeFile(parts, name, { type }) as unknown as File
+}
+
+const PNG = () => file([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], 'a.png', 'image/png')
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((table) => table.clear()))
+})
+
+describe('image names and sanitising', () => {
+  it('accepts plain stored file names only', () => {
+    expect(isMediaName('3f2a9c.png')).toBe(true)
+    expect(isMediaName('paste-123 copy.JPG')).toBe(true)
+    expect(isMediaName('https://example.com/a.png')).toBe(false)
+    expect(isMediaName('data:image/png;base64,AAAA')).toBe(false)
+    expect(isMediaName('../secret.png')).toBe(false)
+    expect(isMediaName('a.png?x=1')).toBe(false)
+    expect(isMediaName('.hidden.png')).toBe(false)
+    expect(isMediaName('notes.txt')).toBe(false)
+  })
+
+  it('keeps stored images and drops web, data and other sources', () => {
+    expect(sanitizeHtml('<p><img src="a.png" alt="cat" onerror="x()"></p>')).toBe(
+      '<p><img src="a.png" alt="cat"></p>',
+    )
+    expect(sanitizeHtml('<p>x<img src="https://evil.test/a.png"></p>')).toBe('<p>x</p>')
+    expect(sanitizeHtml('<p><img src="data:image/png;base64,AAAA"></p>')).toBe('<p></p>')
+    expect(sanitizeHtml('<p><img></p>')).toBe('<p></p>')
+    expect(sanitizeHtml('<span src="a.png">t</span>')).toBe('<span>t</span>')
+  })
+
+  it('counts an image as content and names it in previews', () => {
+    expect(isBlankHtml('<p><img src="a.png"></p>')).toBe(false)
+    expect(isBlankHtml('<p><img src="https://x.test/a.png"></p>')).toBe(true)
+    expect(previewText('<p><img src="a.png"></p>')).toBe('(รูปภาพ)')
+    expect(previewText('<p>Heart <img src="a.png"></p>')).toBe('Heart (รูปภาพ)')
+  })
+
+  it('points images at blob URLs, hides ones still loading and flags missing ones', () => {
+    const html = '<p><img src="a.png"><img src="b.png" alt=""><img src="c.png"></p>'
+    expect(mediaNamesIn(html + html)).toEqual(['a.png', 'b.png', 'c.png'])
+    const urls = new Map([
+      ['a.png', 'blob:x/1'],
+      ['c.png', null],
+    ])
+    expect(resolveMediaSrc(html, urls)).toBe(
+      '<p><img src="blob:x/1"><img data-media-loading="" alt="">' +
+        '<span data-media-missing="">[ไม่พบรูปภาพ c.png]</span></p>',
+    )
+  })
+})
+
+describe('storing images', () => {
+  it('names images by content and stores each once', async () => {
+    const first = await storeImage(PNG())
+    const again = await storeImage(PNG())
+    expect(first).toMatch(/^[0-9a-f]{32}\.png$/)
+    expect(again).toBe(first)
+    expect(await db.media.count()).toBe(1)
+    const stored = await db.media.get(first)
+    expect(stored).toMatchObject({ name: first, mime: 'image/png' })
+  })
+
+  it('refuses files that are not supported images or are too large', async () => {
+    await expect(storeImage(file(['x'], 'a.txt', 'text/plain'))).rejects.toThrow(
+      'รองรับเฉพาะไฟล์รูปภาพ',
+    )
+    await expect(
+      storeImage(file([new Uint8Array(21 * 1024 * 1024)], 'big.gif', 'image/gif')),
+    ).rejects.toThrow('ใหญ่เกิน 20 MB')
+    await expect(
+      storeImage(file([new Uint8Array(6 * 1024 * 1024)], 'big.gif', 'image/gif')),
+    ).rejects.toThrow('ใหญ่เกิน 5 MB')
+    expect(await db.media.count()).toBe(0)
+  })
+
+  it('saves an image-only side and shows it on the card', async () => {
+    const name = await storeImage(PNG())
+    const deck = await createDeck({ name: 'Anatomy' })
+    const { note } = await createNote({
+      deckId: deck.id,
+      type: 'basic',
+      front: `<p><img src="${name}"></p>`,
+      back: '<p>Heart</p>',
+    })
+    expect(note.fields.Front).toBe(`<p><img src="${name}"></p>`)
+
+    render(<RichContent data-testid="field" html={note.fields.Front ?? ''} />)
+    const field = screen.getByTestId('field')
+    await waitFor(() =>
+      expect(field.querySelector('img')?.getAttribute('src')).toMatch(/^blob:/),
+    )
+  })
+
+  it('shows a note instead of a missing image', async () => {
+    render(<RichContent data-testid="field" html='<p><img src="gone.png"></p>' />)
+    expect(await screen.findByText('[ไม่พบรูปภาพ gone.png]')).toBeInTheDocument()
+  })
+})

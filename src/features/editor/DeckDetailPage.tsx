@@ -14,7 +14,7 @@ import {
 } from '@/features/app-shell/styles'
 import { DueCounts } from '@/features/decks/DueCounts'
 import { revealClozes } from '@/lib/cloze'
-import { htmlToText } from '@/lib/html'
+import { previewText } from '@/lib/html'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
 import { loadDeckDetail } from './deck-detail-data'
@@ -171,10 +171,10 @@ function NoteRow({
   const deleteBtnRef = useRef<HTMLButtonElement>(null)
   const returnFocusRef = useRef(false)
   const isCloze = note.type === 'cloze'
-  const front = htmlToText(
+  const front = previewText(
     isCloze ? revealClozes(note.fields.Text ?? '') : (note.fields.Front ?? ''),
   )
-  const back = htmlToText((isCloze ? note.fields.Extra : note.fields.Back) ?? '')
+  const back = previewText((isCloze ? note.fields.Extra : note.fields.Back) ?? '')
 
   useEffect(() => {
     if (confirming) {
