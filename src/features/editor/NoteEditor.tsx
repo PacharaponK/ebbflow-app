@@ -10,9 +10,11 @@ import {
 import { modKeyLabel } from '@/lib/platform'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { isBlankHtml } from '@/lib/html'
 import { hasMath } from '@/lib/math'
 import { ClozePreview } from './ClozePreview'
 import { MathPreview } from './MathPreview'
+import { NoteExamples } from './NoteExamples'
 import { RichTextEditor, type RichTextEditorHandle } from './RichTextEditor'
 
 type EditableType = Note['type']
@@ -180,6 +182,16 @@ export function NoteEditor({
           </div>
         </fieldset>
       )}
+
+      <NoteExamples
+        type={type}
+        canUse={isBlankHtml(front) && isBlankHtml(back)}
+        onUse={(first, second) => {
+          setFront(first)
+          setBack(second)
+          frontRef.current?.focus()
+        }}
+      />
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1.5">
