@@ -52,6 +52,7 @@ import {
   type SortKey,
   sortRows,
 } from './card-search'
+import { buildDeckTree, displayDeckName, flattenTree } from '@/lib/deck-tree'
 
 const PAGE_SIZE = 100
 
@@ -113,6 +114,10 @@ export function BrowsePage() {
     dirParam === 'asc' || dirParam === 'desc' ? dirParam : DEFAULT_DIRECTION[sort]
 
   const deferredQuery = useDeferredValue(query)
+  const orderedDecks = useMemo(
+    () => (data ? flattenTree(buildDeckTree(data.decks)).map((node) => node.deck) : []),
+    [data],
+  )
   const deck = data?.decks.find((item) => item.id === deckId)
   const results = useMemo(() => {
     if (!data) return []
@@ -210,9 +215,9 @@ export function BrowsePage() {
                 onChange={(event) => update({ deck: event.target.value })}
               >
                 <option value="">ทุกสำรับ</option>
-                {data?.decks.map((item) => (
+                {orderedDecks.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name}
+                    {displayDeckName(item.name)}
                   </option>
                 ))}
               </select>
@@ -335,7 +340,7 @@ export function BrowsePage() {
                 <BulkActions
                   selectedRows={selectedRows}
                   allRows={data.rows}
-                  decks={data.decks}
+                  decks={orderedDecks}
                   onDeleted={() => setSelected(new Set())}
                 />
               )}
@@ -486,7 +491,9 @@ function CardRow({
               พักไว้
             </span>
           )}
-          <span className="font-medium text-foreground">{deck.name}</span>
+          <span className="font-medium text-foreground">
+            {displayDeckName(deck.name)}
+          </span>
           <span>{cardKind(row)}</span>
           {due && <span title={dateFormat.format(card.due)}>{due}</span>}
           {!isNew && card.scheduledDays > 0 && (
@@ -683,7 +690,7 @@ function BulkActions({
               </option>
               {decks.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name}
+                  {displayDeckName(item.name)}
                 </option>
               ))}
             </select>

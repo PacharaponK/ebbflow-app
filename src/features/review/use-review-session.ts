@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  getDeck,
   getDeckConfig,
-  listCardsByDeck,
+  listDecks,
   listNotesByDeck,
-  listTodayLogsByDeck,
   recordReview,
   type UndoEntry,
   undoReview,
 } from '@/db/repositories'
 import type { Card, Deck, DeckConfig, ID, Note, Rating, ReviewLog } from '@/db/types'
+import { listCardsInDecks, listTodayLogsInDecks } from '@/features/decks/deck-data'
+import { subtreeIds } from '@/lib/deck-tree'
 import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
 import { getScheduler } from '@/scheduler/fsrs'
 import { buildQueue, type Queue } from '@/scheduler/queue'
@@ -24,7 +24,14 @@ interface SessionData {
   cards: Card[]
   notes: Map<ID, Note>
   todayLogs: ReviewLog[]
-  scheduler: Scheduler
+  /** Each deck's scheduler: a card is scheduled with its own deck's settings. */
+  schedulers: Map<ID, Scheduler>
+}
+
+function schedulerFor(data: SessionData, card: Card): Scheduler {
+  const scheduler = data.schedulers.get(card.deckId) ?? data.schedulers.get(data.deck.id)
+  if (!scheduler) throw new Error('ไม่พบการตั้งค่าของสำรับ')
+  return scheduler
 }
 
 export interface ReviewSession {
@@ -42,24 +49,33 @@ export interface ReviewSession {
   undo: () => Promise<void>
 }
 
+/** Loads a deck for review, together with the decks inside it. */
 async function loadSession(deckId: ID): Promise<SessionData | null> {
-  const deck = await getDeck(deckId)
+  const decks = await listDecks()
+  const deck = decks.find((item) => item.id === deckId)
   if (!deck) return null
+  const ids = subtreeIds(decks, deckId)
+  const scope = decks.filter((item) => ids.includes(item.id))
   const now = Date.now()
-  const [config, cards, notes, todayLogs] = await Promise.all([
+  const [config, cards, notes, todayLogs, schedulers] = await Promise.all([
     getDeckConfig(deck.configId, now),
-    listCardsByDeck(deckId),
-    listNotesByDeck(deckId),
-    listTodayLogsByDeck(deckId, now),
+    listCardsInDecks(ids),
+    Promise.all(ids.map((id) => listNotesByDeck(id))).then((lists) => lists.flat()),
+    listTodayLogsInDecks(ids, now),
+    Promise.all(
+      scope.map(async (item) => {
+        const itemConfig = await getDeckConfig(item.configId, now)
+        return [item.id, await getScheduler(itemConfig)] as const
+      }),
+    ),
   ])
-  const scheduler = await getScheduler(config)
   return {
     deck,
     config,
     cards,
     notes: new Map(notes.map((note) => [note.id, note])),
     todayLogs,
-    scheduler,
+    schedulers: new Map(schedulers),
   }
 }
 
@@ -76,6 +92,8 @@ export function useReviewSession(deckId: ID): ReviewSession {
   const [error, setError] = useState<string | null>(null)
   const [sessionNow, setSessionNow] = useState(() => Date.now())
   const [revealed, setRevealed] = useState(false)
+  /** When the answer was shown: the button labels are worked out for that moment. */
+  const [revealedAt, setRevealedAt] = useState(0)
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([])
   /** After an undo, the restored card is shown next even if others would come first. */
   const [priorityId, setPriorityId] = useState<ID | null>(null)
@@ -126,9 +144,26 @@ export function useReviewSession(deckId: ID): ReviewSession {
   }, [queue, priorityId])
 
   const previews = useMemo(
-    () => (current && data ? data.scheduler.preview(current, sessionNow) : null),
-    [current, data, sessionNow],
+    () =>
+      current && data
+        ? schedulerFor(data, current).preview(current, revealed ? revealedAt : sessionNow)
+        : null,
+    [current, data, sessionNow, revealed, revealedAt],
   )
+
+  // Back on the tab (e.g. the next morning): rebuild the queue for the current time, so a
+  // new day's cards appear. Not while an answer is showing, so the card stays put.
+  useEffect(() => {
+    if (revealed) return
+    function onVisible() {
+      if (document.visibilityState !== 'visible') return
+      const now = Date.now()
+      shownAtRef.current = now
+      setSessionNow(now)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [revealed])
 
   // Nothing to show but a learning card comes due later today: wake up when it does.
   useEffect(() => {
@@ -146,7 +181,9 @@ export function useReviewSession(deckId: ID): ReviewSession {
   }, [queue])
 
   const reveal = useCallback(() => {
-    if (current) setRevealed(true)
+    if (!current) return
+    setRevealedAt(Date.now())
+    setRevealed(true)
   }, [current])
 
   const rate = useCallback(
@@ -158,7 +195,7 @@ export function useReviewSession(deckId: ID): ReviewSession {
         const result = await recordReview({
           card: current,
           rating,
-          scheduler: data.scheduler,
+          scheduler: schedulerFor(data, current),
           now,
           durationMs: now - shownAtRef.current,
         })

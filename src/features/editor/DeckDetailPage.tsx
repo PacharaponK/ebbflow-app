@@ -1,5 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Pencil, Play, Search, Settings, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  FolderPlus,
+  Pencil,
+  Play,
+  Search,
+  Settings,
+  Trash2,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Seo } from '@/components/Seo'
@@ -14,6 +22,7 @@ import {
 } from '@/features/app-shell/styles'
 import { DueCounts } from '@/features/decks/DueCounts'
 import { revealClozes } from '@/lib/cloze'
+import { displayDeckName, leafName } from '@/lib/deck-tree'
 import { previewText } from '@/lib/html'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
@@ -65,7 +74,7 @@ export function DeckDetailPage() {
   return (
     <>
       <Seo
-        title={deck ? `${deck.name} · จัดการการ์ด` : 'จัดการการ์ด'}
+        title={deck ? `${displayDeckName(deck.name)} · จัดการการ์ด` : 'จัดการการ์ด'}
         description="เพิ่มและแก้ไขการ์ดในสำรับ Ebbflow"
         noindex
       />
@@ -106,11 +115,29 @@ export function DeckDetailPage() {
           <>
             <header className="mt-4 flex flex-wrap items-end justify-between gap-4">
               <div className="min-w-0">
+                {detail.ancestors.length > 0 && (
+                  <nav aria-label="อยู่ในสำรับ" className="mb-1">
+                    <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+                      {detail.ancestors.map((ancestor, index) => (
+                        <li key={ancestor.id} className="flex items-center gap-1">
+                          {index > 0 && <span aria-hidden="true">›</span>}
+                          <Link
+                            to={`/app/decks/${ancestor.id}`}
+                            className="rounded-sm font-medium underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                          >
+                            {leafName(ancestor.name)}
+                          </Link>
+                        </li>
+                      ))}
+                    </ol>
+                  </nav>
+                )}
                 <p className="text-xs font-semibold tracking-wide text-muted-foreground">
                   จัดการการ์ด · ทั้งหมด {detail.summary.totalCards} การ์ด
+                  {detail.children.length > 0 && ' (รวมสำรับย่อย)'}
                 </p>
                 <h1 className="mt-1 font-display text-4xl leading-[1.16] font-bold tracking-tight break-words">
-                  {detail.summary.deck.name}
+                  {detail.label}
                 </h1>
                 <DueCounts counts={detail.summary.counts} className="mt-3" />
               </div>
@@ -132,7 +159,34 @@ export function DeckDetailPage() {
               </div>
             </header>
 
-            <div className="mt-8">
+            <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
+              {detail.children.length > 0 && (
+                <>
+                  <span className="font-semibold text-foreground">สำรับย่อย:</span>
+                  <ul aria-label="สำรับย่อย" className="contents">
+                    {detail.children.map((child) => (
+                      <li key={child.deck.id}>
+                        <Link
+                          to={`/app/decks/${child.deck.id}`}
+                          className="inline-flex rounded-full border border-border bg-card px-3 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                        >
+                          {child.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <Link
+                to={`/app/decks/new?parent=${detail.summary.deck.id}`}
+                className={`${ghostButton} ${detail.children.length > 0 ? '' : '-ml-3'}`}
+              >
+                <FolderPlus className="size-3.5" aria-hidden="true" />
+                เพิ่มสำรับย่อย
+              </Link>
+            </div>
+
+            <div className="mt-6">
               <NoteEditor
                 key={editing?.id ?? 'new'}
                 deckId={detail.summary.deck.id}

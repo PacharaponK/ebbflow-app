@@ -1,12 +1,24 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, Library, Pencil, Play, Plus, Settings, Trash2 } from 'lucide-react'
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Library,
+  Pencil,
+  Play,
+  Plus,
+  Settings,
+  Trash2,
+} from 'lucide-react'
+import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { deleteDeck, restoreDeck, updateDeck } from '@/db/repositories'
 import { downloadBackup } from '@/lib/backup'
+import { type DeckNode, DECK_SEPARATOR, flattenTree, leafName } from '@/lib/deck-tree'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
+import { cn } from '@/lib/utils'
 import {
   dangerButton,
   fieldClass,
@@ -16,20 +28,52 @@ import {
   primaryButton,
   secondaryButton,
 } from '@/features/app-shell/styles'
-import { type DeckSummary, loadDeckSummaries } from './deck-data'
+import { type DeckOverview, loadDeckOverview } from './deck-data'
 import { DueCounts } from './DueCounts'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'เกิดข้อผิดพลาด ลองอีกครั้ง'
 }
 
+const COLLAPSED_KEY = 'ebbflow.collapsed-decks'
+
+/** Which parent decks are folded, remembered on this device. */
+function useCollapsedDecks(): [ReadonlySet<string>, (id: string) => void] {
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]')
+      return new Set(
+        Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [],
+      )
+    } catch {
+      return new Set()
+    }
+  })
+  const toggle = useCallback((id: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      try {
+        localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]))
+      } catch {
+        // Storage can be unavailable (private mode); folding still works for this visit.
+      }
+      return next
+    })
+  }, [])
+  return [collapsed, toggle]
+}
+
 export function DeckListPage() {
   const now = useNow()
-  const summaries = useLiveQuery(() => loadDeckSummaries(now), [now])
+  const overview = useLiveQuery(() => loadDeckOverview(now), [now])
+  const [collapsed, toggleCollapsed] = useCollapsedDecks()
   const [exporting, setExporting] = useState(false)
+  const totalDecks = overview?.summaries.size ?? 0
 
   async function handleExportBackup() {
-    if (exporting || !summaries || summaries.length === 0) return
+    if (exporting || totalDecks === 0) return
     setExporting(true)
     try {
       const { deckCount, cardCount } = await downloadBackup()
@@ -56,7 +100,7 @@ export function DeckListPage() {
             <button
               type="button"
               onClick={() => void handleExportBackup()}
-              disabled={!summaries || summaries.length === 0 || exporting}
+              disabled={totalDecks === 0 || exporting}
               className={secondaryButton}
             >
               <Download className="size-4" aria-hidden="true" />
@@ -74,7 +118,7 @@ export function DeckListPage() {
         </div>
 
         <div className="mt-8 flex flex-col gap-4">
-          {summaries === undefined ? (
+          {overview === undefined ? (
             <div aria-busy="true" className="flex flex-col gap-4">
               <span className="sr-only">กำลังโหลดสำรับ…</span>
               {[0, 1].map((item) => (
@@ -93,7 +137,7 @@ export function DeckListPage() {
                 </div>
               ))}
             </div>
-          ) : summaries.length === 0 ? (
+          ) : totalDecks === 0 ? (
             <div className={`${panelClass} text-center`}>
               <h2 className="font-display text-2xl font-bold tracking-tight">
                 ยังไม่มีสำรับ
@@ -114,8 +158,14 @@ export function DeckListPage() {
             </div>
           ) : (
             <ul className="flex flex-col gap-4" aria-label="รายการสำรับ">
-              {summaries.map((summary) => (
-                <DeckRow key={summary.deck.id} summary={summary} />
+              {overview.roots.map((node) => (
+                <DeckRow
+                  key={node.deck.id}
+                  node={node}
+                  overview={overview}
+                  collapsed={collapsed}
+                  onToggleCollapsed={toggleCollapsed}
+                />
               ))}
             </ul>
           )}
@@ -125,13 +175,29 @@ export function DeckListPage() {
   )
 }
 
-function DeckRow({ summary }: { summary: DeckSummary }) {
-  const { deck, counts, totalCards } = summary
+function DeckRow({
+  node,
+  overview,
+  collapsed,
+  onToggleCollapsed,
+}: {
+  node: DeckNode
+  overview: DeckOverview
+  collapsed: ReadonlySet<string>
+  onToggleCollapsed: (id: string) => void
+}) {
+  const { deck, label, children } = node
+  const summary = overview.summaries.get(deck.id)
+  const counts = summary?.counts ?? { new: 0, learning: 0, review: 0 }
+  const totalCards = summary?.totalCards ?? 0
+  const subDeckCount = flattenTree(children).length
+  const isCollapsed = collapsed.has(deck.id)
   const renameId = useId()
+  const childListId = useId()
   const [mode, setMode] = useState<'view' | 'rename' | 'confirm-delete'>('view')
-  const [draftName, setDraftName] = useState(deck.name)
+  const [draftName, setDraftName] = useState(label)
   const [error, setError] = useState<string | null>(null)
-  const rowRef = useRef<HTMLLIElement>(null)
+  const rowRef = useRef<HTMLDivElement>(null)
   const renameInputRef = useRef<HTMLInputElement>(null)
   const renameTriggerRef = useRef<HTMLButtonElement>(null)
   const deleteTriggerRef = useRef<HTMLButtonElement>(null)
@@ -160,7 +226,7 @@ function DeckRow({ summary }: { summary: DeckSummary }) {
       if (!rowRef.current?.contains(document.activeElement)) return
       event.preventDefault()
       if (mode === 'rename') {
-        setDraftName(deck.name)
+        setDraftName(label)
         setError(null)
         returnFocusTargetRef.current = 'rename'
       } else {
@@ -170,10 +236,10 @@ function DeckRow({ summary }: { summary: DeckSummary }) {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [mode, deck.name])
+  }, [mode, label])
 
   function cancelRename() {
-    setDraftName(deck.name)
+    setDraftName(label)
     setError(null)
     returnFocusTargetRef.current = 'rename'
     setMode('view')
@@ -187,11 +253,13 @@ function DeckRow({ summary }: { summary: DeckSummary }) {
   async function handleRename(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     try {
-      const updated = await updateDeck(deck.id, { name: draftName })
+      const parent = node.parent?.deck.name
+      const name = parent ? `${parent}${DECK_SEPARATOR}${draftName}` : draftName
+      const updated = await updateDeck(deck.id, { name })
       setError(null)
       returnFocusTargetRef.current = 'rename'
       setMode('view')
-      toast.success(`เปลี่ยนชื่อสำรับเป็น "${updated.name}" แล้ว`)
+      toast.success(`เปลี่ยนชื่อสำรับเป็น "${leafName(updated.name)}" แล้ว`)
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -201,13 +269,13 @@ function DeckRow({ summary }: { summary: DeckSummary }) {
     const deletedAt = Date.now()
     try {
       await deleteDeck(deck.id, deletedAt)
-      toast.info(`ลบสำรับ "${deck.name}" แล้ว`, undefined, {
+      toast.info(`ลบสำรับ "${label}" แล้ว`, undefined, {
         durationMs: 6000,
         action: {
           label: 'เลิกทำ',
           onClick: async () => {
             const ok = await restoreDeck(deck.id, deletedAt)
-            if (ok) toast.success(`กู้คืนสำรับ "${deck.name}" แล้ว`)
+            if (ok) toast.success(`กู้คืนสำรับ "${label}" แล้ว`)
           },
         },
       })
@@ -217,133 +285,177 @@ function DeckRow({ summary }: { summary: DeckSummary }) {
   }
 
   return (
-    <li
-      ref={rowRef}
-      className={`${panelClass} flex flex-col gap-4`}
-      aria-label={deck.name}
-    >
-      {mode === 'rename' ? (
-        <form
-          onSubmit={handleRename}
-          className="flex flex-col gap-2 sm:flex-row sm:items-end"
-        >
-          <div className="flex flex-1 flex-col gap-1.5">
-            <label htmlFor={renameId} className={labelClass}>
-              ชื่อสำรับใหม่
-            </label>
-            <input
-              ref={renameInputRef}
-              id={renameId}
-              className={fieldClass}
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              maxLength={120}
-              required
-            />
+    <li aria-label={label} className="flex flex-col gap-3">
+      <div
+        ref={rowRef}
+        className={cn(panelClass, 'flex flex-col gap-4', node.depth > 0 && 'p-5 sm:p-6')}
+      >
+        {mode === 'rename' ? (
+          <form
+            onSubmit={handleRename}
+            className="flex flex-col gap-2 sm:flex-row sm:items-end"
+          >
+            <div className="flex flex-1 flex-col gap-1.5">
+              <label htmlFor={renameId} className={labelClass}>
+                ชื่อสำรับใหม่
+              </label>
+              <input
+                ref={renameInputRef}
+                id={renameId}
+                className={fieldClass}
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                maxLength={120}
+                required
+              />
+            </div>
+            <div className="flex gap-2">
+              <button type="submit" className={primaryButton}>
+                บันทึก
+              </button>
+              <button type="button" className={secondaryButton} onClick={cancelRename}>
+                ยกเลิก
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-1">
+              {children.length > 0 && (
+                <button
+                  type="button"
+                  className={`${ghostButton} -my-1 -ml-3 px-2`}
+                  aria-expanded={!isCollapsed}
+                  aria-controls={childListId}
+                  aria-label={`${isCollapsed ? 'แสดง' : 'ซ่อน'}สำรับย่อยของ ${label}`}
+                  onClick={() => onToggleCollapsed(deck.id)}
+                >
+                  {isCollapsed ? (
+                    <ChevronRight className="size-5" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="size-5" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+              <div className="min-w-0">
+                <h2
+                  className={`font-display font-bold tracking-tight break-words ${node.depth === 0 ? 'text-2xl' : 'text-xl'}`}
+                >
+                  {label}
+                </h2>
+                {deck.description && (
+                  <p className="mt-1 text-sm text-muted-foreground">{deck.description}</p>
+                )}
+                <p className="mt-1 text-xs text-ink-faint">
+                  ทั้งหมด {totalCards} การ์ด
+                  {subDeckCount > 0 && ` · สำรับย่อย ${subDeckCount} สำรับ`}
+                </p>
+              </div>
+            </div>
+            <DueCounts counts={counts} />
           </div>
-          <div className="flex gap-2">
-            <button type="submit" className={primaryButton}>
-              บันทึก
+        )}
+
+        {mode === 'confirm-delete' ? (
+          <div
+            role="alertdialog"
+            aria-label={`ยืนยันการลบสำรับ ${label}`}
+            className="flex flex-wrap items-center gap-3 rounded-2xl bg-destructive/8 px-4 py-3"
+          >
+            <p className="text-sm font-medium text-foreground">
+              {subDeckCount > 0
+                ? `ลบสำรับนี้ สำรับย่อย ${subDeckCount} สำรับ และการ์ดทั้งหมด ${totalCards} ใบ?`
+                : `ลบสำรับนี้และการ์ดทั้งหมด ${totalCards} ใบ?`}{' '}
+              ประวัติการทบทวนจะถูกลบด้วย
+            </p>
+            <button type="button" className={dangerButton} onClick={handleDelete}>
+              ยืนยันลบ
             </button>
-            <button type="button" className={secondaryButton} onClick={cancelRename}>
+            <button
+              ref={cancelDeleteRef}
+              type="button"
+              className={ghostButton}
+              onClick={cancelDelete}
+            >
               ยกเลิก
             </button>
           </div>
-        </form>
-      ) : (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-display text-2xl font-bold tracking-tight break-words">
-              {deck.name}
-            </h2>
-            {deck.description && (
-              <p className="mt-1 text-sm text-muted-foreground">{deck.description}</p>
-            )}
-            <p className="mt-1 text-xs text-ink-faint">ทั้งหมด {totalCards} การ์ด</p>
-          </div>
-          <DueCounts counts={counts} />
-        </div>
-      )}
+        ) : (
+          mode === 'view' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/app/decks/${deck.id}/review`}
+                className={due > 0 ? primaryButton : secondaryButton}
+              >
+                <Play className="size-4" aria-hidden="true" />
+                เริ่มทบทวน
+              </Link>
+              <Link to={`/app/decks/${deck.id}`} className={secondaryButton}>
+                <Plus className="size-4" aria-hidden="true" />
+                เพิ่มการ์ด
+              </Link>
+              <span className="flex-1" />
+              <Link
+                to={`/app/decks/${deck.id}/options`}
+                className={ghostButton}
+                aria-label={`ตั้งค่าสำรับ ${label}`}
+              >
+                <Settings className="size-3.5" aria-hidden="true" />
+                ตั้งค่า
+              </Link>
+              <button
+                ref={renameTriggerRef}
+                type="button"
+                className={ghostButton}
+                onClick={() => {
+                  setDraftName(label)
+                  returnFocusTargetRef.current = null
+                  setMode('rename')
+                }}
+                aria-label={`เปลี่ยนชื่อสำรับ ${label}`}
+              >
+                <Pencil className="size-3.5" aria-hidden="true" />
+                เปลี่ยนชื่อ
+              </button>
+              <button
+                ref={deleteTriggerRef}
+                type="button"
+                className={ghostButton}
+                onClick={() => {
+                  returnFocusTargetRef.current = null
+                  setMode('confirm-delete')
+                }}
+                aria-label={`ลบสำรับ ${label}`}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                ลบ
+              </button>
+            </div>
+          )
+        )}
 
-      {mode === 'confirm-delete' ? (
-        <div
-          role="alertdialog"
-          aria-label={`ยืนยันการลบสำรับ ${deck.name}`}
-          className="flex flex-wrap items-center gap-3 rounded-2xl bg-destructive/8 px-4 py-3"
-        >
-          <p className="text-sm font-medium text-foreground">
-            ลบสำรับนี้และการ์ดทั้งหมด {totalCards} ใบ? ประวัติการทบทวนจะถูกลบด้วย
+        {error && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {error}
           </p>
-          <button type="button" className={dangerButton} onClick={handleDelete}>
-            ยืนยันลบ
-          </button>
-          <button
-            ref={cancelDeleteRef}
-            type="button"
-            className={ghostButton}
-            onClick={cancelDelete}
-          >
-            ยกเลิก
-          </button>
-        </div>
-      ) : (
-        mode === 'view' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to={`/app/decks/${deck.id}/review`}
-              className={due > 0 ? primaryButton : secondaryButton}
-            >
-              <Play className="size-4" aria-hidden="true" />
-              เริ่มทบทวน
-            </Link>
-            <Link to={`/app/decks/${deck.id}`} className={secondaryButton}>
-              <Plus className="size-4" aria-hidden="true" />
-              เพิ่มการ์ด
-            </Link>
-            <span className="flex-1" />
-            <Link
-              to={`/app/decks/${deck.id}/options`}
-              className={ghostButton}
-              aria-label={`ตั้งค่าสำรับ ${deck.name}`}
-            >
-              <Settings className="size-3.5" aria-hidden="true" />
-              ตั้งค่า
-            </Link>
-            <button
-              ref={renameTriggerRef}
-              type="button"
-              className={ghostButton}
-              onClick={() => {
-                setDraftName(deck.name)
-                returnFocusTargetRef.current = null
-                setMode('rename')
-              }}
-              aria-label={`เปลี่ยนชื่อสำรับ ${deck.name}`}
-            >
-              <Pencil className="size-3.5" aria-hidden="true" />
-              เปลี่ยนชื่อ
-            </button>
-            <button
-              ref={deleteTriggerRef}
-              type="button"
-              className={ghostButton}
-              onClick={() => {
-                returnFocusTargetRef.current = null
-                setMode('confirm-delete')
-              }}
-              aria-label={`ลบสำรับ ${deck.name}`}
-            >
-              <Trash2 className="size-3.5" aria-hidden="true" />
-              ลบ
-            </button>
-          </div>
-        )
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {error}
-        </p>
+        )}
+      </div>
+      {children.length > 0 && !isCollapsed && (
+        <ul
+          id={childListId}
+          aria-label={`สำรับย่อยของ ${label}`}
+          className="ml-3 flex flex-col gap-3 border-l-2 border-border pl-3 sm:ml-6 sm:pl-5"
+        >
+          {children.map((child) => (
+            <DeckRow
+              key={child.deck.id}
+              node={child}
+              overview={overview}
+              collapsed={collapsed}
+              onToggleCollapsed={onToggleCollapsed}
+            />
+          ))}
+        </ul>
       )}
     </li>
   )

@@ -1,8 +1,9 @@
 import { ArrowLeft, Plus } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useId, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Seo } from '@/components/Seo'
-import { createDeck } from '@/db/repositories'
+import { createDeck, listDecks } from '@/db/repositories'
 import {
   fieldClass,
   ghostButton,
@@ -12,6 +13,12 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { requestPersistentStorage } from '@/lib/backup'
+import {
+  buildDeckTree,
+  DECK_SEPARATOR,
+  displayDeckName,
+  flattenTree,
+} from '@/lib/deck-tree'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +30,11 @@ export function CreateDeckPage() {
   const navigate = useNavigate()
   const nameId = useId()
   const descriptionId = useId()
+  const parentId = useId()
+  const [params] = useSearchParams()
+  const decks = useLiveQuery(() => listDecks(), [])
+  const [parent, setParent] = useState(params.get('parent') ?? '')
+  const parentDeck = decks?.find((deck) => deck.id === parent)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -34,9 +46,10 @@ export function CreateDeckPage() {
     setSaving(true)
     setError(null)
     try {
-      const deck = await createDeck({ name, description })
+      const fullName = parentDeck ? `${parentDeck.name}${DECK_SEPARATOR}${name}` : name
+      const deck = await createDeck({ name: fullName, description })
       void requestPersistentStorage()
-      toast.success(`สร้างสำรับ "${deck.name}" แล้ว`)
+      toast.success(`สร้างสำรับ "${displayDeckName(deck.name)}" แล้ว`)
       await navigate(`/app/decks/${deck.id}`)
     } catch (err) {
       setError(errorMessage(err))
@@ -79,6 +92,31 @@ export function CreateDeckPage() {
               required
             />
           </div>
+
+          {decks && decks.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={parentId} className={labelClass}>
+                อยู่ในสำรับ (ไม่บังคับ)
+              </label>
+              <select
+                id={parentId}
+                className={fieldClass}
+                value={parentDeck ? parent : ''}
+                onChange={(e) => setParent(e.target.value)}
+              >
+                <option value="">ไม่มี (สำรับหลัก)</option>
+                {flattenTree(buildDeckTree(decks)).map((node) => (
+                  <option key={node.deck.id} value={node.deck.id}>
+                    {displayDeckName(node.deck.name)}
+                  </option>
+                ))}
+              </select>
+              <p className="text-sm text-muted-foreground">
+                เลือกสำรับหลักเพื่อจัดกลุ่ม เช่น สำรับ “ญี่ปุ่น” ไว้ใน “ภาษา”
+                การทบทวนสำรับหลักจะรวมการ์ดของสำรับย่อยด้วย
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor={descriptionId} className={labelClass}>

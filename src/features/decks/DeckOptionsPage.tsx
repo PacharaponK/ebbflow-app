@@ -24,6 +24,7 @@ import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { DEFAULT_DECK_CONFIG } from '@/scheduler/defaults'
 import { formatSteps, parseSteps } from '@/scheduler/steps'
+import { displayDeckName } from '@/lib/deck-tree'
 
 async function loadDeckOptions(
   deckId: string,
@@ -42,7 +43,7 @@ export function DeckOptionsPage() {
   return (
     <>
       <Seo
-        title={deck ? `${deck.name} · ตั้งค่า` : 'ตั้งค่าสำรับ'}
+        title={deck ? `${displayDeckName(deck.name)} · ตั้งค่า` : 'ตั้งค่าสำรับ'}
         description="ตั้งค่าการทบทวนของสำรับ Ebbflow"
         noindex
       />
@@ -52,7 +53,7 @@ export function DeckOptionsPage() {
           className={`${ghostButton} -ml-3 self-start`}
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          {deck ? deck.name : 'สำรับการ์ด'}
+          {deck ? displayDeckName(deck.name) : 'สำรับการ์ด'}
         </Link>
 
         {data === undefined ? (

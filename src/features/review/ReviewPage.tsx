@@ -19,6 +19,7 @@ import { formatInterval } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
 import { type ReviewSession, useReviewSession } from './use-review-session'
+import { displayDeckName } from '@/lib/deck-tree'
 
 const RATING_BUTTONS = [
   {
@@ -180,7 +181,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
   return (
     <>
       <Seo
-        title={deck ? `ทบทวน · ${deck.name}` : 'ทบทวน'}
+        title={deck ? `ทบทวน · ${displayDeckName(deck.name)}` : 'ทบทวน'}
         description="เซสชันทบทวนแฟลชการ์ดด้วย FSRS"
         noindex
       />
@@ -252,7 +253,7 @@ function ReviewBody({
             </span>
           </Link>
           <h1 className="truncate font-display text-2xl font-bold tracking-tight">
-            {deck.name}
+            {displayDeckName(deck.name)}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
