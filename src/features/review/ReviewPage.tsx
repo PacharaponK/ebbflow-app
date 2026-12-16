@@ -271,6 +271,8 @@ function ReviewBody({
         </div>
       </header>
 
+      <ReviewProgress done={data.todayLogs.length} remaining={queue.cards.length} />
+
       {error && (
         <p role="alert" className="mt-4 text-sm font-medium text-destructive">
           {error}
@@ -292,6 +294,32 @@ function ReviewBody({
         <DoneView session={session} onUndo={onUndo} />
       )}
     </>
+  )
+}
+
+/**
+ * Today's progress in this deck: answers given out of answers given plus cards left. A card
+ * answered Again stays in the queue, but its answer still counts, so the bar only moves on.
+ */
+function ReviewProgress({ done, remaining }: { done: number; remaining: number }) {
+  const total = done + remaining
+  if (total === 0) return null
+  return (
+    <div className="mt-4 flex items-center gap-3">
+      <progress
+        aria-label="ความคืบหน้าวันนี้"
+        aria-valuetext={`ตอบแล้ว ${done} ครั้ง เหลือ ${remaining} การ์ด`}
+        value={done}
+        max={total}
+        className="h-2 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-muted [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-state-review [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-state-review [&::-webkit-progress-value]:transition-[width] [&::-webkit-progress-value]:duration-300 motion-reduce:[&::-webkit-progress-value]:transition-none"
+      />
+      <p
+        aria-hidden="true"
+        className="shrink-0 text-xs text-muted-foreground tabular-nums"
+      >
+        ตอบแล้ว {done} · เหลือ {remaining}
+      </p>
+    </div>
   )
 }
 

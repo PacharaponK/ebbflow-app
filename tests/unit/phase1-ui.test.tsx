@@ -395,6 +395,43 @@ describe('review page', () => {
     }
   })
 
+  it("shows today's progress, which moves on with every answer", async () => {
+    const user = userEvent.setup()
+    const deck = await createDeck({ name: 'Progress' })
+    const created = Date.now() - 10_000
+    await createNote(
+      { deckId: deck.id, type: 'basic', front: 'one?', back: '1' },
+      created,
+    )
+    await createNote(
+      { deckId: deck.id, type: 'basic', front: 'two?', back: '2' },
+      created + 1,
+    )
+    renderAt(`/app/decks/${deck.id}/review`)
+
+    const progress = await screen.findByRole('progressbar', { name: 'ความคืบหน้าวันนี้' })
+    const at = (value: number, max: number) => {
+      expect(progress).toHaveAttribute('value', String(value))
+      expect(progress).toHaveAttribute('max', String(max))
+    }
+    at(0, 2)
+
+    // Easy: the card leaves today's queue. 1 answered, 1 left.
+    await user.keyboard(' ')
+    await user.keyboard('4')
+    await waitFor(() => at(1, 2))
+    expect(progress).toHaveAttribute('aria-valuetext', 'ตอบแล้ว 1 ครั้ง เหลือ 1 การ์ด')
+
+    // Again: the card stays in the queue, but the answer still counts, so the bar moves on.
+    await user.keyboard(' ')
+    await user.keyboard('1')
+    await waitFor(() => at(2, 3))
+
+    // Undo takes the answer back.
+    await user.keyboard('{Control>}z{/Control}')
+    await waitFor(() => at(1, 2))
+  })
+
   it('prompts to add cards to an empty deck', async () => {
     const deck = await createDeck({ name: 'Empty' })
     renderAt(`/app/decks/${deck.id}/review`)
