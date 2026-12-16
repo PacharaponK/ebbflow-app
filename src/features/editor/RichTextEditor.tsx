@@ -177,6 +177,16 @@ const CLOZE_ACTION: ToolbarAction = {
 
 const CLOZE_ACTIONS = [...ACTIONS, CLOZE_ACTION]
 
+/** Placeholder whose text lives in per-editor storage, so it can change after creation. */
+const LivePlaceholder = Placeholder.extend({
+  addStorage: () => ({ text: '' }),
+}).configure({ placeholder: ({ editor }) => placeholderStorage(editor)?.text ?? '' })
+
+function placeholderStorage(editor: Editor): { text: string } | undefined {
+  return (editor.storage as unknown as Record<string, { text: string } | undefined>)
+    .placeholder
+}
+
 /** The editor's HTML, or '' when it has no content (TipTap reports `<p></p>`). */
 function editorValue(editor: Editor): string {
   return editor.isEmpty ? '' : editor.getHTML()
@@ -252,7 +262,7 @@ export function RichTextEditor({
         link: false,
         dropcursor: false,
       }),
-      Placeholder.configure({ placeholder: placeholder ?? '' }),
+      LivePlaceholder,
       editorShortcuts,
       // Always registered; does nothing unless `cloze` is set (the note type can change).
       clozeShortcuts,
@@ -269,6 +279,16 @@ export function RichTextEditor({
     },
     onUpdate: ({ editor: current }) => onChangeRef.current(editorValue(current)),
   })
+
+  // The editor is created once, but the placeholder changes with the note type: store the
+  // new text, then set the selection where it already is, which redraws the placeholder.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    const storage = placeholderStorage(editor)
+    if (!storage || storage.text === (placeholder ?? '')) return
+    storage.text = placeholder ?? ''
+    editor.view.dispatch(editor.state.tr.setSelection(editor.state.selection))
+  }, [editor, placeholder])
 
   // Follow outside changes to `value` (e.g. the form clearing after a save).
   useEffect(() => {
