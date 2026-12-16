@@ -33,7 +33,6 @@ const FOOTER_COLUMNS = [
     links: [
       { label: 'Anki .apkg', to: '/#formats' },
       { label: 'CSV และ TSV', to: '/#formats' },
-      { label: 'สมการ LaTeX', to: '/#formats' },
       { label: 'ใช้งานแบบออฟไลน์', to: '/#formats' },
     ],
   },
