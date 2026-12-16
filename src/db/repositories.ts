@@ -494,17 +494,183 @@ export async function deleteNote(
   now = Date.now(),
   database: EbbflowDB = db,
 ): Promise<void> {
-  await database.transaction('rw', [database.notes, database.cards], async () => {
-    const note = await database.notes.get(id)
-    if (note && note.deletedAt === undefined) {
-      await database.notes.put({ ...note, deletedAt: now, updatedAt: now })
-    }
+  await deleteNotes([id], now, database)
+}
 
-    const deletedCards = markDeleted(
-      await database.cards.where('noteId').equals(id).toArray(),
+/**
+ * Soft-deletes notes and all their cards, stamping them with `now` so `restoreNotes` can
+ * bring back exactly this batch. Returns how many notes were deleted.
+ */
+export async function deleteNotes(
+  ids: readonly ID[],
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<number> {
+  return database.transaction('rw', [database.notes, database.cards], async () => {
+    const notes = markDeleted(await activeNotes(database, ids), now)
+    if (notes.length > 0) await database.notes.bulkPut(notes)
+
+    const cards = markDeleted(
+      await database.cards
+        .where('noteId')
+        .anyOf([...ids])
+        .toArray(),
       now,
     )
-    if (deletedCards.length > 0) await database.cards.bulkPut(deletedCards)
+    if (cards.length > 0) await database.cards.bulkPut(cards)
+    return notes.length
+  })
+}
+
+/** Undoes `deleteNotes`: restores the notes and cards deleted at `deletedAt`. */
+export async function restoreNotes(
+  ids: readonly ID[],
+  deletedAt: number,
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<number> {
+  return database.transaction('rw', [database.notes, database.cards], async () => {
+    const found = await database.notes.bulkGet([...ids])
+    const notes = clearDeletedAt(
+      found.filter((note): note is Note => note !== undefined),
+      deletedAt,
+      now,
+    )
+    if (notes.length > 0) await database.notes.bulkPut(notes)
+
+    const cards = clearDeletedAt(
+      await database.cards
+        .where('noteId')
+        .anyOf([...ids])
+        .toArray(),
+      deletedAt,
+      now,
+    )
+    if (cards.length > 0) await database.cards.bulkPut(cards)
+    return notes.length
+  })
+}
+
+async function activeNotes(database: EbbflowDB, ids: readonly ID[]): Promise<Note[]> {
+  const found = await database.notes.bulkGet([...ids])
+  return found.filter(
+    (note): note is Note => note !== undefined && note.deletedAt === undefined,
+  )
+}
+
+/** Suspends or unsuspends cards. Suspended cards stay out of reviews. Returns the count changed. */
+export async function setCardsSuspended(
+  ids: readonly ID[],
+  suspended: boolean,
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<number> {
+  return database.transaction('rw', database.cards, async () => {
+    const found = await database.cards.bulkGet([...ids])
+    const changed = found
+      .filter(
+        (card): card is Card =>
+          card !== undefined &&
+          card.deletedAt === undefined &&
+          card.suspended !== suspended,
+      )
+      .map((card) => ({ ...card, suspended, updatedAt: now }))
+    if (changed.length > 0) await database.cards.bulkPut(changed)
+    return changed.length
+  })
+}
+
+/** Moves notes, with all their cards, to another deck. Returns how many notes moved. */
+export async function moveNotes(
+  ids: readonly ID[],
+  deckId: ID,
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<number> {
+  return database.transaction(
+    'rw',
+    [database.decks, database.notes, database.cards],
+    async () => {
+      const deck = await database.decks.get(deckId)
+      if (!deck || deck.deletedAt !== undefined) throw new Error('ไม่พบสำรับปลายทาง')
+
+      const notes = (await activeNotes(database, ids)).filter(
+        (note) => note.deckId !== deckId,
+      )
+      if (notes.length === 0) return 0
+      await database.notes.bulkPut(
+        notes.map((note) => ({ ...note, deckId, updatedAt: now })),
+      )
+      const cards = await database.cards
+        .where('noteId')
+        .anyOf(notes.map((note) => note.id))
+        .toArray()
+      await database.cards.bulkPut(
+        cards.map((card) => ({ ...card, deckId, updatedAt: now })),
+      )
+      return notes.length
+    },
+  )
+}
+
+/** Splits what the user typed into tags: separated by spaces or commas. */
+export function parseTags(input: string): string[] {
+  const seen = new Set<string>()
+  return input
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .filter((tag) => {
+      const key = tag.toLocaleLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+}
+
+/** Adds tags to notes, skipping ones a note already has (ignoring case). Returns notes changed. */
+export function addTagsToNotes(
+  ids: readonly ID[],
+  tags: readonly string[],
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<number> {
+  const add = normalizeTags(tags)
+  return updateTags(ids, now, database, (current) => {
+    const have = new Set(current.map((tag) => tag.toLocaleLowerCase()))
+    const extra = add.filter((tag) => !have.has(tag.toLocaleLowerCase()))
+    return extra.length > 0 ? [...current, ...extra] : null
+  })
+}
+
+/** Removes tags from notes (ignoring case). Returns notes changed. */
+export function removeTagsFromNotes(
+  ids: readonly ID[],
+  tags: readonly string[],
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<number> {
+  const drop = new Set(normalizeTags(tags).map((tag) => tag.toLocaleLowerCase()))
+  return updateTags(ids, now, database, (current) => {
+    const kept = current.filter((tag) => !drop.has(tag.toLocaleLowerCase()))
+    return kept.length < current.length ? kept : null
+  })
+}
+
+/** Applies `change` to each note's tags; `null` means "unchanged". */
+async function updateTags(
+  ids: readonly ID[],
+  now: number,
+  database: EbbflowDB,
+  change: (tags: string[]) => string[] | null,
+): Promise<number> {
+  return database.transaction('rw', database.notes, async () => {
+    const changed: Note[] = []
+    for (const note of await activeNotes(database, ids)) {
+      const tags = change(note.tags)
+      if (tags) changed.push({ ...note, tags, updatedAt: now })
+    }
+    if (changed.length > 0) await database.notes.bulkPut(changed)
+    return changed.length
   })
 }
 

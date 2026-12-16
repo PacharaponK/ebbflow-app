@@ -1,19 +1,26 @@
 import { Dexie } from 'dexie'
 import { db, DEFAULT_CONFIG_ID, EbbflowDB } from '@/db/db'
 import {
+  addTagsToNotes,
   createDeck,
   createDeckWithNotes,
   createNote,
   deleteDeck,
   deleteNote,
+  deleteNotes,
   ensureDefaultConfig,
   getDeck,
   listCardsByDeck,
   listDecks,
   listNotesByDeck,
   listTodayLogsByDeck,
+  moveNotes,
+  parseTags,
   readDeckConfig,
   recordReview,
+  removeTagsFromNotes,
+  restoreNotes,
+  setCardsSuspended,
   undoReview,
   updateDeck,
   updateNote,
@@ -355,5 +362,95 @@ describe('review transaction', () => {
     ])
     const logs = await listTodayLogsByDeck(deck.id, NOW, 4, database)
     expect(logs.map((l) => l.id)).toEqual(['today'])
+  })
+})
+
+async function setup() {
+  const a = await createDeck({ name: 'A' }, NOW, database)
+  const b = await createDeck({ name: 'B' }, NOW, database)
+  const one = await createNote(
+    { deckId: a.id, type: 'basic-reversed', front: 'x', back: 'y', tags: ['old'] },
+    NOW,
+    database,
+  )
+  const two = await createNote(
+    { deckId: a.id, type: 'basic', front: 'p', back: 'q' },
+    NOW,
+    database,
+  )
+  return { a, b, one, two }
+}
+
+describe('bulk changes from the card browser', () => {
+  it('suspends and unsuspends cards, counting only real changes', async () => {
+    const { one } = await setup()
+    const ids = one.cards.map((card) => card.id)
+    expect(await setCardsSuspended([ids[0]!], true, NOW, database)).toBe(1)
+    expect(await setCardsSuspended(ids, true, NOW, database)).toBe(1)
+    const cards = await database.cards.bulkGet(ids)
+    expect(cards.map((card) => card?.suspended)).toEqual([true, true])
+    expect(await setCardsSuspended(ids, false, NOW + 1, database)).toBe(2)
+    expect((await database.cards.get(ids[0]!))?.updatedAt).toBe(NOW + 1)
+  })
+
+  it('moves notes with all their cards to another deck', async () => {
+    const { a, b, one, two } = await setup()
+    expect(await moveNotes([one.note.id], b.id, NOW + 1, database)).toBe(1)
+    expect((await listNotesByDeck(b.id, database)).map((n) => n.id)).toEqual([
+      one.note.id,
+    ])
+    expect(await listCardsByDeck(b.id, database)).toHaveLength(2)
+    expect((await listCardsByDeck(a.id, database)).map((c) => c.noteId)).toEqual([
+      two.note.id,
+    ])
+    // Already there: nothing to do.
+    expect(await moveNotes([one.note.id], b.id, NOW + 2, database)).toBe(0)
+  })
+
+  it('refuses to move notes to a deleted deck', async () => {
+    const { b, one } = await setup()
+    await deleteDeck(b.id, NOW, database)
+    await expect(moveNotes([one.note.id], b.id, NOW, database)).rejects.toThrow(
+      'ไม่พบสำรับปลายทาง',
+    )
+  })
+
+  it('adds and removes tags, ignoring case and duplicates', async () => {
+    const { one, two } = await setup()
+    const ids = [one.note.id, two.note.id]
+    expect(await addTagsToNotes(ids, ['OLD', 'new'], NOW, database)).toBe(2)
+    expect((await database.notes.get(one.note.id))?.tags).toEqual(['old', 'new'])
+    expect((await database.notes.get(two.note.id))?.tags).toEqual(['OLD', 'new'])
+    expect(await addTagsToNotes(ids, ['new'], NOW, database)).toBe(0)
+    expect(await removeTagsFromNotes(ids, ['Old'], NOW, database)).toBe(2)
+    expect((await database.notes.get(two.note.id))?.tags).toEqual(['new'])
+  })
+
+  it('parses typed tags', () => {
+    expect(parseTags(' verb, n5  Verb,,x ')).toEqual(['verb', 'n5', 'x'])
+    expect(parseTags('  ')).toEqual([])
+  })
+
+  it('deletes notes and restores exactly that batch', async () => {
+    const { a, one, two } = await setup()
+    // A card removed earlier keeps its own deletedAt and must stay deleted.
+    await updateNote(one.note.id, { type: 'basic' }, NOW + 1, database)
+    expect(await deleteNotes([one.note.id, two.note.id], NOW + 2, database)).toBe(2)
+    expect(await listNotesByDeck(a.id, database)).toEqual([])
+    expect(await listCardsByDeck(a.id, database)).toEqual([])
+
+    expect(
+      await restoreNotes([one.note.id, two.note.id], NOW + 2, NOW + 3, database),
+    ).toBe(2)
+    expect(await listNotesByDeck(a.id, database)).toHaveLength(2)
+    const cards = await listCardsByDeck(a.id, database)
+    expect(cards.map((c) => [c.noteId, c.ordinal]).toSorted()).toEqual(
+      [
+        [one.note.id, 0],
+        [two.note.id, 0],
+      ].toSorted(),
+    )
+    // Restoring a batch that no longer matches does nothing.
+    expect(await restoreNotes([one.note.id], NOW + 2, NOW + 4, database)).toBe(0)
   })
 })
