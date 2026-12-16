@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Pencil, Play, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { deleteNote } from '@/db/repositories'
 import type { Note } from '@/db/types'
@@ -24,7 +24,23 @@ export function DeckDetailPage() {
   const { deckId = '' } = useParams()
   const now = useNow()
   const detail = useLiveQuery(() => loadDeckDetail(deckId, now), [deckId, now])
-  const [editing, setEditing] = useState<Note | null>(null)
+  // The note being edited lives in the URL (`?edit=<noteId>`), so other pages can link to it.
+  const [params, setParams] = useSearchParams()
+  const editId = params.get('edit')
+  const editing = (editId && detail?.notes.find((note) => note.id === editId)) || null
+  const setEditing = useCallback(
+    (note: Note | null) =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (note) next.set('edit', note.id)
+          else next.delete('edit')
+          return next
+        },
+        { replace: true },
+      ),
+    [setParams],
+  )
   const editorRef = useRef<HTMLFormElement>(null)
   const editorDirtyRef = useRef(false)
 
@@ -119,9 +135,11 @@ export function DeckDetailPage() {
               />
             </div>
 
-            <h2 className="mt-10 font-display text-2xl font-bold tracking-tight">
-              โน้ตในสำรับ ({detail.notes.length})
-            </h2>
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-2xl font-bold tracking-tight">
+                โน้ตในสำรับ ({detail.notes.length})
+              </h2>
+            </div>
             {detail.notes.length === 0 ? (
               <p className="mt-3 text-muted-foreground">
                 ยังไม่มีการ์ด เพิ่มการ์ดแรกได้จากฟอร์มด้านบน
