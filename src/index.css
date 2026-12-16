@@ -291,6 +291,17 @@
   background: color-mix(in oklab, var(--primary) 12%, transparent);
   padding: 0 0.2em;
 }
+/* Maths drawn by KaTeX (src/lib/math.ts): long display equations scroll sideways. */
+.rich-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+.rich-content .katex {
+  overflow-wrap: normal;
+  /* KaTeX's fonts have no Thai: fall back to the app's Thai font, not the system serif. */
+  font-family: KaTeX_Main, 'Anuphan Variable', math, 'Times New Roman', serif;
+}
 /* Empty-editor hint from TipTap's Placeholder extension. */
 .rich-content p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
