@@ -151,7 +151,10 @@
     'Segoe UI', sans-serif;
   --font-serif:
     'Newsreader Variable', 'Anuphan Variable', Georgia, 'Times New Roman', serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Anuphan supplies Thai, which JetBrains Mono and most system monospace fonts lack. */
+  --font-mono:
+    'JetBrains Mono Variable', 'Anuphan Variable', ui-monospace, SFMono-Regular, Menlo,
+    monospace;
   --font-heading: var(--font-serif);
 
   /* Marketing accent tokens */
@@ -264,7 +267,7 @@
   border-radius: 0.375rem;
   background: var(--muted);
   padding: 0.1em 0.35em;
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 0.875em;
 }
 .rich-content pre {
