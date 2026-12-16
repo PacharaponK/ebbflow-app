@@ -8,11 +8,11 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 
 ## Phase 2: Content and usability
 
-- [ ] **Card browser** (new page under `/app`)
-  - [ ] Search by text, tag, deck and state, plus `is:due`
-  - [ ] Sort by created, due, interval, difficulty, etc.
-  - [ ] Select many cards; bulk suspend/unsuspend, move to deck, delete, add/remove tag
-  - [ ] Open a card's note in the editor from the list
+- [x] **Card browser** (`/app/browse`, `src/features/browse/`)
+  - [x] Search by text, tag, deck and state, plus `is:due`
+  - [x] Sort by created, due, interval, difficulty, lapses, reviews
+  - [x] Select many cards; bulk suspend/unsuspend, move to deck, delete (with undo), add/remove tag
+  - [x] Open a card's note in the editor from the list (`/app/decks/:id?edit=<noteId>`)
 - [ ] **Deck hierarchy**: `Parent::Child` names, a nested deck list, parent due counts that include
       children, and reviewing a parent includes its children
 - [ ] **Deck options page**: new cards per day, max reviews per day, desired retention,

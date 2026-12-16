@@ -138,6 +138,7 @@ through `src/db/repositories.ts`. Times are stored as epoch milliseconds.
 | `src/scheduler/queue.ts`                         | Builds today's queue: limits, learning cards first, one card per note a day     |
 | `src/scheduler/defaults.ts`                      | Default deck options, new-card state, learn-ahead (20 min), 04:00 day rollover  |
 | `src/features/decks/`                            | Deck list, create-deck page, due counts, starter decks page (4 decks, 38 notes) |
+| `src/features/browse/`                           | Card browser: search syntax, filters, sorting and bulk actions                  |
 | `src/features/editor/`                           | Deck page, note editor, TipTap `RichTextEditor`                                 |
 | `src/features/review/`                           | Review screen and `use-review-session.ts` (queue, ratings, undo stack)          |
 | `src/features/app-shell/`                        | App sidebar layout and shared button and panel classes (`styles.ts`)            |
@@ -195,7 +196,7 @@ plan's checkboxes.
   formulas. Maths in code is left as typed.
 - ✅ Media storage: paste, drag or pick images ("แทรกรูปภาพ" button). JPEG and PNG over 1600 px
   are scaled down; files over 20 MB (or 5 MB after scaling) are refused.
-- ❌ Card browser (search, sort, bulk actions).
+- ✅ Card browser at `/app/browse`: search (`tag:`, `deck:`, `is:due` …), deck and state filters, sort, bulk pause/move/tag/delete with undo, and links into the note editor.
 - ❌ Nested decks and deck options page: only the `Parent::Child` naming idea in `types.ts`.
 - ❌ Dark mode: the site is set to light only (`<meta name="color-scheme" content="light">`).
   🟡 Mobile layout: pages use responsive Tailwind classes, but how they look on a phone is
