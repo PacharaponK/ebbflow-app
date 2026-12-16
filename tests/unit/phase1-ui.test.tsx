@@ -8,6 +8,7 @@ import { CardState } from '@/db/types'
 import { AppLayout } from '@/features/app-shell/AppLayout'
 import { CreateDeckPage } from '@/features/decks/CreateDeckPage'
 import { DeckListPage } from '@/features/decks/DeckListPage'
+import { StarterDecksPage } from '@/features/decks/StarterDecksPage'
 import { DeckDetailPage } from '@/features/editor/DeckDetailPage'
 import { ReviewPage } from '@/features/review/ReviewPage'
 import { buildBackupPayload } from '@/lib/backup'
@@ -20,6 +21,7 @@ function renderAt(path: string) {
       <Routes>
         <Route path="/app" element={<AppLayout />}>
           <Route index element={<DeckListPage />} />
+          <Route path="starter-decks" element={<StarterDecksPage />} />
           <Route path="decks/new" element={<CreateDeckPage />} />
           <Route path="decks/:deckId" element={<DeckDetailPage />} />
           <Route path="decks/:deckId/review" element={<ReviewPage />} />
@@ -94,12 +96,29 @@ describe('deck list page', () => {
     expect(await screen.findByText('เปลี่ยนชื่อสำรับเป็น "ภาษาไทย" แล้ว')).toBeInTheDocument()
   })
 
-  it('installs a ready-to-use starter deck and emits a toast', async () => {
+  it('opens the ready-to-use decks page from the empty deck list', async () => {
     const user = userEvent.setup()
     renderAt('/app')
 
     expect(await screen.findByText('ยังไม่มีสำรับ')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'รายการสำรับพร้อมใช้งาน' })).toBeNull()
+    await user.click(screen.getByRole('link', { name: 'เลือกสำรับพร้อมใช้งาน' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'สำรับพร้อมใช้งาน' }),
+    ).toBeInTheDocument()
     const starterList = screen.getByRole('list', { name: 'รายการสำรับพร้อมใช้งาน' })
+    expect(within(starterList).getAllByRole('listitem')).toHaveLength(4)
+
+    await user.click(screen.getByRole('button', { name: 'การแพทย์' }))
+    expect(within(starterList).getAllByRole('listitem')).toHaveLength(1)
+  })
+
+  it('installs a ready-to-use starter deck and emits a toast', async () => {
+    const user = userEvent.setup()
+    renderAt('/app/starter-decks')
+
+    const starterList = await screen.findByRole('list', { name: 'รายการสำรับพร้อมใช้งาน' })
     const medCard = within(starterList).getByRole('listitem', {
       name: 'คำศัพท์การแพทย์และกายวิภาคศาสตร์',
     })
@@ -108,6 +127,20 @@ describe('deck list page', () => {
     expect(
       await screen.findByText('เพิ่มสำรับ "คำศัพท์การแพทย์และกายวิภาคศาสตร์" แล้ว'),
     ).toBeInTheDocument()
+    expect(await within(medCard).findByText('มีในสำรับแล้ว')).toBeInTheDocument()
+    expect(within(medCard).getByRole('button', { name: 'เพิ่มซ้ำอีกชุด' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'เปิดสำรับ' }))
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'คำศัพท์การแพทย์และกายวิภาคศาสตร์',
+      }),
+    ).toBeInTheDocument()
+
+    await user.click(
+      within(screen.getByRole('main')).getByRole('link', { name: 'สำรับการ์ด' }),
+    )
     const userDecksList = await screen.findByRole('list', { name: 'รายการสำรับ' })
     const installedRow = await within(userDecksList).findByRole('listitem', {
       name: 'คำศัพท์การแพทย์และกายวิภาคศาสตร์',

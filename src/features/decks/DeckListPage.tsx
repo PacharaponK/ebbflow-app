@@ -1,22 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Download,
-  Pencil,
-  Play,
-  Plus,
-  Trash2,
-} from 'lucide-react'
+import { Download, Library, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { deleteDeck, restoreDeck, updateDeck } from '@/db/repositories'
-import { downloadBackup, requestPersistentStorage } from '@/lib/backup'
+import { downloadBackup } from '@/lib/backup'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
-import { cn } from '@/lib/utils'
 import {
   dangerButton,
   fieldClass,
@@ -28,14 +18,6 @@ import {
 } from '@/features/app-shell/styles'
 import { type DeckSummary, loadDeckSummaries } from './deck-data'
 import { DueCounts } from './DueCounts'
-import {
-  countStarterCards,
-  installStarterDeck,
-  STARTER_DECK_CATEGORIES,
-  STARTER_DECKS,
-  type StarterDeckCategory,
-  type StarterDeckTemplate,
-} from './starter-decks'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'เกิดข้อผิดพลาด ลองอีกครั้ง'
@@ -45,10 +27,6 @@ export function DeckListPage() {
   const now = useNow()
   const summaries = useLiveQuery(() => loadDeckSummaries(now), [now])
   const [exporting, setExporting] = useState(false)
-
-  const existingDeckNames = new Set(
-    (summaries ?? []).map((summary) => summary.deck.name.trim()),
-  )
 
   async function handleExportBackup() {
     if (exporting || !summaries || summaries.length === 0) return
@@ -84,6 +62,10 @@ export function DeckListPage() {
               <Download className="size-4" aria-hidden="true" />
               {exporting ? 'กำลังสำรอง…' : 'สำรองข้อมูล'}
             </button>
+            <Link to="/app/starter-decks" className={secondaryButton}>
+              <Library className="size-4" aria-hidden="true" />
+              สำรับพร้อมใช้งาน
+            </Link>
             <Link to="/app/decks/new" className={primaryButton}>
               <Plus className="size-4" aria-hidden="true" />
               สร้างสำรับใหม่
@@ -117,12 +99,16 @@ export function DeckListPage() {
                 ยังไม่มีสำรับ
               </h2>
               <p className="mt-2 text-muted-foreground">
-                สร้างสำรับแรกของคุณเอง หรือเลือกเพิ่มสำรับพร้อมใช้งานด้านล่างได้ทันที
+                สร้างสำรับแรกของคุณเอง หรือเลือกจากสำรับพร้อมใช้งานเพื่อเริ่มทบทวนได้ทันที
               </p>
-              <div className="mt-6 flex justify-center">
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Link to="/app/decks/new" className={primaryButton}>
                   <Plus className="size-4" aria-hidden="true" />
                   สร้างสำรับแรก
+                </Link>
+                <Link to="/app/starter-decks" className={secondaryButton}>
+                  <Library className="size-4" aria-hidden="true" />
+                  เลือกสำรับพร้อมใช้งาน
                 </Link>
               </div>
             </div>
@@ -134,182 +120,8 @@ export function DeckListPage() {
             </ul>
           )}
         </div>
-
-        {summaries !== undefined && (
-          <StarterDecksSection
-            existingDeckNames={existingDeckNames}
-            hasUserDecks={summaries.length > 0}
-          />
-        )}
       </section>
     </>
-  )
-}
-
-function StarterDecksSection({
-  existingDeckNames,
-  hasUserDecks,
-  defaultOpen,
-}: {
-  existingDeckNames: ReadonlySet<string>
-  hasUserDecks: boolean
-  defaultOpen?: boolean
-}) {
-  const { hash } = useLocation()
-  const [category, setCategory] = useState<'ทั้งหมด' | StarterDeckCategory>('ทั้งหมด')
-  const [installingId, setInstallingId] = useState<string | null>(null)
-  const [userOpen, setUserOpen] = useState<boolean | null>(null)
-
-  const isOpen = defaultOpen ?? userOpen ?? (!hasUserDecks || hash === '#starter-decks')
-
-  const visibleTemplates =
-    category === 'ทั้งหมด'
-      ? STARTER_DECKS
-      : STARTER_DECKS.filter((template) => template.category === category)
-
-  async function handleInstall(template: StarterDeckTemplate) {
-    if (installingId) return
-    setInstallingId(template.id)
-    try {
-      const { deck, cardCount } = await installStarterDeck(template)
-      void requestPersistentStorage()
-      toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `พร้อมใช้งาน ${cardCount} การ์ด`)
-    } catch (err) {
-      toast.error(errorMessage(err))
-    } finally {
-      setInstallingId(null)
-    }
-  }
-
-  return (
-    <section
-      id="starter-decks"
-      aria-labelledby="starter-decks-heading"
-      className="mt-12 border-t border-border pt-10"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2
-            id="starter-decks-heading"
-            className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-          >
-            สำรับพร้อมใช้งาน
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            เพิ่มสำรับตัวอย่างลงในเครื่องเพื่อเริ่มทบทวนได้ทันที
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {isOpen && (
-            <fieldset
-              aria-label="กรองหมวดหมู่สำรับพร้อมใช้งาน"
-              className="flex min-w-0 flex-wrap gap-2"
-            >
-              {STARTER_DECK_CATEGORIES.map((item) => {
-                const active = category === item
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setCategory(item)}
-                    className={cn(
-                      'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                      active
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground',
-                    )}
-                  >
-                    {item}
-                  </button>
-                )
-              })}
-            </fieldset>
-          )}
-
-          {hasUserDecks && (
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              onClick={() => setUserOpen(!isOpen)}
-              className={secondaryButton}
-            >
-              {isOpen ? (
-                <>
-                  <ChevronUp className="size-4" aria-hidden="true" />
-                  ซ่อนสำรับพร้อมใช้งาน
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="size-4" aria-hidden="true" />
-                  เรียกดูสำรับพร้อมใช้งาน
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {isOpen && (
-        <ul aria-label="รายการสำรับพร้อมใช้งาน" className="mt-6 grid gap-4 sm:grid-cols-2">
-          {visibleTemplates.map((template) => {
-            const cardCount = countStarterCards(template)
-            const alreadyAdded = existingDeckNames.has(template.name)
-            const isInstalling = installingId === template.id
-
-            return (
-              <li
-                key={template.id}
-                aria-label={template.name}
-                className="flex flex-col justify-between gap-4 rounded-[24px] border border-border bg-card p-6"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                        template.badgeClass,
-                      )}
-                    >
-                      {template.category}
-                    </span>
-                    {alreadyAdded && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#35C98E]/18 px-2.5 py-0.5 text-xs font-semibold text-state-review-ink">
-                        <Check className="size-3" aria-hidden="true" />
-                        มีในสำรับแล้ว
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="mt-3 font-display text-xl font-bold tracking-tight text-foreground">
-                    {template.name}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                    {template.description}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {template.notes.length} โน้ต · {cardCount} การ์ด
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isInstalling || installingId !== null}
-                    onClick={() => void handleInstall(template)}
-                    className={alreadyAdded ? secondaryButton : primaryButton}
-                  >
-                    <Plus className="size-4" aria-hidden="true" />
-                    {isInstalling ? 'กำลังเพิ่ม…' : alreadyAdded ? 'เพิ่มซ้ำอีกชุด' : 'เพิ่มสำรับนี้'}
-                  </button>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </section>
   )
 }
 

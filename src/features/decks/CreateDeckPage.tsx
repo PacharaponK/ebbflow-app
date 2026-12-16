@@ -113,7 +113,7 @@ export function CreateDeckPage() {
 
         <div className="mt-6 text-xs text-muted-foreground">
           <Link
-            to="/app#starter-decks"
+            to="/app/starter-decks"
             className="font-medium underline underline-offset-4 transition-colors hover:text-foreground"
           >
             หรือเลือกจากสำรับพร้อมใช้งาน

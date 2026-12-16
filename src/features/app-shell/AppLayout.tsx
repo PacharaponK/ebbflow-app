@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   BookOpen,
   Layers,
+  Library,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -154,6 +155,22 @@ export function AppLayout() {
               >
                 <Plus className="size-4" aria-hidden="true" />
                 <span>สร้างสำรับใหม่</span>
+              </NavLink>
+              <NavLink
+                to="/app/starter-decks"
+                end
+                className={({ isActive }) =>
+                  cn(
+                    'inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors',
+                    focusRing,
+                    isActive
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                  )
+                }
+              >
+                <Library className="size-4" aria-hidden="true" />
+                <span>สำรับพร้อมใช้งาน</span>
               </NavLink>
             </nav>
           </div>

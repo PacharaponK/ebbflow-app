@@ -137,7 +137,7 @@ through `src/db/repositories.ts`. Times are stored as epoch milliseconds.
 | `src/scheduler/fsrs.ts`                          | Wrapper around ts-fsrs: preview the 4 ratings, review, retrievability           |
 | `src/scheduler/queue.ts`                         | Builds today's queue: limits, learning cards first, one card per note a day     |
 | `src/scheduler/defaults.ts`                      | Default deck options, new-card state, learn-ahead (20 min), 04:00 day rollover  |
-| `src/features/decks/`                            | Deck list, create-deck page, due counts, starter decks (4 decks, 38 notes)      |
+| `src/features/decks/`                            | Deck list, create-deck page, due counts, starter decks page (4 decks, 38 notes) |
 | `src/features/editor/`                           | Deck page, note editor, TipTap `RichTextEditor`                                 |
 | `src/features/review/`                           | Review screen and `use-review-session.ts` (queue, ratings, undo stack)          |
 | `src/features/app-shell/`                        | App sidebar layout and shared button and panel classes (`styles.ts`)            |
