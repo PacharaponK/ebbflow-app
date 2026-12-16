@@ -20,6 +20,7 @@ import {
   recordReview,
   removeTagsFromNotes,
   resetDeckOptions,
+  restoreDeck,
   restoreNotes,
   saveDeckOptions,
   setCardsSuspended,
@@ -507,5 +508,75 @@ describe('deck options', () => {
     expect(reset.id).toBe(DEFAULT_CONFIG_ID)
     expect((await getDeck(a.id, database))?.configId).toBe(DEFAULT_CONFIG_ID)
     expect(await database.deckConfigs.get(saved.id)).toBeUndefined()
+  })
+})
+
+describe('deck hierarchy', () => {
+  it('creates missing parent decks and refuses duplicate names', async () => {
+    const child = await createDeck({ name: 'ภาษา :: ญี่ปุ่น' }, NOW, database)
+    expect(child.name).toBe('ภาษา::ญี่ปุ่น')
+    expect((await listDecks(database)).map((d) => d.name).toSorted()).toEqual(
+      ['ภาษา', 'ภาษา::ญี่ปุ่น'].toSorted(),
+    )
+    await expect(createDeck({ name: 'ภาษา' }, NOW, database)).rejects.toThrow(
+      'มีสำรับชื่อนี้แล้ว',
+    )
+    await expect(createDeck({ name: 'ภาษา::ญี่ปุ่น' }, NOW, database)).rejects.toThrow(
+      'มีสำรับชื่อนี้แล้ว',
+    )
+  })
+
+  it('gives a repeated starter deck a free name', async () => {
+    const input = { name: 'Kanji', notes: [] }
+    await createDeckWithNotes(input, NOW, database)
+    const second = await createDeckWithNotes(input, NOW, database)
+    const third = await createDeckWithNotes(input, NOW, database)
+    expect([second.deck.name, third.deck.name]).toEqual(['Kanji (2)', 'Kanji (3)'])
+  })
+
+  it('renames a parent together with the decks inside it', async () => {
+    const japanese = await createDeck({ name: 'ภาษา::ญี่ปุ่น::คันจิ' }, NOW, database)
+    const parent = (await listDecks(database)).find((d) => d.name === 'ภาษา')!
+    await updateDeck(parent.id, { name: 'Languages' }, NOW + 1, database)
+    expect((await listDecks(database)).map((d) => d.name).toSorted()).toEqual(
+      ['Languages', 'Languages::ญี่ปุ่น', 'Languages::ญี่ปุ่น::คันจิ'].toSorted(),
+    )
+    expect((await getDeck(japanese.id, database))?.name).toBe('Languages::ญี่ปุ่น::คันจิ')
+  })
+
+  it('moves a deck under a new parent and refuses moving it into itself', async () => {
+    const deck = await createDeck({ name: 'ญี่ปุ่น' }, NOW, database)
+    await createDeck({ name: 'ญี่ปุ่น::คันจิ' }, NOW, database)
+    await updateDeck(deck.id, { name: 'ภาษา::ญี่ปุ่น' }, NOW + 1, database)
+    expect((await listDecks(database)).map((d) => d.name).toSorted()).toEqual(
+      ['ภาษา', 'ภาษา::ญี่ปุ่น', 'ภาษา::ญี่ปุ่น::คันจิ'].toSorted(),
+    )
+    await expect(
+      updateDeck(deck.id, { name: 'ภาษา::ญี่ปุ่น::คันจิ::x' }, NOW, database),
+    ).rejects.toThrow('ย้ายสำรับไปไว้ในสำรับย่อยของตัวเองไม่ได้')
+    await expect(updateDeck(deck.id, { name: 'ภาษา' }, NOW, database)).rejects.toThrow(
+      'มีสำรับชื่อนี้แล้ว',
+    )
+  })
+
+  it('deletes a parent with the decks inside it, and restores them together', async () => {
+    const child = await createDeck({ name: 'A::B' }, NOW, database)
+    const other = await createDeck({ name: 'AB' }, NOW, database)
+    const parent = (await listDecks(database)).find((d) => d.name === 'A')!
+    await createNote(
+      { deckId: child.id, type: 'basic', front: 'x', back: 'y' },
+      NOW,
+      database,
+    )
+
+    await deleteDeck(parent.id, NOW + 1, database)
+    expect((await listDecks(database)).map((d) => d.id)).toEqual([other.id])
+    expect(await listCardsByDeck(child.id, database)).toEqual([])
+
+    expect(await restoreDeck(parent.id, NOW + 1, NOW + 2, database)).toBe(true)
+    expect((await listDecks(database)).map((d) => d.name).toSorted()).toEqual(
+      ['A', 'A::B', 'AB'].toSorted(),
+    )
+    expect(await listCardsByDeck(child.id, database)).toHaveLength(1)
   })
 })

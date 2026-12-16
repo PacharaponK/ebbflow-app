@@ -1,4 +1,15 @@
 import { clozeNumbers } from '@/lib/cloze'
+import {
+  ancestorNames,
+  buildDeckTree,
+  DECK_SEPARATOR,
+  findNode,
+  flattenTree,
+  isWithin,
+  normalizeDeckName,
+  sameName,
+  subtreeIds,
+} from '@/lib/deck-tree'
 import { isBlankHtml, sanitizeHtml, textToHtml } from '@/lib/html'
 import { newId } from '@/lib/id'
 import { learningDayStart } from '@/lib/time'
@@ -245,20 +256,57 @@ export async function createDeck(
   now = Date.now(),
   database: EbbflowDB = db,
 ): Promise<Deck> {
-  const name = requireNonEmpty(input.name, 'กรุณาระบุชื่อสำรับ')
+  const name = normalizeDeckName(input.name)
   const description = input.description?.trim() || undefined
-  const config = await ensureDefaultConfig(now, database)
 
-  const deck: Deck = {
-    id: newId(),
-    name,
-    ...(description ? { description } : {}),
-    configId: config.id,
-    createdAt: now,
-    updatedAt: now,
+  return database.transaction('rw', [database.decks, database.deckConfigs], async () => {
+    const config = await ensureDefaultConfig(now, database)
+    const decks = await listDecks(database)
+    if (decks.some((deck) => sameName(deck.name, name))) {
+      throw new Error('มีสำรับชื่อนี้แล้ว')
+    }
+    await addMissingParents(database, decks, name, config.id, now)
+    const deck: Deck = {
+      id: newId(),
+      name,
+      ...(description ? { description } : {}),
+      configId: config.id,
+      createdAt: now,
+      updatedAt: now,
+    }
+    await database.decks.add(deck)
+    return deck
+  })
+}
+
+/** Creates any parent decks a name needs that do not exist yet ("A::B" needs "A"). */
+async function addMissingParents(
+  database: EbbflowDB,
+  decks: readonly Deck[],
+  name: string,
+  configId: ID,
+  now: number,
+): Promise<void> {
+  for (const parent of ancestorNames(name)) {
+    if (decks.some((deck) => sameName(deck.name, parent))) continue
+    await database.decks.add({
+      id: newId(),
+      name: parent,
+      configId,
+      createdAt: now,
+      updatedAt: now,
+    })
   }
-  await database.decks.add(deck)
-  return deck
+}
+
+/** `name`, or `name (2)`, `name (3)` … if a deck already has it. */
+function freeName(decks: readonly Deck[], name: string): string {
+  const taken = (candidate: string) =>
+    decks.some((deck) => sameName(deck.name, candidate))
+  if (!taken(name)) return name
+  let n = 2
+  while (taken(`${name} (${n})`)) n++
+  return `${name} (${n})`
 }
 
 /** Plain-text note content (starter decks); converted to HTML on save. */
@@ -279,7 +327,7 @@ export async function createDeckWithNotes(
   now = Date.now(),
   database: EbbflowDB = db,
 ): Promise<{ deck: Deck; noteCount: number; cardCount: number }> {
-  const name = requireNonEmpty(input.name, 'กรุณาระบุชื่อสำรับ')
+  const requestedName = normalizeDeckName(input.name)
   const description = input.description?.trim() || undefined
 
   const validatedNotes = input.notes.map((item) => ({
@@ -294,6 +342,9 @@ export async function createDeckWithNotes(
     [database.deckConfigs, database.decks, database.notes, database.cards],
     async () => {
       const config = await ensureDefaultConfig(now, database)
+      const decks = await listDecks(database)
+      const name = freeName(decks, requestedName)
+      await addMissingParents(database, decks, name, config.id, now)
       const deck: Deck = {
         id: newId(),
         name,
@@ -337,34 +388,61 @@ export async function createDeckWithNotes(
   )
 }
 
+/**
+ * Renames a deck or changes its description. Renaming a parent renames the decks inside it
+ * too, and a name with "::" moves the deck under that parent (created if missing).
+ */
 export async function updateDeck(
   id: ID,
   patch: { name?: string; description?: string },
   now = Date.now(),
   database: EbbflowDB = db,
 ): Promise<Deck> {
-  const existing = await getDeck(id, database)
-  if (!existing) throw new Error('ไม่พบสำรับที่ต้องการแก้ไข')
+  return database.transaction('rw', [database.decks], async () => {
+    const decks = await listDecks(database)
+    const existing = decks.find((deck) => deck.id === id)
+    if (!existing) throw new Error('ไม่พบสำรับที่ต้องการแก้ไข')
 
-  const name =
-    patch.name !== undefined
-      ? requireNonEmpty(patch.name, 'กรุณาระบุชื่อสำรับ')
-      : existing.name
+    const name = patch.name !== undefined ? normalizeDeckName(patch.name) : existing.name
+    const nextDescription =
+      patch.description !== undefined
+        ? patch.description.trim() || undefined
+        : existing.description
 
-  const nextDescription =
-    patch.description !== undefined
-      ? patch.description.trim() || undefined
-      : existing.description
+    const updated: Deck = { ...existing, name, updatedAt: now }
+    if (nextDescription) updated.description = nextDescription
+    else delete updated.description
 
-  const updated: Deck = { ...existing, name, updatedAt: now }
-  if (nextDescription) updated.description = nextDescription
-  else delete updated.description
+    if (name !== existing.name) {
+      const node = findNode(buildDeckTree(decks), id)
+      const inside = node ? flattenTree(node.children).map((item) => item.deck) : []
+      if (name.startsWith(existing.name + DECK_SEPARATOR)) {
+        throw new Error('ย้ายสำรับไปไว้ในสำรับย่อยของตัวเองไม่ได้')
+      }
+      const insideIds = new Set(inside.map((deck) => deck.id))
+      if (
+        decks.some(
+          (deck) =>
+            deck.id !== id && !insideIds.has(deck.id) && sameName(deck.name, name),
+        )
+      ) {
+        throw new Error('มีสำรับชื่อนี้แล้ว')
+      }
+      await addMissingParents(database, decks, name, existing.configId, now)
+      const renamed = inside.map((deck) => ({
+        ...deck,
+        name: name + deck.name.slice(existing.name.length),
+        updatedAt: now,
+      }))
+      if (renamed.length > 0) await database.decks.bulkPut(renamed)
+    }
 
-  await database.decks.put(updated)
-  return updated
+    await database.decks.put(updated)
+    return updated
+  })
 }
 
-/** Soft-deletes a deck along with all of its notes and cards in one atomic transaction. */
+/** Soft-deletes a deck, the decks inside it, and all their notes and cards, atomically. */
 export async function deleteDeck(
   id: ID,
   now = Date.now(),
@@ -374,19 +452,25 @@ export async function deleteDeck(
     'rw',
     [database.decks, database.notes, database.cards],
     async () => {
-      const deck = await database.decks.get(id)
-      if (deck && deck.deletedAt === undefined) {
-        await database.decks.put({ ...deck, deletedAt: now, updatedAt: now })
-      }
+      const decks = await listDecks(database)
+      const ids = subtreeIds(decks, id)
+      if (ids.length === 0) return
+      const idSet = new Set(ids)
+      await database.decks.bulkPut(
+        markDeleted(
+          decks.filter((deck) => idSet.has(deck.id)),
+          now,
+        ),
+      )
 
       const deletedNotes = markDeleted(
-        await database.notes.where('deckId').equals(id).toArray(),
+        await database.notes.where('deckId').anyOf(ids).toArray(),
         now,
       )
       if (deletedNotes.length > 0) await database.notes.bulkPut(deletedNotes)
 
       const deletedCards = markDeleted(
-        await database.cards.where('deckId').equals(id).toArray(),
+        await database.cards.where('deckId').anyOf(ids).toArray(),
         now,
       )
       if (deletedCards.length > 0) await database.cards.bulkPut(deletedCards)
@@ -394,7 +478,7 @@ export async function deleteDeck(
   )
 }
 
-/** Restores a deck and its notes/cards that share the same `deletedAt` timestamp. */
+/** Undoes `deleteDeck`: restores the deck, its child decks, notes and cards deleted at `deletedAt`. */
 export async function restoreDeck(
   id: ID,
   deletedAt: number,
@@ -408,19 +492,23 @@ export async function restoreDeck(
       const deck = await database.decks.get(id)
       if (!deck || deck.deletedAt !== deletedAt) return false
 
-      const restoredDeck: Deck = { ...deck, updatedAt: now }
-      delete restoredDeck.deletedAt
-      await database.decks.put(restoredDeck)
+      const restoredDecks = clearDeletedAt(
+        (await database.decks.toArray()).filter((item) => isWithin(item.name, deck.name)),
+        deletedAt,
+        now,
+      )
+      await database.decks.bulkPut(restoredDecks)
+      const ids = restoredDecks.map((item) => item.id)
 
       const restoredNotes = clearDeletedAt(
-        await database.notes.where('deckId').equals(id).toArray(),
+        await database.notes.where('deckId').anyOf(ids).toArray(),
         deletedAt,
         now,
       )
       if (restoredNotes.length > 0) await database.notes.bulkPut(restoredNotes)
 
       const restoredCards = clearDeletedAt(
-        await database.cards.where('deckId').equals(id).toArray(),
+        await database.cards.where('deckId').anyOf(ids).toArray(),
         deletedAt,
         now,
       )
