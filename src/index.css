@@ -19,6 +19,8 @@
   --eb-bg-rail: #f3e6d6;
   --eb-surface: #ffffff;
   --eb-surface-hover: #f6e2d4;
+  --eb-surface-hover-strong: #edd3c1;
+  --eb-on-ink: #ffffff;
   --eb-border: #e9dccb;
   --eb-border-strong: #dcc9b3;
   --eb-ink: #2e0a2e;
@@ -58,7 +60,7 @@
   --popover: var(--eb-surface);
   --popover-foreground: var(--eb-ink);
   --primary: var(--eb-ink);
-  --primary-foreground: #ffffff;
+  --primary-foreground: var(--eb-on-ink);
   --secondary: var(--eb-surface-hover);
   --secondary-foreground: var(--eb-ink);
   --muted: var(--eb-bg-rail);
@@ -78,7 +80,7 @@
   --sidebar: var(--eb-bg-rail);
   --sidebar-foreground: var(--eb-ink);
   --sidebar-primary: var(--eb-ink);
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary-foreground: var(--eb-on-ink);
   --sidebar-accent: var(--eb-surface-hover);
   --sidebar-accent-foreground: var(--eb-ink);
   --sidebar-border: var(--eb-border);
@@ -89,17 +91,24 @@
   --eb-bg: #140b14;
   --eb-bg-rail: #0f070f;
   --eb-surface: #1e121e;
-  --eb-surface-hover: #291829;
-  --eb-border: #332033;
-  --eb-border-strong: #493149;
+  --eb-surface-hover: #2e1c2e;
+  --eb-surface-hover-strong: #3a253a;
+  --eb-on-ink: #140b14;
+  --eb-border: #3a273a;
+  --eb-border-strong: #5a405a;
   --eb-ink: #faf1e6;
-  --eb-ink-muted: #c2adc0;
-  --eb-ink-faint: #a68ca4;
-  --eb-accent: #7b96ff;
+  --eb-ink-muted: #cbb7c9;
+  --eb-ink-faint: #ad97ab;
+  --eb-accent: #8ea5ff;
   --eb-new: #7b96ff;
   --eb-learn: #f5a63b;
   --eb-review: #35c98e;
   --eb-relearn: #f06ca8;
+  /* Text-safe state colours on the dark surfaces and their tints. */
+  --eb-new-ink: #a9b9ff;
+  --eb-learn-ink: #f8c47e;
+  --eb-review-ink: #6ddcaa;
+  --eb-relearn-ink: #f79ac4;
   --eb-heat-0: #1e121e;
   --eb-heat-1: #332033;
   --eb-heat-2: #5b3b5b;
@@ -116,12 +125,18 @@
   --eb-bg-rail: #f3e6d6;
   --eb-surface: #ffffff;
   --eb-surface-hover: #f6e2d4;
+  --eb-surface-hover-strong: #edd3c1;
+  --eb-on-ink: #ffffff;
   --eb-border: #e9dccb;
   --eb-border-strong: #dcc9b3;
   --eb-ink: #2e0a2e;
   --eb-ink-muted: #5c4e4a;
   --eb-ink-faint: #756560;
   --eb-accent: #3e63dd;
+  --eb-new-ink: #2f4fc0;
+  --eb-learn-ink: #8a4d05;
+  --eb-review-ink: #19724b;
+  --eb-relearn-ink: #b3284c;
 
   --background: #faf1e6;
   --foreground: #2e0a2e;
@@ -180,7 +195,7 @@
   --color-state-learn-ink: var(--eb-learn-ink);
   --color-state-review-ink: var(--eb-review-ink);
   --color-state-relearn-ink: var(--eb-relearn-ink);
-  --color-secondary-hover: #edd3c1;
+  --color-secondary-hover: var(--eb-surface-hover-strong);
   --color-heat-0: var(--eb-heat-0);
   --color-heat-1: var(--eb-heat-1);
   --color-heat-2: var(--eb-heat-2);

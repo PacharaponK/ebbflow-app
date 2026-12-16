@@ -24,7 +24,7 @@ export const STARTER_DECKS: readonly StarterDeckTemplate[] = [
     id: 'jlpt-n5-basics',
     name: 'คำศัพท์ภาษาญี่ปุ่นพื้นฐาน (JLPT N5)',
     category: 'ภาษา',
-    badgeClass: 'bg-[#F06CA8]/20 text-[#9D225C]',
+    badgeClass: 'bg-[#F06CA8]/20 text-[#9D225C] dark:text-[#F7A8CB]',
     description: 'คำศัพท์ที่ใช้บ่อยในระดับ N5 พร้อมตัวคันจิ คำอ่านฮิรางานะ และการ์ดแบบไป-กลับ',
     notes: [
       {
@@ -93,7 +93,7 @@ export const STARTER_DECKS: readonly StarterDeckTemplate[] = [
     id: 'academic-english-vocab',
     name: 'คำศัพท์ภาษาอังกฤษเชิงวิชาการ',
     category: 'ภาษา',
-    badgeClass: 'bg-[#3E63DD]/15 text-[#2241A8]',
+    badgeClass: 'bg-[#3E63DD]/15 text-[#2241A8] dark:bg-[#7B96FF]/20 dark:text-[#B4C3FF]',
     description: 'คำศัพท์สำคัญสำหรับการอ่านบทความวิชาการและข้อสอบ IELTS พร้อมความหมายภาษาไทย',
     notes: [
       {
@@ -162,7 +162,7 @@ export const STARTER_DECKS: readonly StarterDeckTemplate[] = [
     id: 'medical-anatomy-vocab',
     name: 'คำศัพท์การแพทย์และกายวิภาคศาสตร์',
     category: 'การแพทย์',
-    badgeClass: 'bg-[#A78BFA]/20 text-[#5B35B8]',
+    badgeClass: 'bg-[#A78BFA]/20 text-[#5B35B8] dark:text-[#CDBEFD]',
     description: 'คำศัพท์พื้นฐานด้านกายวิภาคศาสตร์ เส้นประสาทสมอง และคำบอกทิศทางทางการแพทย์',
     notes: [
       {
