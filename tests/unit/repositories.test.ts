@@ -19,7 +19,9 @@ import {
   readDeckConfig,
   recordReview,
   removeTagsFromNotes,
+  resetDeckOptions,
   restoreNotes,
+  saveDeckOptions,
   setCardsSuspended,
   undoReview,
   updateDeck,
@@ -452,5 +454,58 @@ describe('bulk changes from the card browser', () => {
     )
     // Restoring a batch that no longer matches does nothing.
     expect(await restoreNotes([one.note.id], NOW + 2, NOW + 4, database)).toBe(0)
+  })
+})
+
+describe('deck options', () => {
+  const options = {
+    newPerDay: 5,
+    reviewsPerDay: 50,
+    desiredRetention: 0.85,
+    learningSteps: ['2m' as const],
+    relearningSteps: [],
+    maximumInterval: 365,
+  }
+
+  it('gives a deck on the default settings its own copy', async () => {
+    const a = await createDeck({ name: 'A' }, NOW, database)
+    const b = await createDeck({ name: 'B' }, NOW, database)
+    const saved = await saveDeckOptions(a.id, options, NOW + 1, database)
+    expect(saved.id).not.toBe(DEFAULT_CONFIG_ID)
+    expect(saved).toMatchObject({ ...options, name: 'A', fsrsVersion: 'FSRS-7' })
+    expect((await getDeck(a.id, database))?.configId).toBe(saved.id)
+    expect((await getDeck(b.id, database))?.configId).toBe(DEFAULT_CONFIG_ID)
+    expect((await readDeckConfig(DEFAULT_CONFIG_ID, database)).newPerDay).toBe(
+      DEFAULT_DECK_CONFIG.newPerDay,
+    )
+
+    // Saving again updates that copy in place.
+    const again = await saveDeckOptions(
+      a.id,
+      { ...options, newPerDay: 7 },
+      NOW + 2,
+      database,
+    )
+    expect(again.id).toBe(saved.id)
+    expect(await database.deckConfigs.count()).toBe(2)
+  })
+
+  it('rejects out-of-range values', async () => {
+    const a = await createDeck({ name: 'A' }, NOW, database)
+    await expect(
+      saveDeckOptions(a.id, { ...options, desiredRetention: 0.99 }, NOW, database),
+    ).rejects.toThrow('เป้าหมายการจำ')
+    await expect(
+      saveDeckOptions(a.id, { ...options, newPerDay: 1.5 }, NOW, database),
+    ).rejects.toThrow('การ์ดใหม่ต่อวัน')
+  })
+
+  it('resets a deck to the default settings and drops its copy', async () => {
+    const a = await createDeck({ name: 'A' }, NOW, database)
+    const saved = await saveDeckOptions(a.id, options, NOW, database)
+    const reset = await resetDeckOptions(a.id, NOW + 1, database)
+    expect(reset.id).toBe(DEFAULT_CONFIG_ID)
+    expect((await getDeck(a.id, database))?.configId).toBe(DEFAULT_CONFIG_ID)
+    expect(await database.deckConfigs.get(saved.id)).toBeUndefined()
   })
 })

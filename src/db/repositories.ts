@@ -135,6 +135,96 @@ export async function readDeckConfig(
   return existing ?? { id: DEFAULT_CONFIG_ID, ...DEFAULT_DECK_CONFIG, updatedAt: 0 }
 }
 
+/** The settings a user can change on the deck options page. */
+export type DeckOptions = Pick<
+  DeckConfig,
+  | 'newPerDay'
+  | 'reviewsPerDay'
+  | 'desiredRetention'
+  | 'learningSteps'
+  | 'relearningSteps'
+  | 'maximumInterval'
+>
+
+function requireWhole(value: number, min: number, max: number, message: string): number {
+  if (!Number.isInteger(value) || value < min || value > max) throw new Error(message)
+  return value
+}
+
+function validateOptions(options: DeckOptions): DeckOptions {
+  const retention = Math.round(options.desiredRetention * 100) / 100
+  if (!(retention >= 0.7 && retention <= 0.97)) {
+    throw new Error('เป้าหมายการจำต้องอยู่ระหว่าง 70% ถึง 97%')
+  }
+  return {
+    newPerDay: requireWhole(options.newPerDay, 0, 9999, 'การ์ดใหม่ต่อวันต้องเป็น 0–9999'),
+    reviewsPerDay: requireWhole(
+      options.reviewsPerDay,
+      0,
+      99_999,
+      'จำนวนทบทวนต่อวันต้องเป็น 0–99999',
+    ),
+    desiredRetention: retention,
+    learningSteps: [...options.learningSteps],
+    relearningSteps: [...options.relearningSteps],
+    maximumInterval: requireWhole(
+      options.maximumInterval,
+      1,
+      36_500,
+      'ระยะห่างสูงสุดต้องเป็น 1–36500 วัน',
+    ),
+  }
+}
+
+/**
+ * Saves a deck's settings. A deck still on the shared default settings gets its own copy,
+ * so changing one deck never changes another.
+ */
+export async function saveDeckOptions(
+  deckId: ID,
+  options: DeckOptions,
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<DeckConfig> {
+  const valid = validateOptions(options)
+  return database.transaction('rw', [database.decks, database.deckConfigs], async () => {
+    const deck = await getDeck(deckId, database)
+    if (!deck) throw new Error('ไม่พบสำรับ')
+    const current = await getDeckConfig(deck.configId, now, database)
+    const shared =
+      current.id === DEFAULT_CONFIG_ID ||
+      (await database.decks
+        .filter((d) => d.id !== deck.id && d.configId === current.id)
+        .count()) > 0
+    const config: DeckConfig = shared
+      ? { ...current, ...valid, id: newId(), name: deck.name, updatedAt: now }
+      : { ...current, ...valid, updatedAt: now }
+    await database.deckConfigs.put(config)
+    if (shared) await database.decks.put({ ...deck, configId: config.id, updatedAt: now })
+    return config
+  })
+}
+
+/** Puts a deck back on the default settings and drops its own copy. */
+export async function resetDeckOptions(
+  deckId: ID,
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<DeckConfig> {
+  return database.transaction('rw', [database.decks, database.deckConfigs], async () => {
+    const deck = await getDeck(deckId, database)
+    if (!deck) throw new Error('ไม่พบสำรับ')
+    const defaults = await ensureDefaultConfig(now, database)
+    if (deck.configId === DEFAULT_CONFIG_ID) return defaults
+    await database.decks.put({ ...deck, configId: DEFAULT_CONFIG_ID, updatedAt: now })
+    const stillUsed = await database.decks
+      .filter((d) => d.id !== deck.id && d.configId === deck.configId)
+      .count()
+    if (stillUsed === 0) await database.deckConfigs.delete(deck.configId)
+    return defaults
+  })
+}
+
 export async function listDecks(database: EbbflowDB = db): Promise<Deck[]> {
   const all = await database.decks.toArray()
   return all
