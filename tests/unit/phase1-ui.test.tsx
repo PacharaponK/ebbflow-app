@@ -367,6 +367,34 @@ describe('review page', () => {
     expect(screen.queryByText('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว')).not.toBeInTheDocument()
   })
 
+  it('shows the cards that came due while away when the tab is opened again', async () => {
+    const deck = await createDeck({ name: 'Away' })
+    const { cards } = await createNote({
+      deckId: deck.id,
+      type: 'basic',
+      front: 'back again',
+      back: 'later',
+    })
+    await db.cards.update(cards[0]?.id ?? '', {
+      state: CardState.Review,
+      scheduleStatus: 'review',
+      due: Date.now() + 3 * 24 * 60 * 60 * 1000,
+    })
+
+    renderAt(`/app/decks/${deck.id}/review`)
+    expect(await screen.findByText('ยังไม่มีการ์ดที่ถึงกำหนดทบทวน')).toBeInTheDocument()
+
+    // Four days later the same tab is opened again: the card is due now.
+    const later = Date.now() + 4 * 24 * 60 * 60 * 1000
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(later)
+    try {
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(await screen.findByTestId('card-prompt')).toHaveTextContent('back again')
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
   it('prompts to add cards to an empty deck', async () => {
     const deck = await createDeck({ name: 'Empty' })
     renderAt(`/app/decks/${deck.id}/review`)

@@ -71,7 +71,10 @@ export function buildQueue(input: QueueInput): Queue {
   let nextLearningDue: number | null = null
   for (const card of available) {
     if (!isLearning(card) || card.due >= dayEnd) continue
-    if (card.due <= now) learningDue.push(card)
+    // Scheduled on an earlier day (e.g. Hard on a new card: back in ~14 hours), it is due
+    // all of today, as in Anki, not only from its exact time.
+    const fromEarlierDay = card.lastReview !== null && card.lastReview < dayStart
+    if (card.due <= now || fromEarlierDay) learningDue.push(card)
     else if (card.due <= now + learnAheadMs) learningAhead.push(card)
     else nextLearningDue = Math.min(nextLearningDue ?? Infinity, card.due)
   }

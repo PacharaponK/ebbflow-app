@@ -96,6 +96,22 @@ describe('buildQueue', () => {
     expect(ids(queue({ cards: [failed] }).cards)).toEqual(['failed'])
   })
 
+  it('treats a learning card scheduled on an earlier day as due all day', () => {
+    // Hard on a new card at 21:00 yesterday: back at 14:00 today, ~17 hours later.
+    const fromYesterday = makeCard({
+      ...learning('from-yesterday', at(10, 14)),
+      lastReview: at(9, 21),
+    })
+    // Answered this morning and due at 14:00 too: that one still waits for its time.
+    const fromToday = makeCard({
+      ...learning('from-today', at(10, 14)),
+      lastReview: at(10, 9),
+    })
+    const q = queue({ cards: [fromYesterday, fromToday, makeCard({ id: 'new' })] })
+    expect(ids(q.cards)).toEqual(['from-yesterday', 'new'])
+    expect(q.nextLearningDue).toBe(at(10, 14))
+  })
+
   it('skips deleted, suspended and buried cards', () => {
     const cards = [
       makeCard({ id: 'deleted', deletedAt: 1 }),
