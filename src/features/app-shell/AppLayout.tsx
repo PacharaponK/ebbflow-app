@@ -6,6 +6,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Search,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
@@ -50,19 +51,37 @@ export function AppLayout() {
           <div className="flex items-center gap-2">
             <Link
               to="/how-fsrs-works"
+              title="การทำงานของ FSRS"
               className={cn(
-                'rounded-full px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground',
+                'rounded-full p-2 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:px-3',
                 focusRing,
               )}
             >
-              การทำงานของ FSRS
+              <BookOpen className="size-4 sm:hidden" aria-hidden="true" />
+              <span className="max-sm:sr-only">การทำงานของ FSRS</span>
             </Link>
+            <NavLink
+              to="/app/browse"
+              aria-label="การ์ดทั้งหมด"
+              title="การ์ดทั้งหมด"
+              className={({ isActive }) =>
+                cn(
+                  'rounded-full p-2 transition-colors',
+                  focusRing,
+                  isActive
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                )
+              }
+            >
+              <Search className="size-4" aria-hidden="true" />
+            </NavLink>
             <NavLink
               to="/app"
               end
               className={({ isActive }) =>
                 cn(
-                  'rounded-full px-4 py-2 text-xs font-semibold transition-colors',
+                  'rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition-colors',
                   focusRing,
                   isActive
                     ? 'bg-primary text-primary-foreground'
@@ -139,6 +158,22 @@ export function AppLayout() {
               >
                 <Layers className="size-4" aria-hidden="true" />
                 <span>สำรับการ์ด</span>
+              </NavLink>
+              <NavLink
+                to="/app/browse"
+                end
+                className={({ isActive }) =>
+                  cn(
+                    'inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors',
+                    focusRing,
+                    isActive
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                  )
+                }
+              >
+                <Search className="size-4" aria-hidden="true" />
+                <span>การ์ดทั้งหมด</span>
               </NavLink>
               <NavLink
                 to="/app/decks/new"

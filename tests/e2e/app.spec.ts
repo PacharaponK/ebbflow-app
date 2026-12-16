@@ -266,3 +266,39 @@ test.describe('on a phone', () => {
     expect(new Set(tops).size).toBe(1)
   })
 })
+
+test('find cards in the card browser, pause one and open its note', async ({ page }) => {
+  const errors = collectErrors(page)
+
+  await page.goto('/app/starter-decks')
+  const deck = page.getByRole('listitem', { name: 'คำศัพท์การแพทย์และกายวิภาคศาสตร์' })
+  await deck.getByRole('button', { name: 'เพิ่มสำรับนี้' }).click()
+  await expect(deck.getByText('มีในสำรับแล้ว')).toBeVisible()
+
+  await page.getByRole('link', { name: 'การ์ดทั้งหมด' }).click()
+  await expect(page.getByText('พบ 10 การ์ด')).toBeVisible()
+
+  await page.getByRole('searchbox', { name: 'ค้นหาการ์ด' }).fill('valve')
+  await expect(page).toHaveURL(/\/app\/browse\?q=valve$/)
+  const cards = page.getByRole('list', { name: 'รายการการ์ด' }).getByRole('listitem')
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('Mitral (Bicuspid) valve')
+
+  await cards.first().getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'พักการ์ด' }).click()
+  await expect(page.getByText('พักการ์ด 1 ใบแล้ว')).toBeVisible()
+  await expect(cards.first().getByText('พักไว้')).toBeVisible()
+
+  // The search survives a trip to the editor and back.
+  await cards
+    .first()
+    .getByRole('link', { name: /แก้ไขโน้ต/ })
+    .click()
+  await expect(page.getByRole('form', { name: 'แก้ไขโน้ต' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'ด้านหน้า' })).toContainText('Mitral')
+  await page.goBack()
+  await expect(page.getByRole('searchbox', { name: 'ค้นหาการ์ด' })).toHaveValue('valve')
+  await expect(cards).toHaveCount(1)
+
+  expect(errors).toEqual([])
+})

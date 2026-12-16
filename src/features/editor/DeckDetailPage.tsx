@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Pencil, Play, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Play, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Seo } from '@/components/Seo'
@@ -139,6 +139,15 @@ export function DeckDetailPage() {
               <h2 className="font-display text-2xl font-bold tracking-tight">
                 โน้ตในสำรับ ({detail.notes.length})
               </h2>
+              {detail.notes.length > 0 && (
+                <Link
+                  to={`/app/browse?deck=${detail.summary.deck.id}`}
+                  className={`${ghostButton} -mr-3`}
+                >
+                  <Search className="size-3.5" aria-hidden="true" />
+                  ค้นหาและจัดการการ์ด
+                </Link>
+              )}
             </div>
             {detail.notes.length === 0 ? (
               <p className="mt-3 text-muted-foreground">

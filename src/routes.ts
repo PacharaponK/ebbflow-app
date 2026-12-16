@@ -10,6 +10,7 @@ export default [
   // The app itself: client-rendered from __spa-fallback.html, noindex.
   route('app', 'routes/app-layout.tsx', [
     index('routes/app-home.tsx'),
+    route('browse', 'routes/app-browse.tsx'),
     route('starter-decks', 'routes/app-starter-decks.tsx'),
     route('decks/new', 'routes/app-deck-new.tsx'),
     route('decks/:deckId', 'routes/app-deck.tsx'),
