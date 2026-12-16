@@ -20,3 +20,10 @@ if (typeof document !== 'undefined') {
   }
   document.elementFromPoint ??= () => null
 }
+
+// Radix positions tooltips with ResizeObserver, which jsdom lacks. Nothing resizes here.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
