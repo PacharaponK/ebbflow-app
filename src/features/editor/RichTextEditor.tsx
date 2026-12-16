@@ -31,6 +31,7 @@ import {
   useState,
 } from 'react'
 import { nextClozeNumber } from '@/lib/cloze'
+import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { modKeyLabel } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 
@@ -44,6 +45,8 @@ interface ToolbarAction {
   shortcut?: string
   /** Visible text next to the icon; icon-only buttons rely on `label`. */
   text?: string
+  /** A short how-to for the tooltip; gets the platform's modifier key name. */
+  hint?: (mod: string) => string
   icon: LucideIcon
   /** For toggles (bold, lists…): whether the format is on at the cursor. */
   isActive?: (editor: Editor) => boolean
@@ -55,6 +58,7 @@ const ACTIONS: ToolbarAction[] = [
     id: 'bold',
     label: 'ตัวหนา',
     shortcut: 'B',
+    hint: () => 'หรือพิมพ์ **ข้อความ**',
     icon: Bold,
     isActive: (e) => e.isActive('bold'),
     run: (e) => e.chain().focus().toggleBold().run(),
@@ -63,6 +67,7 @@ const ACTIONS: ToolbarAction[] = [
     id: 'italic',
     label: 'ตัวเอียง',
     shortcut: 'I',
+    hint: () => 'หรือพิมพ์ *ข้อความ*',
     icon: Italic,
     isActive: (e) => e.isActive('italic'),
     run: (e) => e.chain().focus().toggleItalic().run(),
@@ -78,6 +83,7 @@ const ACTIONS: ToolbarAction[] = [
   {
     id: 'strike',
     label: 'ขีดฆ่า',
+    shortcut: 'Shift+S',
     icon: Strikethrough,
     isActive: (e) => e.isActive('strike'),
     run: (e) => e.chain().focus().toggleStrike().run(),
@@ -86,6 +92,7 @@ const ACTIONS: ToolbarAction[] = [
     id: 'code',
     label: 'โค้ด',
     shortcut: 'E',
+    hint: () => 'สำหรับคำสั่งหรือโค้ดสั้น ๆ หรือพิมพ์ `ข้อความ`',
     icon: Code,
     isActive: (e) => e.isActive('code'),
     run: (e) => e.chain().focus().toggleCode().run(),
@@ -93,6 +100,8 @@ const ACTIONS: ToolbarAction[] = [
   {
     id: 'bulletList',
     label: 'รายการแบบจุด',
+    hint: () => 'หรือพิมพ์ - แล้วเว้นวรรคที่ต้นบรรทัด',
+    shortcut: 'Shift+8',
     icon: List,
     isActive: (e) => e.isActive('bulletList'),
     run: (e) => e.chain().focus().toggleBulletList().run(),
@@ -100,6 +109,8 @@ const ACTIONS: ToolbarAction[] = [
   {
     id: 'orderedList',
     label: 'รายการแบบตัวเลข',
+    hint: () => 'หรือพิมพ์ 1. แล้วเว้นวรรคที่ต้นบรรทัด',
+    shortcut: 'Shift+7',
     icon: ListOrdered,
     isActive: (e) => e.isActive('orderedList'),
     run: (e) => e.chain().focus().toggleOrderedList().run(),
@@ -107,6 +118,8 @@ const ACTIONS: ToolbarAction[] = [
   {
     id: 'blockquote',
     label: 'ข้อความอ้างอิง',
+    hint: () => 'หรือพิมพ์ > แล้วเว้นวรรคที่ต้นบรรทัด',
+    shortcut: 'Shift+B',
     icon: Quote,
     isActive: (e) => e.isActive('blockquote'),
     run: (e) => e.chain().focus().toggleBlockquote().run(),
@@ -114,6 +127,8 @@ const ACTIONS: ToolbarAction[] = [
   {
     id: 'codeBlock',
     label: 'บล็อกโค้ด',
+    hint: () => 'สำหรับโค้ดหลายบรรทัด หรือพิมพ์ ``` ที่ต้นบรรทัด',
+    shortcut: 'Alt+C',
     icon: SquareCode,
     isActive: (e) => e.isActive('codeBlock'),
     run: (e) => e.chain().focus().toggleCodeBlock().run(),
@@ -122,6 +137,8 @@ const ACTIONS: ToolbarAction[] = [
     id: 'math',
     label: 'แทรกสมการ',
     shortcut: 'Shift+M',
+    hint: () =>
+      'ครอบคำที่เลือกด้วย \\( \\) เช่น \\(x^2\\) จะแสดงเป็น x². สมการบรรทัดเดี่ยวใช้ \\[ … \\]',
     icon: Sigma,
     run: (e) => wrapInMath(e),
   },
@@ -171,6 +188,8 @@ const CLOZE_ACTION: ToolbarAction = {
   label: 'ซ่อนคำที่เลือก',
   text: 'ซ่อนคำ',
   shortcut: 'Shift+C',
+  hint: (mod) =>
+    `เลือกคำที่จะซ่อน แต่ละช่องได้ 1 การ์ด · ใส่คำใบ้ได้ เช่น {{c1::โตเกียว::เมือง}} · ${mod}+Shift+Alt+C ซ่อนอีกคำในการ์ดเดียวกัน`,
   icon: SquareDashedText,
   run: (e) => wrapInCloze(e),
 }
@@ -348,51 +367,70 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
   }
 
   return (
-    <div
-      role="toolbar"
-      tabIndex={-1}
-      aria-label="จัดรูปแบบข้อความ"
-      onKeyDown={handleKeyDown}
-      className="flex flex-wrap gap-0.5 border-b border-border bg-muted/40 px-2 py-1.5"
-    >
-      {actions.map((action, index) => {
-        const Icon = action.icon
-        const pressed = active?.[index] ?? false
-        const title = action.shortcut
-          ? `${action.label} (${modKey}+${action.shortcut})`
-          : action.label
-        return (
-          <button
-            key={action.id}
-            ref={(node) => {
-              buttonsRef.current[index] = node
-            }}
-            type="button"
-            tabIndex={index === focusIndex ? 0 : -1}
-            aria-label={action.label}
-            aria-pressed={action.isActive ? pressed : undefined}
-            title={title}
-            // Keep the text selection: act on click without stealing focus first.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              setFocusIndex(index)
-              action.run(editor)
-            }}
-            className={cn(
-              'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-              action.text && 'px-2',
-              pressed && 'bg-secondary text-foreground',
-            )}
-          >
-            <Icon className="size-4" aria-hidden />
-            {action.text && (
-              <span aria-hidden className="text-xs font-semibold">
-                {action.text}
-              </span>
-            )}
-          </button>
-        )
-      })}
-    </div>
+    <TooltipProvider>
+      <div
+        role="toolbar"
+        tabIndex={-1}
+        aria-label="จัดรูปแบบข้อความ"
+        onKeyDown={handleKeyDown}
+        className="flex flex-wrap gap-0.5 border-b border-border bg-muted/40 px-2 py-1.5"
+      >
+        {actions.map((action, index) => {
+          const Icon = action.icon
+          const pressed = active?.[index] ?? false
+          return (
+            <Tooltip
+              key={action.id}
+              content={<ActionTip action={action} modKey={modKey} />}
+            >
+              <button
+                ref={(node) => {
+                  buttonsRef.current[index] = node
+                }}
+                type="button"
+                tabIndex={index === focusIndex ? 0 : -1}
+                aria-label={action.label}
+                aria-pressed={action.isActive ? pressed : undefined}
+                // Keep the text selection: act on click without stealing focus first.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setFocusIndex(index)
+                  action.run(editor)
+                }}
+                className={cn(
+                  'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                  action.text && 'px-2',
+                  pressed && 'bg-secondary text-foreground',
+                )}
+              >
+                <Icon className="size-4" aria-hidden />
+                {action.text && (
+                  <span aria-hidden className="text-xs font-semibold">
+                    {action.text}
+                  </span>
+                )}
+              </button>
+            </Tooltip>
+          )
+        })}
+      </div>
+    </TooltipProvider>
+  )
+}
+
+/** Tooltip text for a toolbar button: its name, shortcut and a short how-to. */
+function ActionTip({ action, modKey }: { action: ToolbarAction; modKey: string }) {
+  return (
+    <>
+      <span className="font-semibold">{action.label}</span>
+      {action.shortcut && (
+        <kbd className="ml-2 rounded-md bg-background/15 px-1.5 py-0.5 font-mono text-[11px]">
+          {modKey}+{action.shortcut}
+        </kbd>
+      )}
+      {action.hint && (
+        <span className="mt-1 block text-background/80">{action.hint(modKey)}</span>
+      )}
+    </>
   )
 }

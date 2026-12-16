@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { db } from '@/db/db'
@@ -25,6 +25,25 @@ beforeEach(async () => {
 })
 
 describe('editor help', () => {
+  it('shows a toolbar tooltip with the shortcut and a tip on keyboard focus', async () => {
+    const user = userEvent.setup()
+    const deck = await createDeck({ name: 'Help' })
+    renderAt(`/app/decks/${deck.id}`)
+
+    const toolbar = (await screen.findAllByRole('toolbar', { name: 'จัดรูปแบบข้อความ' }))[0]!
+    within(toolbar).getByRole('button', { name: 'ตัวหนา' }).focus()
+    await user.keyboard('{End}')
+    const maths = within(toolbar).getByRole('button', { name: 'แทรกสมการ' })
+    expect(maths).toHaveFocus()
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip).toHaveTextContent('แทรกสมการ')
+    expect(tooltip).toHaveTextContent('Ctrl+Shift+M')
+    expect(tooltip).toHaveTextContent('\\(x^2\\)')
+    // The native title is gone, so the text is not read twice.
+    expect(maths).not.toHaveAttribute('title')
+  })
+
   it('changes the empty-field hints when the note type changes', async () => {
     const user = userEvent.setup()
     const deck = await createDeck({ name: 'Help' })
