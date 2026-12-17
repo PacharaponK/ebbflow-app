@@ -1,5 +1,5 @@
-import { ArrowLeft, PartyPopper, Plus, Undo2 } from 'lucide-react'
-import { useCallback, useEffect, useRef } from 'react'
+import { ArrowLeft, Info, PartyPopper, Plus, Undo2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { RichContent } from '@/components/RichContent'
 import { Seo } from '@/components/Seo'
@@ -11,6 +11,7 @@ import {
   primaryButton,
   secondaryButton,
 } from '@/features/app-shell/styles'
+import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
 import { DueCounts } from '@/features/decks/DueCounts'
 import { renderCloze } from '@/lib/cloze'
 import { isBlankHtml } from '@/lib/html'
@@ -123,6 +124,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
   const session = useReviewSession(deckId)
   const { data, current, revealed, reveal, rate, undo, canUndo } = session
   const hasInteractedRef = useRef(false)
+  const [infoOpen, setInfoOpen] = useState(false)
 
   const handleReveal = useCallback(() => {
     hasInteractedRef.current = true
@@ -146,6 +148,8 @@ function ReviewScreen({ deckId }: { deckId: string }) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (isTypingTarget(event.target)) return
+      // The card info dialog has the keyboard while it is open.
+      if (document.querySelector('dialog[open]')) return
       const mod = event.ctrlKey || event.metaKey
 
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
@@ -154,6 +158,13 @@ function ReviewScreen({ deckId }: { deckId: string }) {
         return
       }
       if (mod || event.altKey) return
+
+      // By key position, so it also works with a Thai keyboard layout.
+      if (event.code === 'KeyI' && current && !event.repeat) {
+        event.preventDefault()
+        setInfoOpen(true)
+        return
+      }
 
       if (event.key === ' ' || event.code === 'Space') {
         if (!current) return
@@ -217,9 +228,14 @@ function ReviewScreen({ deckId }: { deckId: string }) {
             onReveal={handleReveal}
             onRate={handleRate}
             onUndo={handleUndo}
+            onInfo={() => setInfoOpen(true)}
           />
         )}
       </section>
+      <CardInfoDialog
+        cardId={infoOpen && current ? current.id : null}
+        onClose={() => setInfoOpen(false)}
+      />
     </>
   )
 }
@@ -230,12 +246,14 @@ function ReviewBody({
   onReveal,
   onRate,
   onUndo,
+  onInfo,
 }: {
   session: ReviewSession
   hasInteractedRef: React.RefObject<boolean>
   onReveal: () => void
   onRate: (rating: Rating) => Promise<void>
   onUndo: () => Promise<void>
+  onInfo: () => void
 }) {
   const { data, queue, current, previews, revealed, canUndo, error } = session
   if (!data || !queue) return null
@@ -258,15 +276,27 @@ function ReviewBody({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DueCounts counts={queue.counts} />
+          {current && (
+            <button
+              type="button"
+              className={cn(ghostButton, 'max-sm:px-2.5')}
+              onClick={onInfo}
+              aria-keyshortcuts="I"
+              title="ข้อมูลการ์ด (I)"
+            >
+              <Info className="size-4" aria-hidden="true" />
+              <span className="max-sm:sr-only">ข้อมูลการ์ด</span>
+            </button>
+          )}
           <button
             type="button"
-            className={ghostButton}
+            className={cn(ghostButton, 'max-sm:px-2.5')}
             onClick={() => void onUndo()}
             disabled={!canUndo}
             title={`เลิกทำ (${modKey}+Z)`}
           >
             <Undo2 className="size-4" aria-hidden="true" />
-            เลิกทำ
+            <span className="max-sm:sr-only">เลิกทำ</span>
           </button>
         </div>
       </header>

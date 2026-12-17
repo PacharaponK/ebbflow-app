@@ -3,6 +3,7 @@ import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
   FolderInput,
+  Info,
   Pause,
   Pencil,
   Play,
@@ -14,6 +15,7 @@ import {
 import { type FormEvent, useDeferredValue, useId, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Seo } from '@/components/Seo'
+import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
 import {
   addTagsToNotes,
   deleteNotes,
@@ -132,6 +134,7 @@ export function BrowsePage() {
   }, [data, deferredQuery, deck, status, now, sort, direction])
 
   const [selected, setSelected] = useState<ReadonlySet<ID>>(() => new Set())
+  const [infoCardId, setInfoCardId] = useState<ID | null>(null)
   const selectedRows = results.filter((row) => selected.has(row.card.id))
   const allSelected = results.length > 0 && selectedRows.length === results.length
 
@@ -373,6 +376,7 @@ export function BrowsePage() {
                       selected={selected.has(row.card.id)}
                       onToggle={() => toggleRow(row.card.id)}
                       onTag={(tag) => update({ q: addTerm(query, 'tag', tag) })}
+                      onInfo={() => setInfoCardId(row.card.id)}
                     />
                   ))}
                 </ul>
@@ -392,6 +396,7 @@ export function BrowsePage() {
           </>
         )}
       </section>
+      <CardInfoDialog cardId={infoCardId} onClose={() => setInfoCardId(null)} />
     </>
   )
 }
@@ -445,12 +450,14 @@ function CardRow({
   selected,
   onToggle,
   onTag,
+  onInfo,
 }: {
   row: BrowseRow
   now: number
   selected: boolean
   onToggle: () => void
   onTag: (tag: string) => void
+  onInfo: () => void
 }) {
   const { card, note, deck } = row
   const { question, answer } = useMemo(() => cardPreview(note, card), [note, card])
@@ -514,14 +521,25 @@ function CardRow({
           ))}
         </div>
       </div>
-      <Link
-        to={`/app/decks/${deck.id}?edit=${note.id}`}
-        className={cn(ghostButton, '-my-1 shrink-0')}
-        aria-label={`แก้ไข โน้ต ${question}`}
-      >
-        <Pencil className="size-3.5" aria-hidden="true" />
-        <span className="max-sm:sr-only">แก้ไข</span>
-      </Link>
+      <div className="-my-1 flex shrink-0 flex-col gap-1 sm:flex-row">
+        <button
+          type="button"
+          className={ghostButton}
+          onClick={onInfo}
+          aria-label={`ข้อมูล การ์ด ${question}`}
+        >
+          <Info className="size-3.5" aria-hidden="true" />
+          <span className="max-sm:sr-only">ข้อมูล</span>
+        </button>
+        <Link
+          to={`/app/decks/${deck.id}?edit=${note.id}`}
+          className={ghostButton}
+          aria-label={`แก้ไข โน้ต ${question}`}
+        >
+          <Pencil className="size-3.5" aria-hidden="true" />
+          <span className="max-sm:sr-only">แก้ไข</span>
+        </Link>
+      </div>
     </li>
   )
 }

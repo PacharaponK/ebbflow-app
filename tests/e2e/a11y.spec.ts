@@ -73,6 +73,14 @@ async function visitEveryPage(page: Page) {
     .first()
     .check()
   await expectNoViolations(page, 'card browser')
+  await page
+    .getByRole('button', { name: /^ข้อมูล การ์ด/ })
+    .first()
+    .click()
+  await expect(page.getByRole('dialog', { name: 'ข้อมูลการ์ด' })).toBeVisible()
+  await expectNoViolations(page, 'card info')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
 
   await page.goto('/app/import')
   await page.getByLabel('เลือกไฟล์ .apkg').setInputFiles('tests/e2e/fixtures/japanese.apkg')
