@@ -1,6 +1,7 @@
 import { db, type EbbflowDB } from '@/db/db'
 import type { Card, Deck, DeckConfig, Note, ReviewLog } from '@/db/types'
 import { mediaNamesIn } from './media'
+import { downloadFile } from './download'
 
 /** An image in a backup: its stored name, type and bytes as base64. */
 export interface BackupMedia {
@@ -112,16 +113,10 @@ export async function downloadBackup(
 ): Promise<{ deckCount: number; cardCount: number }> {
   const payload = await buildBackupPayload(database)
   const json = JSON.stringify(payload, null, 2)
-  const blob = new Blob([json], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const dateStamp = payload.exportedAt.slice(0, 10)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `ebbflow-backup-${dateStamp}.json`
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
+  downloadFile(
+    new Blob([json], { type: 'application/json' }),
+    `ebbflow-backup-${payload.exportedAt.slice(0, 10)}.json`,
+  )
   return {
     deckCount: payload.decks.length,
     cardCount: payload.cards.length,
