@@ -466,6 +466,7 @@ describe('deck options', () => {
     learningSteps: ['2m' as const],
     relearningSteps: [],
     maximumInterval: 365,
+    allowModelOverride: false,
   }
 
   it('gives a deck on the default settings its own copy', async () => {

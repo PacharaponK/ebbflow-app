@@ -134,6 +134,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
     learningSteps: useId(),
     relearningSteps: useId(),
     maximumInterval: useId(),
+    skipSteps: useId(),
   }
   const [newPerDay, setNewPerDay] = useState(String(config.newPerDay))
   const [reviewsPerDay, setReviewsPerDay] = useState(String(config.reviewsPerDay))
@@ -143,6 +144,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
     formatSteps(config.relearningSteps),
   )
   const [maximumInterval, setMaximumInterval] = useState(String(config.maximumInterval))
+  const [skipSteps, setSkipSteps] = useState(config.allowModelOverride)
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -180,6 +182,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
       desiredRetention: retention / 100,
       learningSteps: parseSteps(learningSteps),
       relearningSteps: parseSteps(relearningSteps),
+      allowModelOverride: skipSteps,
     }
     const stepsError = 'ใช้ตัวเลขตามด้วย m, h หรือ d คั่นด้วยช่องว่าง เช่น 1m 10m'
     if (!options.learningSteps) next.learningSteps = stepsError
@@ -363,6 +366,26 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
             aria-invalid={invalid('relearningSteps')}
           />
         </Field>
+        <div className="flex flex-col gap-1.5">
+          <label className="flex items-start gap-2.5 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={skipSteps}
+              onChange={(e) => setSkipSteps(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+              aria-describedby={`${ids.skipSteps}-hint`}
+            />
+            ให้ FSRS ข้ามขั้นตอนที่เหลือได้ เมื่อคาดว่าคุณจำได้นานพอแล้ว
+          </label>
+          <p
+            id={`${ids.skipSteps}-hint`}
+            className="pl-6.5 text-sm text-muted-foreground"
+          >
+            เปิดไว้: ถ้าตอบ &quot;จำได้&quot; หรือ &quot;ง่าย&quot; แล้ว FSRS
+            คาดว่าคุณจะจำได้นานกว่าขั้นตอนถัดไป การ์ดจะไปทบทวนตามวันเลย ปิดไว้:
+            การ์ดจะผ่านทุกขั้นตอนก่อนเสมอ
+          </p>
+        </div>
       </fieldset>
 
       {formError && (
@@ -396,7 +419,8 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
         {DEFAULT_DECK_CONFIG.reviewsPerDay} ใบ · เป้าหมาย{' '}
         {Math.round(DEFAULT_DECK_CONFIG.desiredRetention * 100)}% · ขั้นตอน{' '}
         {formatSteps(DEFAULT_DECK_CONFIG.learningSteps)} /{' '}
-        {formatSteps(DEFAULT_DECK_CONFIG.relearningSteps)}
+        {formatSteps(DEFAULT_DECK_CONFIG.relearningSteps)} · ข้ามขั้นตอนได้{' '}
+        {DEFAULT_DECK_CONFIG.allowModelOverride ? 'เปิด' : 'ปิด'}
       </p>
     </form>
   )

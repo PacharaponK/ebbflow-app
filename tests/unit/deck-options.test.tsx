@@ -37,6 +37,9 @@ describe('deck options page', () => {
     const learning = screen.getByLabelText('ขั้นตอนเมื่อเรียนการ์ดใหม่')
     await user.clear(learning)
     await user.type(learning, '5m 1h')
+    const skip = screen.getByRole('checkbox', { name: /ให้ FSRS ข้ามขั้นตอนที่เหลือได้/ })
+    expect(skip).toBeChecked()
+    await user.click(skip)
     fireEvent.change(screen.getByLabelText('เป้าหมายการจำ: 90%'), {
       target: { value: '88' },
     })
@@ -51,6 +54,7 @@ describe('deck options page', () => {
       newPerDay: 8,
       learningSteps: ['5m', '1h'],
       desiredRetention: 0.88,
+      allowModelOverride: false,
     })
     expect((await getDeck(other.id))?.configId).toBe(DEFAULT_CONFIG_ID)
     expect(await screen.findByText('สำรับนี้มีการตั้งค่าของตัวเอง')).toBeInTheDocument()

@@ -155,6 +155,7 @@ export type DeckOptions = Pick<
   | 'learningSteps'
   | 'relearningSteps'
   | 'maximumInterval'
+  | 'allowModelOverride'
 >
 
 function requireWhole(value: number, min: number, max: number, message: string): number {
@@ -184,6 +185,7 @@ function validateOptions(options: DeckOptions): DeckOptions {
       36_500,
       'ระยะห่างสูงสุดต้องเป็น 1–36500 วัน',
     ),
+    allowModelOverride: Boolean(options.allowModelOverride),
   }
 }
 
