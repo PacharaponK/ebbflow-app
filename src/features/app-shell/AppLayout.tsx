@@ -1,4 +1,5 @@
 import {
+  ArrowDownUp,
   ArrowLeft,
   BookOpen,
   Layers,
@@ -210,6 +211,22 @@ export function AppLayout() {
               >
                 <Library className="size-4" aria-hidden="true" />
                 <span>สำรับพร้อมใช้งาน</span>
+              </NavLink>
+              <NavLink
+                to="/app/import"
+                end
+                className={({ isActive }) =>
+                  cn(
+                    'inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors',
+                    focusRing,
+                    isActive
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                  )
+                }
+              >
+                <ArrowDownUp className="size-4" aria-hidden="true" />
+                <span>นำเข้าและสำรองข้อมูล</span>
               </NavLink>
             </nav>
           </div>

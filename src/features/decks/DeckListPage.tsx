@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ChevronDown,
   ChevronRight,
-  Download,
+  ArrowDownUp,
   Library,
   Pencil,
   Play,
@@ -14,7 +14,6 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 
 import { Link } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { deleteDeck, restoreDeck, updateDeck } from '@/db/repositories'
-import { downloadBackup } from '@/lib/backup'
 import { type DeckNode, DECK_SEPARATOR, flattenTree, leafName } from '@/lib/deck-tree'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
@@ -69,21 +68,7 @@ export function DeckListPage() {
   const now = useNow()
   const overview = useLiveQuery(() => loadDeckOverview(now), [now])
   const [collapsed, toggleCollapsed] = useCollapsedDecks()
-  const [exporting, setExporting] = useState(false)
   const totalDecks = overview?.summaries.size ?? 0
-
-  async function handleExportBackup() {
-    if (exporting || totalDecks === 0) return
-    setExporting(true)
-    try {
-      const { deckCount, cardCount } = await downloadBackup()
-      toast.success('ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว', `${deckCount} สำรับ · ${cardCount} การ์ด`)
-    } catch (err) {
-      toast.error(errorMessage(err))
-    } finally {
-      setExporting(false)
-    }
-  }
 
   return (
     <>
@@ -97,15 +82,10 @@ export function DeckListPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleExportBackup()}
-              disabled={totalDecks === 0 || exporting}
-              className={secondaryButton}
-            >
-              <Download className="size-4" aria-hidden="true" />
-              {exporting ? 'กำลังสำรอง…' : 'สำรองข้อมูล'}
-            </button>
+            <Link to="/app/import" className={secondaryButton}>
+              <ArrowDownUp className="size-4" aria-hidden="true" />
+              นำเข้าและสำรองข้อมูล
+            </Link>
             <Link to="/app/starter-decks" className={secondaryButton}>
               <Library className="size-4" aria-hidden="true" />
               สำรับพร้อมใช้งาน
