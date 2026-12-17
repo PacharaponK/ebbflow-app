@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { Toaster } from '@/components/Toaster'
@@ -57,7 +57,8 @@ describe('deck options page', () => {
 
     await user.click(screen.getByRole('button', { name: 'คืนค่าเริ่มต้น' }))
     expect(await screen.findByText('คืนค่าเริ่มต้นแล้ว')).toBeInTheDocument()
-    expect(await screen.findByLabelText('การ์ดใหม่ต่อวัน')).toHaveValue(20)
+    // The form takes the reset values a moment after the message appears.
+    await waitFor(() => expect(screen.getByLabelText('การ์ดใหม่ต่อวัน')).toHaveValue(20))
     expect((await getDeck(deck.id))?.configId).toBe(DEFAULT_CONFIG_ID)
   })
 
