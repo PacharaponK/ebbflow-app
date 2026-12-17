@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures.ts'
 
 // The core loop in a real browser: create a deck, add a formatted card, review it, and see
 // the result survive a reload (it lives in IndexedDB). Each test gets a fresh browser
@@ -218,7 +218,7 @@ test('paste and drop images into a card and see them on review', async ({ page }
   const prompt = page.getByTestId('card-prompt').locator('img')
   await expect(prompt).toHaveAttribute('src', /^blob:/)
   await expect
-    .poll(() => prompt.evaluate((img) => (img as { naturalWidth: number }).naturalWidth))
+    .poll(() => prompt.evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBe(1600)
   await page.getByRole('button', { name: /แสดงคำตอบ/ }).click()
   await expect(page.getByTestId('card-answer').locator('img')).toHaveAttribute(
@@ -331,7 +331,7 @@ test('import an Anki deck and review its cards with their pictures', async ({ pa
   await expect(picture).toBeVisible()
   // The picture loads from the device's storage a moment after the card shows.
   await expect
-    .poll(() => picture.evaluate((img) => (img as { naturalWidth: number }).naturalWidth))
+    .poll(() => picture.evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBe(1)
 
   // Importing the same file again adds nothing.

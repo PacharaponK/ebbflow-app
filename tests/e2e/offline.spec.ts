@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 
 // After one visit the service worker has saved the app, so it opens and works with the
 // network off: the cards live on the device. The browser must also see it as installable.

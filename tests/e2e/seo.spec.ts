@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 
 // What crawlers and link-preview bots see: the raw HTML, with no JavaScript executed.
 

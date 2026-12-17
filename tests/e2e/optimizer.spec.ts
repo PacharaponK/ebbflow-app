@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
 
 // The simulated learner uses the app's scheduler, which is browser code that this Node
 // project does not type-check: Playwright compiles it when the test runs.

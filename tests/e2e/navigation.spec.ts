@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures.ts'
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = []

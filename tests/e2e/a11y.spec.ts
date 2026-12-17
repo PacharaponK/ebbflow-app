@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures.ts'
 
 // Automated WCAG 2.1 AA checks (plus axe best practices) on every page, in light and dark
 // mode, on a desktop and on a phone. Automated checks catch only part of what matters; the
