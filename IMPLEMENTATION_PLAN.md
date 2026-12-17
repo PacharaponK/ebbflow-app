@@ -391,18 +391,18 @@ Each phase ends with a usable build.
 
 ### Phase 3 — Import/Export and PWA
 
-- [ ] CSV import (column mapping UI)
-- [ ] `.apkg` import in a Web Worker:
-  1. Unzip with JSZip → find `collection.anki21` / `collection.anki2` (newer exports may use `collection.anki21b`, which is zstd-compressed, so handle or reject it with a clear message)
+- [x] CSV import (column mapping UI) — import page, `src/lib/import/csv.ts`
+- [x] `.apkg` import in a Web Worker (`src/lib/import/apkg.ts`, `apkg.worker.ts`):
+  1. Unzip with fflate → find `collection.anki21` / `collection.anki2` (newer exports may use `collection.anki21b`, which is zstd-compressed, so handle or reject it with a clear message)
   2. Open with sql.js → read the `notes`, `cards`, `revlog` and `col` (models, decks) tables
-  3. Map Basic/Cloze models. Other models fall back to "first field → front, rest → back"
+  3. Map Basic/Cloze models. Other models follow their first card template (front fields → front, fields the answer adds → back), falling back to "first field → front, rest → back"
   4. Import media via the `media` JSON mapping
   5. **Import `revlog`**, which gives real review history for the optimiser
-- [ ] JSON full backup / restore — backup (download) done: `src/lib/backup.ts`, button on the deck list; restore not built yet
-- [ ] PWA: manifest, icons, service worker, offline fallback, install prompt — manifest and icons done (`public/manifest.webmanifest`); no service worker, offline fallback or install prompt yet
+- [x] JSON full backup / restore — `src/lib/backup.ts`, `src/lib/import/backup-file.ts`, on the import page
+- [x] PWA: manifest, icons, service worker (`scripts/sw.js`, built by `service-worker.config.ts`), offline fallback (`public/offline.html`), install prompt (`src/lib/pwa.ts`)
 - [x] Request persistent storage (`navigator.storage.persist()`) so the browser does not evict data — on creating or installing a deck
 
-**Exit criteria:** a public shared deck imports successfully, the app works with the network disabled, and Lighthouse PWA checks pass.
+**Exit criteria:** a public shared deck imports successfully, the app works with the network disabled, and Lighthouse PWA checks pass. — Met 2026-12-17 (see TASKS.md; Chrome's installability check replaces Lighthouse's removed PWA category).
 
 ### Phase 4 — Statistics and Optimiser
 

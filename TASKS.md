@@ -30,20 +30,21 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 
 ## Phase 3: Import/export and offline
 
-- [ ] **Restore from backup**: read a backup file (versions 1–3, including images), validate it,
-      confirm before replacing or merging data
-- [ ] **CSV import** with a column-mapping screen (front/back/tags, deck, note type)
-- [ ] **`.apkg` import** in a Web Worker
-  - [ ] Unzip (JSZip), find `collection.anki21` / `collection.anki2`; handle zstd `collection.anki21b`
-        or reject it with a clear message
-  - [ ] Read `notes`, `cards`, `revlog`, `col` with sql.js
-  - [ ] Map Basic and Cloze models; other models → first field front, rest back
-  - [ ] Import images through the `media` mapping
-  - [ ] Import review history (`revlog`) for the optimiser
-- [ ] **Offline app**: service worker, offline fallback page, install prompt
-      (manifest and icons already exist)
-- [ ] Exit check: a public shared deck imports; the app works with the network off;
-      Lighthouse PWA checks pass
+- [x] **Restore from backup**: read a backup file (versions 1–3, including images), validate it,
+      confirm before replacing or merging data — import page, merge or replace with undo
+- [x] **CSV import** with a column-mapping screen (front/back/tags, deck, note type)
+- [x] **`.apkg` import** in a Web Worker
+  - [x] Unzip (fflate), find `collection.anki21` / `collection.anki2`; read zstd `collection.anki21b`
+  - [x] Read `notes`, `cards`, `revlog`, `col` (or the newer note type tables) with sql.js
+  - [x] Map Basic, reversed and Cloze models; other models follow their first card template
+        (fields on its front → front, fields its answer adds → back)
+  - [x] Import images through the `media` mapping (only images notes show)
+  - [x] Import review history (`revlog`) for the optimiser
+- [x] **Offline app**: service worker, offline fallback page, install prompt
+- [x] Exit check: public shared decks from GitHub import (B1 Goethe 2,871 notes, TOPIK I with
+      411 images, Dota 2 with nested decks); the app works with the network off
+      (`tests/e2e/offline.spec.ts`); Chrome reports the app installable. Lighthouse dropped its
+      PWA category in v12, so Chrome's installability check stands in for it
 
 ## Phase 4: Statistics and optimiser
 
@@ -79,7 +80,7 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 - [ ] Property tests (fast-check) for scheduler invariants: due in the future, stability > 0,
       difficulty within [1, 10]
 - [ ] Benchmarks for queue build and stats at 10k and 50k cards
-- [ ] Component tests for the deck options form (once it exists)
+- [x] Component tests for the deck options form (`tests/unit/deck-options.test.tsx`)
 
 ## Non-functional requirements (plan §9)
 
@@ -92,6 +93,9 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 
 ## Follow-ups from recent work
 
+- [ ] Play sounds in cards: Anki imports drop `[sound:…]` today (the import page says so)
+- [ ] Anki note types with their own reverse template import only the first card of each note
+- [ ] Export cards as CSV (listed as planned on the website)
 - [ ] Clean up stored images that no note uses any more (they stay in the database today)
 - [ ] Cloze toolbar button wraps to a second row in half-width fields (cosmetic)
 - [ ] Remove or merge `docs/TO-DO.md`: all five of its items are done
