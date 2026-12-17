@@ -26,6 +26,7 @@
     "site.config.ts",
     "service-worker.config.ts",
     "csp.config.ts",
+    "app-shell.config.ts",
     "playwright.config.ts",
     "tests/e2e",
     "tests/node"

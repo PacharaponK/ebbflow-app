@@ -7,6 +7,7 @@ import {
   publicRoutes,
   resolveSiteUrl,
 } from './site.config.ts'
+import { preloadAppShell } from './app-shell.config.ts'
 import { addContentSecurityPolicy } from './csp.config.ts'
 import { writeServiceWorker } from './service-worker.config.ts'
 
@@ -56,6 +57,12 @@ export default {
     await mkdir(clientDir, { recursive: true })
     viteConfig.logger.info(
       `SEO: wrote sitemap.xml, robots.txt and 404.html for ${siteUrl}`,
+    )
+
+    // Before the policy and the service worker, which both read the finished pages.
+    const preloads = await preloadAppShell(clientDir)
+    viteConfig.logger.info(
+      `App shell: the /app fallback now preloads ${preloads} more scripts`,
     )
 
     const pages = await addContentSecurityPolicy(clientDir)
