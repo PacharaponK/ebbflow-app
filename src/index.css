@@ -363,6 +363,31 @@
   font-size: 0.875em;
   color: var(--muted-foreground);
 }
+.rich-content .sound-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0 0.125em;
+  vertical-align: middle;
+  border-radius: 9999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.rich-content .sound-button:hover {
+  background: var(--color-secondary-hover);
+}
+.rich-content .sound-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+.rich-content .sound-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
 .rich-content img.ProseMirror-selectednode {
   outline: 3px solid color-mix(in oklab, var(--ring) 60%, transparent);
 }

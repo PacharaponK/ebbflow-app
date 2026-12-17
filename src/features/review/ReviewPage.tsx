@@ -15,6 +15,7 @@ import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
 import { DueCounts } from '@/features/decks/DueCounts'
 import { renderCloze } from '@/lib/cloze'
 import { isBlankHtml } from '@/lib/html'
+import { playSounds, soundNamesIn, stopSounds } from '@/lib/media'
 import { modKeyLabel } from '@/lib/platform'
 import { formatInterval } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -390,6 +391,33 @@ function CardView({
     }
   }, [revealed, hasInteractedRef])
 
+  // Sounds play by themselves like in Anki: the question's when the card shows, the
+  // answer's when it is revealed. R plays the side again.
+  const questionSounds = soundNamesIn(prompt).join('\n')
+  const answerSounds = revealed && showAnswer ? soundNamesIn(answer).join('\n') : ''
+  const hasSounds = questionSounds !== '' || answerSounds !== ''
+  useEffect(() => {
+    const names = revealed ? answerSounds : questionSounds
+    if (names) playSounds(names.split('\n'))
+    return stopSounds
+    // card.id: the next card plays its sounds even when they are the same files.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  }, [card.id, revealed, questionSounds, answerSounds])
+
+  useEffect(() => {
+    if (!hasSounds) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.code !== 'KeyR' || event.repeat || isTypingTarget(event.target)) return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      const names = [questionSounds, answerSounds].filter(Boolean).join('\n')
+      playSounds(names.split('\n'))
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [hasSounds, questionSounds, answerSounds])
+
   return (
     <div className="mt-4 flex flex-1 flex-col sm:mt-6">
       <article
@@ -463,6 +491,7 @@ function CardView({
             {/* Keyboard help only where there is likely a keyboard: not on phones or tablets. */}
             <p className="mt-2.5 text-center text-xs text-ink-faint pointer-coarse:hidden">
               กด 1–4 เพื่อให้คะแนน · Space แทน &quot;ดี&quot; · {modKey}+Z เลิกทำ
+              {hasSounds && ' · R เล่นเสียงอีกครั้ง'}
             </p>
           </>
         ) : (

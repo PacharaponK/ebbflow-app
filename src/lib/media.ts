@@ -1,7 +1,7 @@
 import { db, type EbbflowDB } from '@/db/db'
-import { isMediaName } from './media-name'
+import { isMediaName, isSoundName } from './media-name'
 
-export { isMediaName }
+export { isMediaName, isSoundName }
 
 /**
  * Images in note fields (§6.5). A field stores `<img src="name.png">`, as Anki does; the
@@ -29,14 +29,90 @@ const MAX_DIMENSION = 1600
 
 const IMG_SRC = /<img\b[^>]*?\ssrc="([^"]*)"[^>]*>/gi
 
-/** Names of the stored images a field's HTML uses, without duplicates. */
+/** `[sound:name]`, the way Anki writes a sound into a field; the name is checked apart. */
+const SOUND_REF = /\[sound:([^\]]*)\]/g
+
+/** Names of the stored sounds a field plays, in order, without duplicates. */
+export function soundNamesIn(html: string): string[] {
+  const names = new Set<string>()
+  for (const match of html.matchAll(SOUND_REF)) {
+    const name = match[1]
+    if (name && isSoundName(name)) names.add(name)
+  }
+  return [...names]
+}
+
+/** Names of the stored images and sounds a field's HTML uses, without duplicates. */
 export function mediaNamesIn(html: string): string[] {
   const names = new Set<string>()
   for (const match of html.matchAll(IMG_SRC)) {
     const name = match[1]
     if (name && isMediaName(name)) names.add(name)
   }
+  for (const name of soundNamesIn(html)) names.add(name)
   return [...names]
+}
+
+const PLAY_ICON =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>'
+
+/**
+ * Turns each `[sound:name]` in sanitised HTML into a play button (`data-sound`), disabled
+ * when the file is known to be missing. Names that are not stored-sound names stay as
+ * text, so nothing but a checked name ever reaches the markup.
+ */
+export function renderSoundButtons(
+  html: string,
+  urls: ReadonlyMap<string, string | null>,
+): string {
+  return html.replace(SOUND_REF, (text, name: string) => {
+    if (!isSoundName(name)) return text
+    return urls.get(name) === null
+      ? `<button type="button" class="sound-button" disabled title="ไม่พบไฟล์เสียง">${PLAY_ICON}<span class="sr-only">ไม่พบไฟล์เสียง</span></button>`
+      : `<button type="button" class="sound-button" data-sound="${name}" title="เล่นเสียง">${PLAY_ICON}<span class="sr-only">เล่นเสียง</span></button>`
+  })
+}
+
+let player: HTMLAudioElement | null = null
+let queue: string[] = []
+/** Bumped by every stop, so a file still loading for an older request is not played. */
+let generation = 0
+
+/** Stops whatever is playing and forgets what was queued. */
+export function stopSounds(): void {
+  generation++
+  queue = []
+  if (player) {
+    player.pause()
+    player.removeAttribute('src')
+  }
+}
+
+/**
+ * Plays stored sounds one after another, stopping anything already playing. Missing files
+ * are skipped; a browser that blocks playing before the page is used stays silent.
+ */
+export function playSounds(names: readonly string[]): void {
+  stopSounds()
+  queue = [...names]
+  void playNext()
+}
+
+async function playNext(): Promise<void> {
+  const name = queue.shift()
+  if (name === undefined || typeof Audio === 'undefined') return
+  const current = generation
+  const url = await getMediaUrl(name).catch(() => null)
+  if (current !== generation) return
+  if (!url) return playNext()
+  if (!player) {
+    player = new Audio()
+    player.addEventListener('ended', () => void playNext())
+  }
+  player.src = url
+  await player.play().catch(() => {
+    queue = []
+  })
 }
 
 /** True when the HTML contains an image. */

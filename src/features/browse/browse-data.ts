@@ -2,7 +2,7 @@ import { db } from '@/db/db'
 import { listDecks } from '@/db/repositories'
 import type { Card, Deck, ID, Note } from '@/db/types'
 import { renderCloze, revealClozes } from '@/lib/cloze'
-import { htmlToText, previewText } from '@/lib/html'
+import { htmlToText, previewText, stripSounds } from '@/lib/html'
 import type { BrowseRow } from './card-search'
 
 export interface BrowseData {
@@ -37,7 +37,9 @@ export async function loadBrowseData(): Promise<BrowseData> {
 
 function searchText(note: Note): string {
   return Object.entries(note.fields)
-    .map(([name, html]) => htmlToText(name === 'Text' ? revealClozes(html) : html))
+    .map(([name, html]) =>
+      htmlToText(stripSounds(name === 'Text' ? revealClozes(html) : html)),
+    )
     .join('\n')
     .toLocaleLowerCase()
 }

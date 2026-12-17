@@ -92,9 +92,17 @@ export function isBlankHtml(html: string): boolean {
   return htmlToText(html) === '' && !/<img\b/i.test(sanitizeHtml(html))
 }
 
-/** One-line text for lists and labels; an image shows as "(รูปภาพ)". */
+/** Replaces `[sound:…]` references with a space, for text that does not play them. */
+export const stripSounds = (html: string): string =>
+  html.replace(/\[sound:[^\]]*\]/g, ' ')
+
+/** One-line text for lists and labels; an image shows as "(รูปภาพ)", a sound as "(เสียง)". */
 export function previewText(html: string): string {
-  const text = htmlToText(html)
-  if (!/<img\b/i.test(sanitizeHtml(html))) return text
-  return text ? `${text} (รูปภาพ)` : '(รูปภาพ)'
+  const withoutSounds = stripSounds(html)
+  const text = htmlToText(withoutSounds).replace(/[ \t]{2,}/g, ' ')
+  const marks = [
+    ...(/<img\b/i.test(sanitizeHtml(html)) ? ['(รูปภาพ)'] : []),
+    ...(withoutSounds === html ? [] : ['(เสียง)']),
+  ]
+  return [text, ...marks].filter(Boolean).join(' ')
 }

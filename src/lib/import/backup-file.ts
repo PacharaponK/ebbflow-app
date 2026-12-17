@@ -10,7 +10,7 @@ import type {
   Step,
 } from '@/db/types'
 import { textToHtml } from '@/lib/html'
-import { isMediaName } from '@/lib/media-name'
+import { isMediaName, isSoundName } from '@/lib/media-name'
 import { DEFAULT_DECK_CONFIG } from '@/scheduler/defaults'
 import { parseSteps } from '@/scheduler/steps'
 import type { ImportBundle } from './collection'
@@ -215,9 +215,11 @@ function mediaFrom(item: unknown, i: number): ImportBundle['media'][number] {
   if (
     !isObject(item) ||
     !str(item.name) ||
-    !isMediaName(item.name) ||
     !str(item.mime) ||
-    !item.mime.startsWith('image/') ||
+    !(
+      (isMediaName(item.name) && item.mime.startsWith('image/')) ||
+      (isSoundName(item.name) && item.mime.startsWith('audio/'))
+    ) ||
     typeof item.data !== 'string'
   )
     fail('รูปภาพ', i)

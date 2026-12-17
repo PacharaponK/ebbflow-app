@@ -10,3 +10,14 @@ const MEDIA_NAME =
 export function isMediaName(src: string): boolean {
   return MEDIA_NAME.test(src)
 }
+
+/**
+ * A stored sound's file name, as `[sound:name]` in a field (Anki's way of writing it): a
+ * plain name with an audio extension, under the same rules as image names.
+ */
+const SOUND_NAME =
+  /^(?!\.)[^/\\:?#"'<>&\s[\]][^/\\:?#"'<>&[\]]*\.(?:mp3|ogg|oga|opus|wav|m4a|aac|flac|webm)$/i
+
+export function isSoundName(name: string): boolean {
+  return SOUND_NAME.test(name)
+}
