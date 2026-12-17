@@ -37,6 +37,19 @@
   --eb-learn-ink: #8a4d05;
   --eb-review-ink: #19724b;
   --eb-relearn-ink: #b3284c;
+  /* Statistics charts: validated with the data-viz palette checks (light surface #fff). */
+  --viz-new: #257de0;
+  --viz-learning: #f47230;
+  --viz-review: #00b894;
+  --viz-relearning: #f2a600;
+  --viz-mature: #6a4ce2;
+  --viz-bar: #257de0;
+  --viz-heat-1: #cce3fd;
+  --viz-heat-2: #84b9f3;
+  --viz-heat-3: #338ced;
+  --viz-heat-4: #1757ac;
+  --viz-grid: #ece2d6;
+  --viz-axis: #c9b8a6;
   --eb-heat-0: #f3e6d6;
   --eb-heat-1: #e6d1bd;
   --eb-heat-2: #c9a79d;
@@ -109,6 +122,18 @@
   --eb-learn-ink: #f8c47e;
   --eb-review-ink: #6ddcaa;
   --eb-relearn-ink: #f79ac4;
+  --viz-new: #338ced;
+  --viz-learning: #e76624;
+  --viz-review: #00a888;
+  --viz-relearning: #d28e05;
+  --viz-mature: #9887ef;
+  --viz-bar: #338ced;
+  --viz-heat-1: #0f4a96;
+  --viz-heat-2: #1b64be;
+  --viz-heat-3: #519ced;
+  --viz-heat-4: #b6d5f8;
+  --viz-grid: #342334;
+  --viz-axis: #5a405a;
   --eb-heat-0: #1e121e;
   --eb-heat-1: #332033;
   --eb-heat-2: #5b3b5b;

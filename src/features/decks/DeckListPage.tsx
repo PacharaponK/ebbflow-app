@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronRight,
   ArrowDownUp,
+  ChartColumn,
   Library,
   Pencil,
   Play,
@@ -82,6 +83,10 @@ export function DeckListPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Link to="/app/stats" className={secondaryButton}>
+              <ChartColumn className="size-4" aria-hidden="true" />
+              สถิติ
+            </Link>
             <Link to="/app/import" className={secondaryButton}>
               <ArrowDownUp className="size-4" aria-hidden="true" />
               นำเข้าและสำรองข้อมูล

@@ -13,6 +13,7 @@ export default [
     route('browse', 'routes/app-browse.tsx'),
     route('starter-decks', 'routes/app-starter-decks.tsx'),
     route('import', 'routes/app-import.tsx'),
+    route('stats', 'routes/app-stats.tsx'),
     route('decks/new', 'routes/app-deck-new.tsx'),
     route('decks/:deckId', 'routes/app-deck.tsx'),
     route('decks/:deckId/options', 'routes/app-deck-options.tsx'),

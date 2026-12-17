@@ -91,6 +91,14 @@ async function visitEveryPage(page: Page) {
   await page.getByRole('button', { name: /^แสดงคำตอบ/ }).click()
   await expect(page.getByRole('group', { name: 'ให้คะแนนความจำ' })).toBeVisible()
   await expectNoViolations(page, 'review answer')
+  await page.getByRole('button', { name: /^ดี/ }).click()
+  await expect(page.getByRole('group', { name: 'ให้คะแนนความจำ' })).toBeHidden()
+
+  await page.goto('/app/stats')
+  const memory = page.getByRole('region', { name: 'ความจำของการ์ด' })
+  await expect(memory).toBeVisible()
+  await memory.getByText('ดูเป็นตาราง').first().click()
+  await expectNoViolations(page, 'statistics')
 }
 
 // Pages fade sections in as they scroll into view; with reduced motion they appear at once,
