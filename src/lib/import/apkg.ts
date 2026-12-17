@@ -30,8 +30,8 @@ import { protoBytes, protoNumber, protoString, readMessage } from './protobuf'
  * Supported: the older package (`collection.anki2`/`.anki21`, SQLite with JSON models) and
  * the newer one (`meta` + zstd-compressed `collection.anki21b`, protobuf media list).
  * Basic, Basic + reversed and Cloze map to the same note types here; any other note type
- * becomes Basic, its first field the front and the other fields the back. Images come
- * along; sounds and other files are left out, since cards here cannot play them.
+ * becomes Basic, its first field the front and the other fields the back. Images and
+ * sounds the notes use come along; other files are left out.
  */
 
 export interface AnkiSummary {
@@ -40,10 +40,11 @@ export interface AnkiSummary {
   cards: number
   reviews: number
   images: number
+  sounds: number
   /** Notes that could not become cards (an empty front, a cloze with nothing hidden). */
   skippedNotes: number
-  /** Notes that had sounds, which were removed. */
-  removedSounds: number
+  /** Notes with a sound that could not come along (missing, too large or an unknown type). */
+  missingSounds: number
   /** Cards with review progress (not new). */
   scheduledCards: number
   /** Cards whose memory had to be estimated from their interval, without full history. */
@@ -73,6 +74,21 @@ const IMAGE_MIME: Record<string, string> = {
   svg: 'image/svg+xml',
   bmp: 'image/bmp',
 }
+
+const AUDIO_MIME: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  flac: 'audio/flac',
+  webm: 'audio/webm',
+}
+
+/** Larger sound files (long recordings, whole lectures) are left out. */
+export const MAX_SOUND_BYTES = 10 * 1024 * 1024
 
 interface Model {
   cloze: boolean
@@ -421,7 +437,7 @@ function readDecks(database: Database): Map<number, string> {
 const extensionOf = (name: string) =>
   /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? ''
 
-const SOUND = /\[sound:[^\]]*\]/g
+const SOUND = /\[sound:([^\]]*)\]/g
 const IMG_SRC = /(<img\b[^>]*?\ssrc\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi
 
 /** %-decoding that leaves text it cannot decode as it is ("100%.png"). */
@@ -450,10 +466,24 @@ function decodeEntities(text: string): string {
     .replace(/&gt;/g, '>')
 }
 
-/** Points images at their stored names and drops sounds. */
+/** The sound names a field plays, as written and with HTML entities decoded. */
+function soundSources(html: string): string[] {
+  return [...html.matchAll(SOUND)].flatMap((match) => [
+    match[1]!,
+    decodeEntities(match[1]!),
+  ])
+}
+
+const storedName = (name: string, names: ReadonlyMap<string, string>) =>
+  names.get(name) ?? names.get(decodeEntities(name))
+
+/** Points images and sounds at their stored names; a sound that did not come along goes. */
 function rewriteField(html: string, names: ReadonlyMap<string, string>): string {
   return html
-    .replace(SOUND, '')
+    .replace(SOUND, (_match, name: string) => {
+      const stored = storedName(name, names)
+      return stored ? `[sound:${stored}]` : ''
+    })
     .replace(IMG_SRC, (match, start: string, dq?: string, sq?: string, bare?: string) => {
       const original = decodeEntities(dq ?? sq ?? bare ?? '')
       const stored = names.get(original) ?? names.get(safeDecode(original))
@@ -465,6 +495,7 @@ function isBlank(html: string): boolean {
   return (
     html
       .replace(/<img\b/gi, 'x<')
+      .replace(SOUND, 'x')
       .replace(/<[^>]*>/g, '')
       .replace(/&nbsp;/g, ' ')
       .trim() === ''
@@ -583,22 +614,28 @@ export async function readAnkiPackage(
       'select id, cid, ease, time, type from revlog order by id',
     )
 
-    // Images the notes show, renamed by their content like pasted images (Anki names may
-    // hold any text). Sounds and unused files are never unpacked.
+    // Images and sounds the notes use, renamed by their content like pasted images (Anki
+    // names may hold any text). Unused files are never unpacked.
     const shown = new Set(notes.flatMap((note) => imageSources(note.flds)))
-    const images = [...pkg.media].filter(
-      ([, name]) => shown.has(name) && IMAGE_MIME[extensionOf(name)],
-    )
-    const imageBytes = pkg.readMedia(new Set(images.map(([entry]) => entry)))
-    const imageNames = new Map<string, string>()
-    const media: ImportBundle['media'] = []
-    for (const [entry, name] of images) {
+    const played = new Set(notes.flatMap((note) => soundSources(note.flds)))
+    const mimeOf = (name: string) => {
       const extension = extensionOf(name)
-      const mime = IMAGE_MIME[extension]!
-      const bytes = imageBytes.get(entry)
+      if (shown.has(name) && IMAGE_MIME[extension]) return IMAGE_MIME[extension]
+      if (played.has(name) && AUDIO_MIME[extension]) return AUDIO_MIME[extension]
+      return undefined
+    }
+    const used = [...pkg.media].filter(([, name]) => mimeOf(name))
+    const mediaBytes = pkg.readMedia(new Set(used.map(([entry]) => entry)))
+    const mediaNames = new Map<string, string>()
+    const media: ImportBundle['media'] = []
+    for (const [entry, name] of used) {
+      const extension = extensionOf(name)
+      const mime = mimeOf(name)!
+      const bytes = mediaBytes.get(entry)
       if (!bytes) continue
+      if (mime.startsWith('audio/') && bytes.length > MAX_SOUND_BYTES) continue
       const stored = `${(await sha256Hex(bytes)).slice(0, 32)}.${extension === 'jpeg' ? 'jpg' : extension}`
-      imageNames.set(name, stored)
+      mediaNames.set(name, stored)
       if (!media.some((item) => item.name === stored)) {
         media.push({
           name: stored,
@@ -685,7 +722,7 @@ export async function readAnkiPackage(
     const bundleCards: Card[] = []
     const bundleLogs: ReviewLog[] = []
     let skippedNotes = 0
-    let removedSounds = 0
+    let missingSounds = 0
     let estimatedCards = 0
 
     for (const ankiNote of notes) {
@@ -697,11 +734,12 @@ export async function readAnkiPackage(
         skippedNotes++
         continue
       }
-      if (SOUND.test(ankiNote.flds)) removedSounds++
-      SOUND.lastIndex = 0
+      if (soundSources(ankiNote.flds).some((name) => !storedName(name, mediaNames))) {
+        missingSounds++
+      }
       const fields = ankiNote.flds
         .split('\x1f')
-        .map((field) => rewriteField(field, imageNames))
+        .map((field) => rewriteField(field, mediaNames))
       const join = (parts: string[]) =>
         parts.filter((field) => !isBlank(field)).join('<br><br>')
       const [first = '', ...rest] = fields
@@ -834,9 +872,10 @@ export async function readAnkiPackage(
         notes: bundleNotes.length,
         cards: bundleCards.length,
         reviews: bundleLogs.length,
-        images: media.length,
+        images: media.filter((item) => item.mime.startsWith('image/')).length,
+        sounds: media.filter((item) => item.mime.startsWith('audio/')).length,
         skippedNotes,
-        removedSounds,
+        missingSounds,
         scheduledCards: bundleCards.filter((card) => card.state !== CardState.New).length,
         estimatedCards,
         fsrsVersion,

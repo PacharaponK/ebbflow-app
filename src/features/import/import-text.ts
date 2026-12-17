@@ -15,7 +15,19 @@ export function describeResult(result: ImportResult): string {
       ? [`อัปเดต ${Math.max(result.cards.updated, result.notes.updated)} รายการ`]
       : []
   const logs = result.reviewLogs > 0 ? [`ประวัติการทบทวน ${result.reviewLogs} ครั้ง`] : []
-  const images = result.media > 0 ? [`รูปภาพ ${result.media} รูป`] : []
-  const all = [...added, ...updated, ...logs, ...images]
+  const all = [
+    ...added,
+    ...updated,
+    ...logs,
+    ...mediaText(result.media - result.sounds, result.sounds),
+  ]
   return all.length > 0 ? all.join(' · ') : 'ไม่มีอะไรใหม่ ข้อมูลในไฟล์มีอยู่แล้วทั้งหมด'
+}
+
+/** "รูปภาพ 2 รูป", "เสียง 3 ไฟล์": the parts that are not zero. */
+export function mediaText(images: number, sounds: number): string[] {
+  return [
+    ...(images > 0 ? [`รูปภาพ ${images} รูป`] : []),
+    ...(sounds > 0 ? [`เสียง ${sounds} ไฟล์`] : []),
+  ]
 }

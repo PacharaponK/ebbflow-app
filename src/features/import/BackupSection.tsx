@@ -18,7 +18,7 @@ import {
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { FilePicker } from './FilePicker'
-import { errorMessage, describeResult } from './import-text'
+import { describeResult, errorMessage, mediaText } from './import-text'
 
 type Mode = 'merge' | 'replace'
 
@@ -33,7 +33,8 @@ function summary(bundle: ImportBundle): string {
   ]
   if (bundle.reviewLogs.length > 0)
     parts.push(`ประวัติการทบทวน ${bundle.reviewLogs.length} ครั้ง`)
-  if (bundle.media.length > 0) parts.push(`รูปภาพ ${bundle.media.length} รูป`)
+  const sounds = bundle.media.filter((item) => item.mime.startsWith('audio/')).length
+  parts.push(...mediaText(bundle.media.length - sounds, sounds))
   return parts.join(' · ')
 }
 

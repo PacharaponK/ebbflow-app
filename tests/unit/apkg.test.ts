@@ -3,7 +3,7 @@ import { zipSync } from 'fflate'
 import { EbbflowDB } from '@/db/db'
 import { listDecks } from '@/db/repositories'
 import { CardState } from '@/db/types'
-import { ANKI_CONFIG_ID, readAnkiPackage } from '@/lib/import/apkg'
+import { ANKI_CONFIG_ID, MAX_SOUND_BYTES, readAnkiPackage } from '@/lib/import/apkg'
 import { writeBundle } from '@/lib/import/collection'
 import {
   BASIC,
@@ -96,16 +96,19 @@ describe.each([
       notes: 5,
       cards: 7,
       images: 1,
+      sounds: 1,
       skippedNotes: 1,
-      removedSounds: 1,
+      missingSounds: 0,
       scheduledCards: 0,
     })
     const note = (guid: string) => bundle.notes.find((n) => n.id === `anki-${guid}`)!
-    const [image] = bundle.media
+    const image = bundle.media.find((item) => item.mime === 'image/png')
+    const sound = bundle.media.find((item) => item.mime === 'audio/mpeg')
     expect(image!.name).toMatch(/^[0-9a-f]{32}\.png$/)
+    expect(sound!.name).toMatch(/^[0-9a-f]{32}\.mp3$/)
     expect(note('cat').fields).toEqual({
       Front: `猫 <img src="${image!.name}">`,
-      Back: 'แมว ',
+      Back: `แมว [sound:${sound!.name}]`,
     })
     expect(note('cat').tags).toEqual(['สัตว์', 'ญี่ปุ่น'])
     expect(note('dog').type).toBe('basic-reversed')
@@ -316,7 +319,7 @@ describe('other note types', () => {
         Front: '은행이 ____에 있어요?<br><br>ที่ไหน',
         Back: '어디',
       })
-      expect(summary).toMatchObject({ skippedNotes: 1, removedSounds: 1 })
+      expect(summary).toMatchObject({ skippedNotes: 1, missingSounds: 1 })
     }
   })
 })
@@ -357,6 +360,54 @@ describe('images', () => {
   })
 })
 
+describe('sounds', () => {
+  it('keeps the sounds notes play and drops the ones it cannot keep', async () => {
+    for (const pack of [legacyPackage, modernPackage]) {
+      const { bundle, summary } = await read(
+        {
+          crt: CRT,
+          models: [BASIC],
+          decks: [{ id: 2, name: 'เสียง' }],
+          notes: [
+            {
+              id: 1_700_000_000_001,
+              guid: 'only-sound',
+              mid: BASIC.id,
+              fields: ['[sound:hello &amp; bye.ogg]', 'สวัสดี'],
+            },
+            {
+              id: 1_700_000_000_002,
+              guid: 'lost',
+              mid: BASIC.id,
+              fields: ['a [sound:gone.mp3][sound:big.mp3][sound:notes.txt]', 'b'],
+            },
+          ],
+          cards: [
+            { id: 11, nid: 1_700_000_000_001, did: 2, ord: 0 },
+            { id: 12, nid: 1_700_000_000_002, did: 2, ord: 0 },
+          ],
+          media: [
+            { name: 'hello & bye.ogg', bytes: new Uint8Array([1, 2, 3]) },
+            { name: 'big.mp3', bytes: new Uint8Array(MAX_SOUND_BYTES + 1) },
+            { name: 'notes.txt', bytes: new Uint8Array([4]) },
+            { name: 'unused.mp3', bytes: new Uint8Array([5]) },
+          ],
+        },
+        pack,
+      )
+      expect(summary).toMatchObject({ notes: 2, sounds: 1, missingSounds: 1 })
+      expect(bundle.media).toHaveLength(1)
+      const [sound] = bundle.media
+      expect(sound!.mime).toBe('audio/ogg')
+      const front = (guid: string) =>
+        bundle.notes.find((n) => n.id === `anki-${guid}`)!.fields.Front
+      // A front with only a sound is still a card.
+      expect(front('only-sound')).toBe(`[sound:${sound!.name}]`)
+      expect(front('lost')).toBe('a ')
+    }
+  })
+})
+
 describe('bad files', () => {
   it('explains a file that is not an Anki package', async () => {
     const sql = await sqlJsForTests()
@@ -375,7 +426,7 @@ describe('adding the package to the collection', () => {
     const { bundle } = await read(notesFixture, modernPackage)
     const first = await writeBundle(bundle, NOW, database)
     expect(first.notes.added).toBe(5)
-    expect(first.media).toBe(1)
+    expect(first.media).toBe(2)
     expect((await listDecks(database)).map((d) => d.name).toSorted()).toEqual([
       'คำศัพท์',
       'ภาษา',
@@ -390,7 +441,7 @@ describe('adding the package to the collection', () => {
     expect(again.notes).toEqual({ added: 0, updated: 0, unchanged: 5 })
     expect(again.cards.added).toBe(0)
     expect(await database.notes.count()).toBe(5)
-    expect(await database.media.count()).toBe(1)
+    expect(await database.media.count()).toBe(2)
   })
 
   it('shares one settings preset and keeps its changes when imported again later', async () => {

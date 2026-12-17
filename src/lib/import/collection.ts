@@ -34,7 +34,10 @@ export interface ImportResult {
   notes: ImportCounts
   cards: ImportCounts
   reviewLogs: number
+  /** Images and sounds stored. */
   media: number
+  /** How many of `media` are sounds. */
+  sounds: number
   /** Where each incoming deck ended up (its own id, or a deck that already had its name). */
   deckIds: Map<ID, ID>
 }
@@ -97,6 +100,7 @@ export async function writeBundle(
     cards: counts(),
     reviewLogs: 0,
     media: 0,
+    sounds: 0,
     deckIds: new Map(),
   }
 
@@ -241,6 +245,7 @@ export async function writeBundle(
         }))
       if (newMedia.length > 0) await database.media.bulkPut(newMedia)
       result.media = newMedia.length
+      result.sounds = newMedia.filter((item) => item.mime.startsWith('audio/')).length
     },
   )
 

@@ -191,7 +191,7 @@ describe('importing an Anki deck on the import page', () => {
     expect(screen.getByRole('list', { name: 'สำรับในไฟล์' })).toHaveTextContent(
       'ภาษา › ญี่ปุ่น',
     )
-    expect(screen.getByText(/นำเสียงออกจาก 1 โน้ต/)).toBeInTheDocument()
+    expect(screen.getByText(/เสียงที่ไม่อยู่ในไฟล์/)).toHaveTextContent(/^1 โน้ต/)
 
     await user.click(screen.getByRole('button', { name: 'นำเข้า 3 โน้ต' }))
     expect(await screen.findByText('นำเข้าสำรับจาก Anki แล้ว')).toBeInTheDocument()

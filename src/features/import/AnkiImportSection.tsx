@@ -9,9 +9,9 @@ import { writeBundle } from '@/lib/import/collection'
 import { readAnkiFile } from '@/lib/import/read-anki-file'
 import { toast } from '@/lib/toast'
 import { FilePicker } from './FilePicker'
-import { describeResult, errorMessage } from './import-text'
+import { describeResult, errorMessage, mediaText } from './import-text'
 
-/** Import an Anki deck (.apkg) with its cards, review history and images. */
+/** Import an Anki deck (.apkg) with its cards, review history and images, sounds. */
 export function AnkiImportSection() {
   const headingId = useId()
   const navigate = useNavigate()
@@ -63,7 +63,7 @@ export function AnkiImportSection() {
         นำเข้าสำรับจาก Anki
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        ไฟล์ .apkg จาก Anki หรือสำรับที่แชร์บน AnkiWeb นำเข้าได้ทั้งการ์ด รูปภาพ และประวัติการทบทวน
+        ไฟล์ .apkg จาก Anki หรือสำรับที่แชร์บน AnkiWeb นำเข้าได้ทั้งการ์ด รูปภาพ เสียง และประวัติการทบทวน
         การ์ดที่เคยทบทวนแล้วจะทบทวนต่อตามกำหนดเดิม
       </p>
       <div className="mt-5">
@@ -92,7 +92,7 @@ export function AnkiImportSection() {
                 `${summary.notes} โน้ต`,
                 `${summary.cards} การ์ด`,
                 summary.reviews > 0 ? `ประวัติการทบทวน ${summary.reviews} ครั้ง` : null,
-                summary.images > 0 ? `รูปภาพ ${summary.images} รูป` : null,
+                ...mediaText(summary.images, summary.sounds),
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -120,7 +120,7 @@ export function AnkiImportSection() {
 
           {(summary.scheduledCards > 0 ||
             summary.skippedNotes > 0 ||
-            summary.removedSounds > 0) && (
+            summary.missingSounds > 0) && (
             <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
               {summary.scheduledCards > 0 && (
                 <li>
@@ -129,8 +129,10 @@ export function AnkiImportSection() {
                     ` (${summary.estimatedCards} ใบไม่มีประวัติครบ จึงประมาณความจำจากช่วงห่างเดิม)`}
                 </li>
               )}
-              {summary.removedSounds > 0 && (
-                <li>ยังเล่นเสียงไม่ได้ จึงนำเสียงออกจาก {summary.removedSounds} โน้ต</li>
+              {summary.missingSounds > 0 && (
+                <li>
+                  {summary.missingSounds} โน้ตมีเสียงที่ไม่อยู่ในไฟล์หรือใหญ่เกินไป จึงนำเสียงนั้นออก
+                </li>
               )}
               {summary.skippedNotes > 0 && (
                 <li>
