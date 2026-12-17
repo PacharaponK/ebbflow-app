@@ -38,6 +38,7 @@
     "src",
     "tests/unit",
     "tests/support",
+    "tests/bench",
     "tests/setup.ts",
     ".react-router/types/**/*"
   ]

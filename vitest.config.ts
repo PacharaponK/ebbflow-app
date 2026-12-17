@@ -22,5 +22,10 @@ export default defineConfig({
       'tests/node/**/*.test.ts',
       'src/**/*.test.{ts,tsx}',
     ],
+    benchmark: {
+      include: ['tests/bench/**/*.bench.ts'],
+      // Known, and noted in the benchmark file: the times are for comparing changes.
+      suppressExportGetterWarnings: true,
+    },
   },
 })
