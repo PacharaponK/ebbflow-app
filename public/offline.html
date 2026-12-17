@@ -101,8 +101,11 @@
       </p>
       <div class="actions">
         <a href="/app">เปิดแอป</a>
-        <button type="button" onclick="location.reload()">ลองอีกครั้ง</button>
+        <button type="button" id="retry">ลองอีกครั้ง</button>
       </div>
     </main>
+    <script>
+      document.getElementById('retry').addEventListener('click', () => location.reload())
+    </script>
   </body>
 </html>
