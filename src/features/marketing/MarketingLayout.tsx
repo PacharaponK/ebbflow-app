@@ -29,7 +29,7 @@ const FOOTER_COLUMNS = [
     ],
   },
   {
-    heading: 'รูปแบบไฟล์ (เร็ว ๆ นี้)',
+    heading: 'รูปแบบไฟล์และการใช้งาน',
     links: [
       { label: 'Anki .apkg', to: '/#formats' },
       { label: 'CSV และ TSV', to: '/#formats' },

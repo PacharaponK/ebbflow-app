@@ -67,6 +67,7 @@ const STATE_LABELS: Record<CardState, string> = {
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   return (
+    target.closest('#sync') !== null ||
     target.tagName === 'INPUT' ||
     target.tagName === 'TEXTAREA' ||
     target.tagName === 'SELECT' ||
@@ -313,6 +314,7 @@ function ReviewBody({
       {current ? (
         <CardView
           key={current.id}
+          autoplay={!data.mutedDecks.has(current.deckId)}
           card={current}
           note={data.notes.get(current.noteId)}
           revealed={revealed}
@@ -356,6 +358,7 @@ function ReviewProgress({ done, remaining }: { done: number; remaining: number }
 
 function CardView({
   card,
+  autoplay,
   note,
   revealed,
   previews,
@@ -363,6 +366,7 @@ function CardView({
   onReveal,
   onRate,
 }: {
+  autoplay: boolean
   card: Card
   note: Note | undefined
   revealed: boolean
@@ -398,11 +402,11 @@ function CardView({
   const hasSounds = questionSounds !== '' || answerSounds !== ''
   useEffect(() => {
     const names = revealed ? answerSounds : questionSounds
-    if (names) playSounds(names.split('\n'))
+    if (autoplay && names) playSounds(names.split('\n'))
     return stopSounds
     // card.id: the next card plays its sounds even when they are the same files.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  }, [card.id, revealed, questionSounds, answerSounds])
+  }, [autoplay, card.id, revealed, questionSounds, answerSounds])
 
   useEffect(() => {
     if (!hasSounds) return

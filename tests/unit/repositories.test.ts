@@ -47,7 +47,17 @@ afterEach(async () => {
 describe('database schema', () => {
   it('exposes the planned tables on the shared instance', () => {
     expect(db.tables.map((t) => t.name).toSorted()).toEqual(
-      ['cards', 'deckConfigs', 'decks', 'media', 'notes', 'reviewLogs'].toSorted(),
+      [
+        'cards',
+        'deckConfigs',
+        'decks',
+        'media',
+        'notes',
+        'reviewLogs',
+        'syncMeta',
+        'syncState',
+        'undo',
+      ].toSorted(),
     )
   })
 })
@@ -303,8 +313,18 @@ describe('review transaction', () => {
       before: { state: CardState.New },
     })
 
+    await expect(
+      recordReview(
+        { card, rating: Rating.Good, scheduler, now: reviewAt + 1, durationMs: 2000 },
+        database,
+      ),
+    ).rejects.toThrow(/เปลี่ยนไป/)
     await undoReview(result.undo, database)
-    expect(await database.cards.get(card.id)).toEqual(card)
+    expect(await database.cards.get(card.id)).toEqual({
+      ...card,
+      updatedAt: expect.any(Number),
+    })
+    expect(await database.undo.get(result.log.id)).toBeDefined()
     expect(await database.reviewLogs.count()).toBe(0)
   })
 

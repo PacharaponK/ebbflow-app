@@ -23,6 +23,7 @@ import { newCardMemory } from '@/scheduler/defaults'
 
 // A small collection whose every figure is worked out by hand in the comments.
 // "Now" is 10 March 2026, 12:00 local time; learning days start at 4 AM.
+const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const ROLLOVER = 4
 const NOW = new Date('2026-03-10T12:00:00').getTime()
 const at = (date: string) => new Date(date).getTime()
@@ -107,6 +108,8 @@ describe('dayOffset', () => {
         expect(wrong).toEqual([])
       } finally {
         vi.unstubAllEnvs()
+        // Windows keeps the last time zone after deleting TZ.
+        vi.stubEnv('TZ', localZone)
       }
     },
   )

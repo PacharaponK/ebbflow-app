@@ -7,7 +7,7 @@ export default [
     route('how-fsrs-works', 'routes/how-fsrs-works.tsx'),
     route('*', 'routes/not-found.tsx'),
   ]),
-  // The app itself: client-rendered from __spa-fallback.html, noindex.
+  // The app itself: prerendered deck navigation, SPA fallback for deep links, noindex.
   route('app', 'routes/app-layout.tsx', [
     index('routes/app-home.tsx'),
     route('browse', 'routes/app-browse.tsx'),

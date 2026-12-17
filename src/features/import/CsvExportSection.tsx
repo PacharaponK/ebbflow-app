@@ -76,6 +76,9 @@ export function CsvExportSection() {
         ให้ใช้การสำรองข้อมูล
       </p>
 
+      {decks?.length === 0 && (
+        <p className="mt-3">ยังไม่มีการ์ดให้ส่งออก สร้างสำรับหรือนำเข้าการ์ดก่อน</p>
+      )}
       <div className="mt-5 flex flex-col gap-4 sm:max-w-md">
         <label className="flex flex-col gap-1.5">
           <span className={labelClass}>สำรับ</span>

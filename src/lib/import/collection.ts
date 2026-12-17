@@ -285,9 +285,16 @@ export async function replaceCollection(
       database.cards,
       database.reviewLogs,
       database.media,
+      database.syncState,
+      database.syncMeta,
+      database.undo,
     ],
     async () => {
+      // A replacement is local. Ask before merging it with this account again.
+      await database.syncState.update('local', { enabled: false, cursor: '0' })
       await Promise.all([
+        database.syncMeta.clear(),
+        database.undo.clear(),
         database.decks.clear(),
         database.deckConfigs.clear(),
         database.notes.clear(),

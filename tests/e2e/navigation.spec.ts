@@ -24,7 +24,7 @@ test('home hydrates cleanly and links to the guide client-side', async ({ page }
   expect(errors).toEqual([])
 })
 
-test('the app shell loads from the SPA fallback', async ({ page }) => {
+test('the prerendered deck list hydrates cleanly', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/app')
   await expect(page.getByRole('heading', { level: 1, name: 'สำรับการ์ด' })).toBeVisible()

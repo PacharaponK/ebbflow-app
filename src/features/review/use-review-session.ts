@@ -26,6 +26,7 @@ interface SessionData {
   notes: Map<ID, Note>
   todayLogs: ReviewLog[]
   /** Each deck's scheduler: a card is scheduled with its own deck's settings. */
+  mutedDecks: Set<ID>
   schedulers: Map<ID, Scheduler>
 }
 
@@ -58,6 +59,7 @@ async function loadSession(deckId: ID): Promise<SessionData | null> {
   const ids = subtreeIds(decks, deckId)
   const scope = decks.filter((item) => ids.includes(item.id))
   const now = Date.now()
+  const mutedDecks = new Set<ID>()
   const [config, cards, notes, todayLogs, schedulers] = await Promise.all([
     getDeckConfig(deck.configId, now),
     listCardsInDecks(ids),
@@ -66,6 +68,7 @@ async function loadSession(deckId: ID): Promise<SessionData | null> {
     Promise.all(
       scope.map(async (item) => {
         const itemConfig = await getDeckConfig(item.configId, now)
+        if (itemConfig.autoplayAudio === false) mutedDecks.add(item.id)
         return [item.id, await getScheduler(itemConfig)] as const
       }),
     ),
@@ -76,6 +79,7 @@ async function loadSession(deckId: ID): Promise<SessionData | null> {
     cards,
     notes: new Map(notes.map((note) => [note.id, note])),
     todayLogs,
+    mutedDecks,
     schedulers: new Map(schedulers),
   }
 }
@@ -98,6 +102,7 @@ export function useReviewSession(deckId: ID): ReviewSession {
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([])
   /** After an undo, the restored card is shown next even if others would come first. */
   const [priorityId, setPriorityId] = useState<ID | null>(null)
+  const pendingSync = useRef(false)
   const busyRef = useRef(false)
   /** When the current card was shown; reset whenever the next card appears. */
   const shownAtRef = useRef(0)
@@ -225,6 +230,7 @@ export function useReviewSession(deckId: ID): ReviewSession {
               }
             : prev,
         )
+        pendingSync.current = true
         setUndoStack((stack) => [...stack, result.undo].slice(-MAX_UNDO))
         setPriorityId(null)
         setRevealed(false)
@@ -240,12 +246,26 @@ export function useReviewSession(deckId: ID): ReviewSession {
     [data, current, revealed],
   )
 
+  useEffect(() => {
+    if (!current && pendingSync.current) {
+      pendingSync.current = false
+      window.dispatchEvent(new Event('ebbflow:review-complete'))
+    }
+  }, [current])
+  useEffect(
+    () => () => {
+      if (pendingSync.current) window.dispatchEvent(new Event('ebbflow:review-complete'))
+    },
+    [],
+  )
+
   const undo = useCallback(async () => {
     const entry = undoStack.at(-1)
     if (busyRef.current || !entry) return
     busyRef.current = true
     try {
       await undoReview(entry)
+      pendingSync.current = true
       setData((prev) =>
         prev
           ? {

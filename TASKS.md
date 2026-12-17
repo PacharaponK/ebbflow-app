@@ -1,10 +1,80 @@
 # Remaining tasks
 
-Everything still to build, in the order of [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §7.
-The plan has the design details. Tick items here and in the plan as they land.
-
-Done so far: Phases 0–4. Phase 5 (sync) is a stretch goal; Phase 6 and the gaps below remain.
+Phases 0–6 are implemented. Sync is optional and [self-hosted](server/README.md).
+Start with the UX/UI review below. The original phase checklist follows
+[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §7. Device checks and the FSRS-7 trainer remain open.
 Last updated 2026-12-17.
+
+## UX/UI review
+
+Reviewed the local production build in Chromium at 1440 × 900 and with touch emulation
+at 390 × 844. Also checked the landing page and empty deck list at 320 × 568.
+Keep the Thai labels and the four review buttons with their next intervals visible together.
+
+### P1 — Prevent lost work and blocked actions
+
+- [ ] **UX-01 · Protect unsaved cards** (`/app/decks/:id`). Type in the front field, follow
+      “สำรับการ์ด” and go back. The draft disappears without warning. Switching notes already
+      has a confirmation, but leaving the page bypasses it.
+  - Preserve the draft or let the user stay or discard it before leaving. Cover new cards,
+    existing notes, in-app links and browser Back. Staying keeps all entered content.
+  - Add browser tests for leaving with edits and after saving. A clean editor should never prompt.
+- [ ] **UX-02 · Make the first answer immediately tappable** (`/app/starter-decks` → review).
+      Add “รู้จัก Ebbflow ใน 5 ใบ” on a phone. The success message covers “แสดงคำตอบ”
+      and receives the tap at the centre of the button until it disappears.
+  - Omit the redundant “เปิดสำรับ” action when review starts automatically or move the message
+    clear of the controls. Keep accessible feedback and the shortcut for ordinary starter decks.
+  - At 320 and 390 px, test a tap as soon as the first card appears, without dismissing the
+    message or waiting for it to expire. Reveal the answer and rate it on the first attempt.
+
+### P2 — Make first steps and frequent actions easier to find
+
+- [ ] **UX-03 · Align the demo, feature list, pricing and FAQ** (`/`). The demo calls CSV and
+      Anki imports unavailable. Pricing lists them as available, labels sync as planned and
+      lists the optimiser and forecast that the feature panel calls “เร็ว ๆ นี้”.
+  - Link both import examples to `/app/import`. Distinguish any demo limitations from app
+    capabilities and describe the current optimiser and 30-day forecast consistently.
+  - Check both local-only and sync-enabled builds. Explain that sync is optional and depends
+    on the host. Only offer sign-in methods such as Google when configured.
+- [ ] **UX-04 · Fit the public navigation on small phones** (`/`, `/how-fsrs-works`).
+      “การทำงานของ FSRS” wraps to four lines at 320 px. The header also hides the how-to,
+      pricing and FAQ links at phone widths.
+  - Keep the logo and “เปิดแอป” on one row. Provide a compact way to reach the guide and
+    all three sections from either page. Check touch and keyboard navigation at 320 and
+    390 px, including visible focus, accurate anchor positions and no clipping.
+- [ ] **UX-05 · Give new users a direct tutorial start** (`/app`, `/app/starter-decks`).
+      The empty state repeats the header's create and starter actions. It names a tutorial
+      users must then find in a grid. “เพิ่มสำรับนี้” starts review only for that deck.
+  - Offer one clearly labelled action to add the five tutorial cards and start review from
+    the empty state. Explain the same outcome in the grid. A double tap adds only one deck.
+  - Keep manual creation, import and the full catalogue easy to find on desktop and mobile.
+    Verify the normal deck list returns after the first deck is added.
+- [ ] **UX-06 · Expose hidden editor tools** (`/app/decks/:id`). At 390 px the toolbar has
+      488 px of controls in 290 px of space. Equations, audio and images sit offscreen
+      without a visible cue.
+  - Make additional tools discoverable with a labelled overflow control or a visible scroll
+    cue. Test inserting all three types in both fields by touch and keyboard. Keep focus
+    visible, preserve the insertion point and keep the cloze control accessible.
+- [ ] **UX-07 · Shorten the path to existing notes** (`/app/decks/:id`). On the tutorial
+      deck at 390 × 844 the first input starts near the bottom of the screen. Finding a
+      saved note requires scrolling past the entire new-card form.
+  - Provide direct access to adding a card and finding existing notes from the deck heading.
+    Verify each action moves focus to its target, preserves drafts and still supports direct
+    edit links from `/app/browse`. Check a populated deck and an empty one.
+
+### P3 — Reduce scrolling on mobile
+
+- [ ] **UX-08 · Keep more results visible when selecting cards** (`/app/browse`). At
+      390 × 844, filters and bulk actions leave room for just one full tutorial card
+      after selecting the first result.
+  - Keep search, active filters and the selection count visible. Condense less-used controls
+    so at least two full tutorial rows fit after selection at that size. Verify filter changes,
+    clearing filters and selecting multiple cards still show the correct action scope.
+- [ ] **UX-09 · Make backup and restore easy to locate** (`/app/import`). The full backup
+      controls follow two import panels and CSV export, below the first phone screen.
+  - Add a visible route to “สำรองและกู้คืนข้อมูล” near the top. Explain what a full backup
+    preserves compared with CSV. Test a keyboard and touch jump to the section, restoring
+    into an empty library and cancelling replacement of an existing library.
 
 ## Phase 2: Content and usability
 
@@ -61,14 +131,15 @@ Last updated 2026-12-17.
 - [x] Exit check: stats match hand-computed values (`tests/unit/stats.test.ts`); trained weights
       beat the defaults on a simulated learner (`tests/e2e/optimizer.spec.ts`)
 
-## Phase 5: Accounts and sync (stretch)
+## Phase 5: Self-hosted accounts and sync
 
-- [ ] Supabase Auth (email magic link and OAuth)
-- [ ] Postgres tables mirroring the Dexie tables, with row-level security
-- [ ] Sync engine: push/pull by `updatedAt`, last-write-wins per record, append-only review logs;
-      sync on start, on reconnect, after a session and on demand
-- [ ] Sync status indicator and error handling
-- [ ] Exit check: offline reviews on device A show up on device B, with no lost or duplicate logs
+- [x] Docker Compose with a small Node.js API, private PostgreSQL service and persistent storage
+- [x] Email magic links, Google OAuth and GitHub OAuth through the API. Local Mailpit login and both provider redirects tested. Live provider sign-in requires deployed credentials.
+- [x] Postgres tables mirroring the Dexie tables, with row-level security
+- [x] Sync engine with `updatedAt` for conflicts, per-record push stamps, server revisions for paged pulls, and append-only review logs with separate undo markers.
+      Sync on start, reconnect, session end and demand.
+- [x] Sync status indicator and error handling
+- [x] Offline reviews reach a second browser without duplicate logs. Verified with `tests/sync.mjs` and the Compose stack. `tests/unit/sync.test.ts` covers retry, conflicting reviews, undo and deletion.
 
 ## Phase 6: Polish
 
@@ -78,13 +149,13 @@ Last updated 2026-12-17.
       deck list 0.25 s, the card browser 0.23 s, a review 0.27 s, statistics 1.5 s. Speed-ups
       found on the way: card browser search text 2.1 s → 0.2 s, deck list reads per deck, stats
       day offsets cached and only the last year of answers kept
-- [ ] Empty states across the app
-- [ ] Onboarding tutorial deck
-- [ ] Bug fixing round
+- [x] Empty states across the app, including next steps on statistics and CSV export
+- [x] Five-card Thai tutorial that opens directly in review from starter decks
+- [x] Fixes for stale reviews, FSRS-6 to FSRS-7 transitions and time zone test isolation
 
 ## Testing gaps (plan §8)
 
-- [ ] Property tests (fast-check) for scheduler invariants: due in the future, stability > 0,
+- [x] Property tests (fast-check) for scheduler invariants: due in the future, stability > 0,
       difficulty within [1, 10]
 - [x] Benchmarks for queue build and stats at 10k and 50k cards (`npm run bench`,
       `tests/bench/large-collection.bench.ts`)
@@ -97,32 +168,30 @@ Last updated 2026-12-17.
       violation (`tests/e2e/fixtures.ts`)
 - [ ] WCAG 2.1 AA audit: automated checks and a keyboard walk are done (see the accessibility
       pass above); still needs a hands-on pass with a screen reader (VoiceOver, TalkBack)
-- [ ] Check on latest Chrome, Edge, Firefox and Safari, including iOS Safari as an installed app
+- [x] Tutorial and review persistence smoke checks on Chrome 159, Edge 159, Firefox 162 and Playwright WebKit 27.2 on Windows
+- [ ] Verify Safari on macOS and iOS, including the installed iOS app
 - [x] First load under 2 s on 4G. Measured 2026-12-17 on the live site, empty cache, phone
       screen, time to the largest paint. Chrome's Fast 4G (9 Mb/s, 165 ms): home 0.9 s, /app
       0.8 s (1.1 s and 1.2 s with the CPU slowed 4×). Fixes: no Newsreader font preloads (273 KB
       that nothing above the fold uses) and the app's own scripts preloaded in the /app fallback
       (`app-shell.config.ts`); /app was 1.3 s / 1.8 s before
-- [ ] First load under 2 s on Lighthouse's slower mobile network too (1.6 Mb/s, 150 ms): home
-      2.0 s, /app 2.1 s (2.4 s with the CPU slowed 4×; it was 2.8 s / 3.1 s). What is left is
-      download size (284 KB for /app: React, the router, Dexie, two fonts)
-- [ ] Lighthouse SEO 100 on every public page (re-check after each marketing change)
+- [x] First load under 2 s at 1.6 Mb/s and 150 ms. Local production build, Chrome with a cold cache, 390 × 844 viewport, 4× CPU slowdown, three runs on 2026-12-17. Largest contentful paint was 1.38–1.59 s on home and 1.11–1.12 s on /app. The deck list shell and onboarding links render before IndexedDB opens.
+- [x] Lighthouse SEO 100 on both public routes, `/` and `/how-fsrs-works` (local build, 2026-12-17). Re-check after marketing changes.
 
 ## Follow-ups from recent work
 
 - [x] Play sounds in cards: `[sound:…]` plays (buttons, autoplay in review, R to replay), and
       Anki imports bring the sound files along
-- [ ] Anki note types with their own reverse template import only the first card of each note
+- [x] Import both directions of custom two-template Anki notes, including filtered and reordered fields
 - [x] Export cards as CSV, on the import page (plain text, or with formatting for Anki)
-- [ ] Clean up stored images and sounds that no note uses any more (they stay in the database today)
-- [ ] Cloze toolbar button wraps to a second row in half-width fields (cosmetic)
-- [ ] Remove or merge `docs/TO-DO.md`: all five of its items are done
+- [x] Confirmed local cleanup of unused images and sounds on the import page, with an undo grace period
+- [x] Keep the cloze control visible in a single-row toolbar at half width
+- [x] Remove or merge `docs/TO-DO.md`: all five of its items are done
 - [x] Deck options: a switch for letting FSRS skip the learning steps (`allowModelOverride`,
       default on), with a note that Good on a new card may skip them
-- [ ] Reference test for the scheduler: an FSRS-7 written from fsrs-rs (`model_v7.rs`), compared
+- [x] Reference test for the scheduler: an FSRS-7 written from fsrs-rs (`model_v7.rs`), compared
       with the app's scheduler over random review histories, so a ts-fsrs upgrade that changes
-      results is caught. The 2026-12-16 audit did this by hand (6,000 reviews matched).
-- [ ] Sounds: a deck option to stop them playing by themselves (Anki has one); the editor shows
-      `[sound:…]` as text and cannot add a sound yet
+      results is caught. `tests/unit/scheduler-properties.test.ts` compares memory states over 6,000 seeded FSRS-7 reviews.
+- [x] Per-deck autoplay control, audio file insertion and play buttons in the editor
 - [ ] The optimiser trains FSRS-6 weights (fsrs-browser 6.6.0); decks on FSRS-7 switch to FSRS-6
-      when trained weights are applied. Revisit when an FSRS-7 trainer is available
+      when trained weights are applied. The UI explains this before training. Rechecked npm on 2026-12-17. Revisit when an FSRS-7 browser trainer is available.

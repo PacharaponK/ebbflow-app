@@ -4,6 +4,7 @@
 //
 // Supported vercel.json subset: "rewrites" and "headers" whose "source" is a plain path or a
 // path with "(.*)" groups, plus "trailingSlash": false. Extend it if vercel.json grows.
+import { createBrotliCompress, constants } from 'node:zlib'
 import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -47,7 +48,7 @@ const headerRules = (config.headers ?? []).map((h) => ({
 async function findFile(urlPath) {
   const safe = path.normalize(decodeURIComponent(urlPath)).replace(/^[/\\]+/, '')
   const base = path.join(clientDir, safe)
-  if (!base.startsWith(clientDir)) return null
+  if (base !== clientDir && !base.startsWith(clientDir + path.sep)) return null
   for (const candidate of [base, path.join(base, 'index.html')]) {
     try {
       if ((await stat(candidate)).isFile()) return candidate
@@ -58,8 +59,18 @@ async function findFile(urlPath) {
   return null
 }
 
+const api =
+  process.env.EBBFLOW_API === 'true' ? (await import('../server/api.mjs')).api : null
 createServer(async (req, res) => {
-  const { pathname } = new URL(req.url ?? '/', 'http://localhost')
+  let pathname
+  try {
+    pathname = new URL(req.url ?? '/', 'http://localhost').pathname
+    decodeURIComponent(pathname)
+  } catch {
+    res.writeHead(400)
+    return res.end()
+  }
+  if (api && pathname.startsWith('/api/')) return api(req, res, pathname)
 
   if (config.trailingSlash === false && pathname.length > 1 && pathname.endsWith('/')) {
     res.writeHead(308, { Location: pathname.replace(/\/+$/, '') })
@@ -82,11 +93,21 @@ createServer(async (req, res) => {
     file = path.join(clientDir, '404.html')
   }
 
+  const compress =
+    /\.(?:js|css|html|wasm|svg|json)$/.test(file) &&
+    /\bbr\b/.test(req.headers['accept-encoding'] ?? '')
+  if (compress) res.setHeader('Content-Encoding', 'br')
+  res.setHeader('Vary', 'Accept-Encoding')
   res.writeHead(status, {
     'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream',
   })
   if (req.method === 'HEAD') return res.end()
-  createReadStream(file).pipe(res)
+  const stream = createReadStream(file)
+  if (compress)
+    stream
+      .pipe(createBrotliCompress({ params: { [constants.BROTLI_PARAM_QUALITY]: 4 } }))
+      .pipe(res)
+  else stream.pipe(res)
 }).listen(port, () => {
   console.log(`Serving build/client like Vercel at http://localhost:${port}`)
 })

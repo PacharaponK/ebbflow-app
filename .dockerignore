@@ -1,0 +1,11 @@
+**
+!package*.json
+!*.ts
+!tsconfig*.json
+!src/**
+!scripts/**
+!public/**
+!vercel.json
+!server/*.mjs
+!server/package*.json
+!server/schema.sql

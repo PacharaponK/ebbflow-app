@@ -40,6 +40,7 @@ export function StarterDecksPage() {
     try {
       const { deck, cardCount } = await installStarterDeck(template)
       void requestPersistentStorage()
+      if (template.id === 'tutorial') void navigate(`/app/decks/${deck.id}/review`)
       toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `พร้อมใช้งาน ${cardCount} การ์ด`, {
         action: {
           label: 'เปิดสำรับ',

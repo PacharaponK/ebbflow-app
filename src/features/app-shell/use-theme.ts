@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import {
   applyTheme,
   isDark,
@@ -13,6 +13,11 @@ import {
  */
 export function useThemePreference(): [ThemePreference, (next: ThemePreference) => void] {
   const [preference, setPreference] = useState(readThemePreference)
+  const hydrating = useSyncExternalStore(
+    () => () => {},
+    () => false,
+    () => true,
+  )
 
   useEffect(() => {
     const media =
@@ -34,5 +39,5 @@ export function useThemePreference(): [ThemePreference, (next: ThemePreference) 
     setPreference(next)
   }, [])
 
-  return [preference, choose]
+  return [hydrating ? 'system' : preference, choose]
 }

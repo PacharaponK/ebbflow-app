@@ -5,7 +5,14 @@ import { db } from '@/db/db'
 import { createDeck, createNote } from '@/db/repositories'
 import { buildBackupPayload } from '@/lib/backup'
 import { isBlankHtml, previewText, sanitizeHtml } from '@/lib/html'
-import { isMediaName, mediaNamesIn, resolveMediaSrc, storeImage } from '@/lib/media'
+import {
+  isMediaName,
+  mediaNamesIn,
+  resolveMediaSrc,
+  storeImage,
+  storeSound,
+  cleanUnusedMedia,
+} from '@/lib/media'
 
 /**
  * Test files are Node's: jsdom's Blob does not survive fake-indexeddb's copy, and the URL
@@ -62,6 +69,30 @@ describe('image names and sanitising', () => {
         '<span data-media-missing="">[ไม่พบรูปภาพ c.png]</span></p>',
     )
   })
+})
+
+it('cleans orphaned media, retaining references during undo and on shared notes', async () => {
+  const now = Date.now()
+  const deck = await createDeck({ name: 'Audio' })
+  const sound = await storeSound(file(['test'], 'sound.mp3', 'audio/mpeg'))
+  const image = await storeImage(PNG())
+  const { note } = await createNote({
+    type: 'basic',
+    deckId: deck.id,
+    front: `[sound:${sound}]`,
+    back: `<img src="${image}">`,
+  })
+  await createNote({
+    type: 'basic',
+    deckId: deck.id,
+    front: `[sound:${sound}]`,
+    back: 'shared',
+  })
+  await db.notes.update(note.id, { deletedAt: now })
+  expect(await cleanUnusedMedia(db, now + 5000)).toBe(0)
+  expect(await cleanUnusedMedia(db, now + 61000)).toBe(1)
+  expect(await db.media.toCollection().primaryKeys()).toEqual([sound])
+  await expect(storeSound(file(['bad'], 'a.png', 'image/png'))).rejects.toThrow(/เสียง/)
 })
 
 describe('storing images', () => {

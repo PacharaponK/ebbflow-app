@@ -38,7 +38,10 @@ async function visitEveryPage(page: Page) {
   await expectNoViolations(page, 'empty deck list')
 
   await page.goto('/app/starter-decks')
-  await page.getByRole('button', { name: 'เพิ่มสำรับนี้' }).first().click()
+  await page
+    .getByRole('listitem', { name: /JLPT N5/ })
+    .getByRole('button', { name: 'เพิ่มสำรับนี้' })
+    .click()
   await expect(page.getByText('มีในสำรับแล้ว')).toBeVisible()
   await expectNoViolations(page, 'starter decks')
 

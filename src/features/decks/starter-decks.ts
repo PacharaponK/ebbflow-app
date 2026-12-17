@@ -1,7 +1,7 @@
 import type { EbbflowDB } from '@/db/db'
 import { createDeckWithNotes, type CreateDeckNoteInput } from '@/db/repositories'
 
-export type StarterDeckCategory = 'ภาษา' | 'การแพทย์' | 'วิทยาการคอมพิวเตอร์'
+export type StarterDeckCategory = 'เริ่มต้น' | 'ภาษา' | 'การแพทย์' | 'วิทยาการคอมพิวเตอร์'
 
 export interface StarterDeckTemplate {
   id: string
@@ -14,12 +14,47 @@ export interface StarterDeckTemplate {
 
 export const STARTER_DECK_CATEGORIES: readonly ('ทั้งหมด' | StarterDeckCategory)[] = [
   'ทั้งหมด',
+  'เริ่มต้น',
   'ภาษา',
   'การแพทย์',
   'วิทยาการคอมพิวเตอร์',
 ]
 
 export const STARTER_DECKS: readonly StarterDeckTemplate[] = [
+  {
+    id: 'tutorial',
+    name: 'รู้จัก Ebbflow ใน 5 ใบ',
+    category: 'เริ่มต้น',
+    badgeClass: 'bg-secondary text-secondary-foreground',
+    description: 'ลองตอบ พลิกการ์ด และเลือกคะแนนเพื่อฝึกทบทวนครั้งแรก',
+    notes: [
+      {
+        type: 'basic',
+        front: 'ลองนึกคำตอบก่อน แล้วกด “แสดงคำตอบ” หรือ Space — 2 + 3 เท่ากับเท่าไร?',
+        back: '5 ถ้านึกออกทันที เลือก “ง่าย” ถ้าจำได้ตามปกติ เลือก “ดี”',
+      },
+      {
+        type: 'basic',
+        front: 'ถ้านึกคำตอบไม่ออก ควรเลือกคะแนนไหน?',
+        back: 'เลือก “อีกครั้ง” เพื่อฝึกซ้ำ ส่วน “ยาก” ใช้เมื่อจำได้แต่ต้องคิดนาน',
+      },
+      {
+        type: 'basic',
+        front: 'ใช้แป้นพิมพ์เลือกคะแนนได้อย่างไร?',
+        back: 'หลังดูคำตอบ กด 1 ถึง 4 ตามลำดับปุ่มจากซ้ายไปขวา',
+      },
+      {
+        type: 'basic',
+        front: 'ต้องตั้งวันทบทวนเองไหม?',
+        back: 'ไม่ต้อง Ebbflow ใช้คะแนนแต่ละครั้งคำนวณวันทบทวนให้ กลับมาดูการ์ดที่ถึงกำหนดได้ทุกวัน',
+      },
+      {
+        type: 'basic',
+        front: 'พร้อมสร้างการ์ดของตัวเองแล้วหรือยัง?',
+        back: 'กลับไปที่ “สำรับการ์ด” เลือก “สร้างสำรับใหม่” แล้วเพิ่มคำถามสั้น ๆ ทีละข้อ อย่าลืมสำรองข้อมูลด้วย',
+      },
+    ],
+  },
   {
     id: 'jlpt-n5-basics',
     name: 'คำศัพท์ภาษาญี่ปุ่นพื้นฐาน (JLPT N5)',

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useId, useMemo } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ScrollBox } from '@/components/ScrollBox'
 import { Seo } from '@/components/Seo'
 import { RATINGS } from '@/db/types'
@@ -234,6 +234,17 @@ export function StatsPage() {
               >
                 ภาพรวม
               </h2>
+              {data.cards.length === 0 && (
+                <p className="mt-3">
+                  ยังไม่มีการ์ดในสำรับนี้{' '}
+                  <Link
+                    className="text-primary underline"
+                    to={deckParam && deckKnown ? `/app/decks/${deckParam}` : '/app'}
+                  >
+                    ไปที่สำรับเพื่อเพิ่มการ์ด
+                  </Link>
+                </p>
+              )}
               <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile
                   label="วันนี้"

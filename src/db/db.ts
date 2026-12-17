@@ -23,6 +23,9 @@ export class EbbflowDB extends Dexie {
   cards!: Table<Card, ID>
   reviewLogs!: Table<ReviewLog, ID>
   media!: Table<MediaAsset, ID>
+  undo!: Table<{ id: ID; updatedAt: number }, ID>
+  syncMeta!: Table<{ key: string; stamp: number }, string>
+  syncState!: Table<{ id: 'local'; owner: ID; cursor: string; enabled: boolean }, string>
 
   constructor(name = 'ebbflow') {
     super(name)
@@ -47,6 +50,7 @@ export class EbbflowDB extends Dexie {
             )
           }),
       )
+    this.version(3).stores({ undo: 'id', syncMeta: 'key', syncState: 'id' })
   }
 }
 

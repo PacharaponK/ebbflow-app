@@ -82,7 +82,7 @@ describe('applyReschedule and undoReschedule', () => {
     })
 
     expect(await undoReschedule(changes, appliedAt)).toBe(1)
-    expect(await db.cards.get(a.id)).toEqual(a)
+    expect(await db.cards.get(a.id)).toEqual({ ...a, updatedAt: expect.any(Number) })
     expect((await db.cards.get(b.id))?.lastReview).toBe(T + 2 * DAY)
     expect(await db.reviewLogs.count()).toBe(1)
   })

@@ -15,6 +15,21 @@ export function isMediaName(src: string): boolean {
  * A stored sound's file name, as `[sound:name]` in a field (Anki's way of writing it): a
  * plain name with an audio extension, under the same rules as image names.
  */
+export const AUDIO_MIME: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  flac: 'audio/flac',
+  webm: 'audio/webm',
+}
+
+/** Larger sound files (long recordings, whole lectures) are left out. */
+export const MAX_SOUND_BYTES = 10 * 1024 * 1024
+
 const SOUND_NAME =
   /^(?!\.)[^/\\:?#"'<>&\s[\]][^/\\:?#"'<>&[\]]*\.(?:mp3|ogg|oga|opus|wav|m4a|aac|flac|webm)$/i
 

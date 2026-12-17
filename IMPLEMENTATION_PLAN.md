@@ -43,7 +43,7 @@ It is a personal project: a polished, offline-capable web app (decks, cards, rev
 | State | **Zustand** (UI state) + **Dexie `useLiveQuery`** (data) | Minimal boilerplate; DB is the source of truth |
 | Scheduler | **`ts-fsrs`** | Maintained official TypeScript implementation of FSRS |
 | Local DB | **IndexedDB via Dexie.js** | Local-first, offline, fast queries with indexes |
-| Sync / Auth (Phase 5) | **Supabase** (Postgres + Auth) | Free tier, row-level security, simple JS client |
+| Sync / Auth (Phase 5) | **Docker Compose** (Node.js API + PostgreSQL) | Self-hosted, same-origin sessions and row-level security |
 | Rich text | **TipTap** | Formatting, images, extensible |
 | Maths | **KaTeX** | Fast LaTeX rendering on cards |
 | Charts | **Recharts** | Declarative React charts for stats |
@@ -83,7 +83,7 @@ It is a personal project: a polished, offline-capable web app (decks, cards, rev
 └─────────────────────────┼────────────────────────────────────┘
                           │ Phase 5: optional sync
                   ┌───────▼────────┐
-                  │   Supabase     │
+                  │  Node.js API   │
                   │ Auth + Postgres│
                   └────────────────┘
 ```
@@ -420,24 +420,25 @@ Each phase ends with a usable build.
 
 **Exit criteria:** stats match hand-computed values on a fixture dataset, and the optimiser yields weights with lower log-loss than the defaults. — Met 2026-12-17: `tests/unit/stats.test.ts` checks hand-computed values; `tests/unit/optimizer.test.ts` and `tests/e2e/optimizer.spec.ts` train on a simulated learner and beat the defaults (log loss about 6–8% lower).
 
-### Phase 5 — Accounts and Sync (stretch)
+### Phase 5 — Self-hosted accounts and sync
 
-- [ ] Supabase Auth (email magic link plus OAuth)
-- [ ] Postgres tables mirroring Dexie entities, with row-level security (`user_id = auth.uid()`)
-- [ ] Sync engine:
-  - Each record has `updatedAt` and optional `deletedAt`
-  - **Push**: send local rows with `updatedAt > lastSyncAt`
-  - **Pull**: fetch remote rows with `updated_at > lastSyncAt`
+- [x] Docker Compose with a small Node.js API, private PostgreSQL service and persistent storage
+- [x] Email magic links, Google OAuth and GitHub OAuth through the API
+- [x] Postgres tables mirroring Dexie entities, with row-level security based on the API session
+- [x] Sync engine:
+  - Mutable records use `updatedAt`. Decks, notes and cards use `deletedAt` for soft deletion.
+  - **Push**: send changes since the last acknowledged timestamp for each ID, including old imported logs
+  - **Pull**: fetch pages by server revision and commit each page with its cursor in IndexedDB
   - **Conflict resolution**: last-write-wins per record. Review logs are append-only and never conflict, so a card's state can be recomputed by replaying its logs if needed
   - Trigger sync on app start, on `online`, after each session, and manually
-- [ ] Sync status indicator plus error handling
+- [x] Sync status indicator plus error handling
 
-**Exit criteria:** reviews done offline on device A appear on device B after both sync, with no duplicate or lost logs.
+**Exit criteria:** reviews done offline on device A appear on device B after both sync, with no duplicate or lost logs. Verified with the Compose stack and isolated Chromium profiles in `tests/sync.mjs`.
 
 ### Phase 6 — Polish
 
 - [x] Performance tests (10k-card deck: queue build < 100 ms, review action < 50 ms) — Met 2026-12-17 (queue 0.8 ms, answer 14 ms; see TASKS.md)
-- [ ] Bug fixing, empty states, onboarding tutorial deck
+- [x] Bug fixing, empty states, onboarding tutorial deck
 
 ---
 
@@ -458,7 +459,7 @@ Each phase ends with a usable build.
 - **Performance**: first load < 2 s on 4G, and the review action responds in < 50 ms.
 - **Offline**: all core features (review, edit, stats) work without a network connection.
 - **Privacy**: data stays on the device by default, and sync is opt-in.
-- **Security**: sanitise all card HTML with DOMPurify, use a CSP header, and enforce Supabase RLS. (CSP done: a per-page `<meta>` policy with inline-script hashes, added at build by `csp.config.ts`, plus `frame-ancestors` as a header.)
+- **Security**: sanitise all card HTML with DOMPurify, use a CSP header, and enforce PostgreSQL row-level security. (CSP done: a per-page `<meta>` policy with inline-script hashes, added at build by `csp.config.ts`, plus `frame-ancestors` as a header.)
 - **Accessibility**: WCAG 2.1 AA, full keyboard operation.
 - **Browser support**: latest Chrome, Edge, Firefox and Safari (including iOS Safari PWA).
 - **SEO**: Lighthouse SEO 100 on every public page (see §9.1).
@@ -479,7 +480,7 @@ Each phase ends with a usable build.
 | Risk | Likelihood | Impact | Mitigation |
 |------|-----------|--------|------------|
 | `.apkg` format variations (anki21b, custom models) | High | Medium | Support the common formats, fail gracefully, document limitations |
-| Sync conflicts / data loss | Medium | High | Append-only logs, soft deletes, JSON backups, extensive tests; sync is a stretch goal |
+| Sync conflicts / data loss | Medium | High | Append-only logs, soft deletes, JSON backups, extensive tests |
 | IndexedDB eviction on Safari | Medium | High | `storage.persist()`, export reminders, optional cloud sync |
 | ts-fsrs API changes | Low | Medium | Pin the version and isolate it behind the `Scheduler` interface |
 | Scope creep | High | High | MoSCoW priorities (below), with phase exit criteria as gates |
@@ -488,7 +489,7 @@ Each phase ends with a usable build.
 
 - **Must**: decks, Basic/Reversed notes, FSRS review, queue, undo, offline storage, basic stats, CSV import
 - **Should**: cloze, rich text, KaTeX, `.apkg` import, PWA install, optimiser, card browser
-- **Could**: cloud sync, images/audio, calendar heatmap, onboarding deck
+- **Could**: self-hosted sync, images/audio, calendar heatmap, onboarding deck
 - **Won't (v1)**: shared/collaborative decks, add-on system, native apps
 
 ---

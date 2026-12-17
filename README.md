@@ -7,6 +7,9 @@ See [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) for the roadmap and
 [`docs/PROJECT_OVERVIEW.md`](./docs/PROJECT_OVERVIEW.md) for a guide to the code as it is now.
 Theme colours and fonts live in [`src/index.css`](./src/index.css).
 
+For optional cross-device sync, follow the [Docker Compose setup](server/README.md).
+The self-hosted build supports email magic links, Google and GitHub. The static build works offline without an account.
+
 ## Stack
 
 React 19 · TypeScript 7 · Vite 8 · React Router 8 (framework mode, static) · Tailwind CSS 4 +
@@ -41,7 +44,7 @@ npm run dev
 ```
 site.config.ts          canonical URL + list of public (prerendered, indexed) pages
 react-router.config.ts  prerendering; writes sitemap.xml, robots.txt and 404.html
-vercel.json             hosting: SPA fallback for /app, headers, no trailing slashes
+vercel.json             hosting: SPA fallback for app deep links, headers, no trailing slashes
 scripts/                preview server (mirrors vercel.json), image generator
 src/
   root.tsx              the HTML document: fonts, icons, error boundary

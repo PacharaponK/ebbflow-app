@@ -106,6 +106,32 @@ describe('playing sounds', () => {
     expect(await screen.findByRole('button', { name: 'ไม่พบไฟล์เสียง' })).toBeDisabled()
   })
 
+  it('respects the child deck autoplay option while still accepting R', async () => {
+    const user = userEvent.setup()
+    const sound = await storeSound('silent.mp3')
+    const parent = await createDeck({ name: 'Parent' })
+    const child = await createDeck({ name: 'Parent::Listening' })
+    const config = await db.deckConfigs.get(child.configId)
+    await db.deckConfigs.put({ ...config!, id: 'muted', autoplayAudio: false })
+    await db.decks.update(child.id, { configId: 'muted' })
+    await createNote({
+      deckId: child.id,
+      type: 'basic',
+      front: '[sound:silent.mp3]',
+      back: 'test',
+    })
+    render(
+      <MemoryRouter initialEntries={[`/app/decks/${parent.id}/review`]}>
+        <Routes>
+          <Route path="/app/decks/:deckId/review" element={<ReviewPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('button', { name: 'เล่นเสียง' })
+    expect(FakeAudio.played).toEqual([])
+    await user.keyboard('r')
+    await waitFor(() => expect(FakeAudio.played).toEqual([sound]))
+  })
   it('plays each side’s sounds by itself during review, and again with R', async () => {
     const user = userEvent.setup()
     const question = await storeSound('q.mp3')

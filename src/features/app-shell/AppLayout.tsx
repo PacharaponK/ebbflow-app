@@ -10,13 +10,16 @@ import {
   Plus,
   Search,
 } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/utils'
 import { InstallAppButton, OfflineNotice } from './OfflineParts'
 import { ThemeCycleButton, ThemeSwitcher } from './ThemeSwitcher'
 import { useThemePreference } from './use-theme'
+
+const SyncPanel =
+  import.meta.env.VITE_SYNC === 'true' ? lazy(() => import('./SyncPanel')) : null
 
 const ACCENT_DOTS = ['#A78BFA', '#3E63DD', '#F06CA8', '#35C98E', '#F5A63B'] as const
 const focusRing =
@@ -289,9 +292,14 @@ export function AppLayout() {
 
       <main
         id="app-main"
-        className={cn('flex flex-1 flex-col', sidebarHidden && 'lg:pl-14')}
+        className={cn('flex min-w-0 flex-1 flex-col', sidebarHidden && 'lg:pl-14')}
       >
         <OfflineNotice />
+        {SyncPanel && (
+          <Suspense fallback={null}>
+            <SyncPanel />
+          </Suspense>
+        )}
         <Outlet />
       </main>
     </div>

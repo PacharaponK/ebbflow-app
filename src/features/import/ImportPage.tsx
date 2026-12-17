@@ -1,4 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { cleanUnusedMedia } from '@/lib/media'
+import { toast } from '@/lib/toast'
+import { secondaryButton, panelClass } from '@/features/app-shell/styles'
 import { Seo } from '@/components/Seo'
 import { db } from '@/db/db'
 import { AnkiImportSection } from './AnkiImportSection'
@@ -35,6 +38,23 @@ export function ImportPage() {
           <CsvImportSection />
           <CsvExportSection />
           <BackupSection hasData={hasData} />
+          <section className={panelClass}>
+            <h2 className="font-display text-2xl font-bold">รูปภาพและเสียงที่ไม่ได้ใช้</h2>
+            <p className="my-3 text-sm">บันทึกโน้ตที่กำลังแก้ไขในทุกแท็บก่อนลบไฟล์ออกจากเครื่องนี้</p>
+            <button
+              className={secondaryButton}
+              onClick={async () => {
+                if (!window.confirm('ลบไฟล์ที่ไม่มีโน้ตใช้อยู่หรือไม่? การลบไฟล์นี้เลิกทำไม่ได้')) return
+                try {
+                  toast.success(`ลบแล้ว ${await cleanUnusedMedia()} ไฟล์`)
+                } catch {
+                  toast.error('ลบไฟล์ไม่สำเร็จ')
+                }
+              }}
+            >
+              ลบไฟล์ที่ไม่ได้ใช้
+            </button>
+          </section>
         </div>
       </section>
     </>

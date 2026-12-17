@@ -32,7 +32,7 @@ describe('editor help', () => {
 
     const toolbar = (await screen.findAllByRole('toolbar', { name: 'จัดรูปแบบข้อความ' }))[0]!
     within(toolbar).getByRole('button', { name: 'ตัวหนา' }).focus()
-    await user.keyboard('{End}{ArrowLeft}')
+    await user.keyboard('{End}{ArrowLeft}{ArrowLeft}')
     const maths = within(toolbar).getByRole('button', { name: 'แทรกสมการ' })
     expect(maths).toHaveFocus()
 

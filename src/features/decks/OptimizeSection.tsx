@@ -141,6 +141,11 @@ export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConf
         ค่าตั้งต้นของ FSRS มาจากคำตอบของผู้คนจำนวนมาก เมื่อคุณตอบการ์ดไปมากพอ FSRS
         เรียนรู้จากคำตอบของคุณเองได้ เพื่อทำนายให้แม่นขึ้นว่าคุณจะลืมเมื่อไร ทุกอย่างคำนวณในเครื่องนี้
       </p>
+      {config.fsrsVersion === 'FSRS-7' && (
+        <p className="text-sm">
+          การใช้ค่าที่ฝึกใหม่จะเปลี่ยนสำรับนี้เป็น FSRS-6 เพราะตัวฝึกยังไม่รองรับ FSRS-7
+        </p>
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
         <dt className="text-muted-foreground">ตอนนี้ใช้</dt>
         <dd>{tuned ? 'ค่าที่ปรับจากคำตอบของคุณ' : `ค่าตั้งต้นของ ${config.fsrsVersion}`}</dd>

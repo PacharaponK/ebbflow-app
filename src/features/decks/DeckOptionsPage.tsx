@@ -146,6 +146,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
     formatSteps(config.relearningSteps),
   )
   const [maximumInterval, setMaximumInterval] = useState(String(config.maximumInterval))
+  const [autoplayAudio, setAutoplayAudio] = useState(config.autoplayAudio !== false)
   const [skipSteps, setSkipSteps] = useState(config.allowModelOverride)
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -184,6 +185,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
       desiredRetention: retention / 100,
       learningSteps: parseSteps(learningSteps),
       relearningSteps: parseSteps(relearningSteps),
+      autoplayAudio,
       allowModelOverride: skipSteps,
     }
     const stepsError = 'ใช้ตัวเลขตามด้วย m, h หรือ d คั่นด้วยช่องว่าง เช่น 1m 10m'
@@ -390,6 +392,15 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
         </div>
       </fieldset>
 
+      <label className="flex items-center gap-2.5 text-sm font-medium">
+        <input
+          type="checkbox"
+          checked={autoplayAudio}
+          onChange={(e) => setAutoplayAudio(e.target.checked)}
+          className="size-4 accent-primary"
+        />
+        เล่นเสียงอัตโนมัติเมื่อทบทวน
+      </label>
       {formError && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {formError}

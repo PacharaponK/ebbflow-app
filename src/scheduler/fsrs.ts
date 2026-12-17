@@ -65,7 +65,8 @@ function toFsrs(card: Card, version: FsrsVersion): FsrsCard {
     scheduledDays: card.scheduledDays,
     learningStep: card.learningStep,
   }
-  if (version === 'FSRS-7') fsrsCard.stabilityFast = card.stabilityFast ?? 0
+  if (version === 'FSRS-7')
+    fsrsCard.stabilityFast = card.stabilityFast ?? card.stability * 0.8
   return fsrsCard
 }
 
@@ -91,6 +92,7 @@ function toResult(before: Card, next: FsrsCard, revlog: FsrsRevlog): ScheduleRes
     reps: next.reps,
     lapses: next.lapses,
   }
+  if (next.stabilityFast === undefined) delete card.stabilityFast
   const log: ReviewLogDraft = {
     cardId: before.id,
     noteId: before.noteId,

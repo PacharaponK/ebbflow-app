@@ -12,6 +12,7 @@ import {
   Bold,
   Code,
   ImagePlus,
+  Volume2,
   Italic,
   List,
   ListOrdered,
@@ -34,6 +35,7 @@ import {
 import { nextClozeNumber } from '@/lib/cloze'
 import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { modKeyLabel } from '@/lib/platform'
+import { StoredSound, pickSound, soundMarkup } from './editor-sounds'
 import { ImagePasteDrop, pickImages, StoredImage } from './editor-images'
 import { cn } from '@/lib/utils'
 
@@ -45,8 +47,6 @@ interface ToolbarAction {
   id: string
   label: string
   shortcut?: string
-  /** Visible text next to the icon; icon-only buttons rely on `label`. */
-  text?: string
   /** A short how-to for the tooltip; gets the platform's modifier key name. */
   hint?: (mod: string) => string
   icon: LucideIcon
@@ -145,6 +145,12 @@ const ACTIONS: ToolbarAction[] = [
     run: (e) => wrapInMath(e),
   },
   {
+    id: 'sound',
+    label: 'แทรกเสียง',
+    icon: Volume2,
+    run: pickSound,
+  },
+  {
     id: 'image',
     label: 'แทรกรูปภาพ',
     hint: (mod) => `หรือวางรูปด้วย ${mod}+V หรือลากไฟล์รูปมาวางในช่อง`,
@@ -195,7 +201,6 @@ function wrapInMath(editor: Editor): boolean {
 const CLOZE_ACTION: ToolbarAction = {
   id: 'cloze',
   label: 'ซ่อนคำ',
-  text: 'ซ่อนคำ',
   shortcut: 'Shift+C',
   hint: (mod) =>
     `เลือกคำที่จะซ่อน แต่ละช่องได้ 1 การ์ด · ใส่คำใบ้ได้ เช่น {{c1::โตเกียว::เมือง}} · ${mod}+Shift+Alt+C ซ่อนอีกคำในการ์ดเดียวกัน`,
@@ -203,7 +208,7 @@ const CLOZE_ACTION: ToolbarAction = {
   run: (e) => wrapInCloze(e),
 }
 
-const CLOZE_ACTIONS = [...ACTIONS, CLOZE_ACTION]
+const CLOZE_ACTIONS = [CLOZE_ACTION, ...ACTIONS]
 
 /** Placeholder whose text lives in per-editor storage, so it can change after creation. */
 const LivePlaceholder = Placeholder.extend({
@@ -217,7 +222,11 @@ function placeholderStorage(editor: Editor): { text: string } | undefined {
 
 /** The editor's HTML, or '' when it has no content (TipTap reports `<p></p>`). */
 function editorValue(editor: Editor): string {
-  return editor.isEmpty ? '' : editor.getHTML()
+  return editor.isEmpty
+    ? ''
+    : editor
+        .getHTML()
+        .replace(/<span data-editor-sound="">(\[sound:[^\]]+\])<\/span>/g, '$1')
 }
 
 /**
@@ -282,6 +291,7 @@ export function RichTextEditor({
     }),
   )
 
+  const [initialContent] = useState(() => soundMarkup(value))
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -292,12 +302,13 @@ export function RichTextEditor({
       }),
       LivePlaceholder,
       StoredImage,
+      StoredSound,
       ImagePasteDrop,
       editorShortcuts,
       // Always registered; does nothing unless `cloze` is set (the note type can change).
       clozeShortcuts,
     ],
-    content: value,
+    content: initialContent,
     editorProps: {
       attributes: {
         role: 'textbox',
@@ -323,7 +334,7 @@ export function RichTextEditor({
   // Follow outside changes to `value` (e.g. the form clearing after a save).
   useEffect(() => {
     if (editor && value !== editorValue(editor)) {
-      editor.commands.setContent(value, { emitUpdate: false })
+      editor.commands.setContent(soundMarkup(value), { emitUpdate: false })
     }
   }, [editor, value])
 
@@ -384,7 +395,7 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
         tabIndex={-1}
         aria-label="จัดรูปแบบข้อความ"
         onKeyDown={handleKeyDown}
-        className="flex flex-wrap gap-0.5 border-b border-border bg-muted/40 px-2 py-1.5"
+        className="flex overflow-x-auto border-b border-border bg-muted/40 px-1 py-1.5"
       >
         {actions.map((action, index) => {
           const Icon = action.icon
@@ -409,17 +420,11 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
                   action.run(editor)
                 }}
                 className={cn(
-                  'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:h-10 pointer-coarse:min-w-10',
-                  action.text && 'px-2',
+                  'inline-flex h-8 min-w-6 flex-1 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:h-10 pointer-coarse:min-w-10',
                   pressed && 'bg-secondary text-foreground',
                 )}
               >
                 <Icon className="size-4" aria-hidden />
-                {action.text && (
-                  <span aria-hidden className="text-xs font-semibold">
-                    {action.text}
-                  </span>
-                )}
               </button>
             </Tooltip>
           )

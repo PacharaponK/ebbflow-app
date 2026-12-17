@@ -156,6 +156,7 @@ export type DeckOptions = Pick<
   | 'relearningSteps'
   | 'maximumInterval'
   | 'allowModelOverride'
+  | 'autoplayAudio'
 >
 
 function requireWhole(value: number, min: number, max: number, message: string): number {
@@ -186,6 +187,7 @@ function validateOptions(options: DeckOptions): DeckOptions {
       'ระยะห่างสูงสุดต้องเป็น 1–36500 วัน',
     ),
     allowModelOverride: Boolean(options.allowModelOverride),
+    autoplayAudio: options.autoplayAudio !== false,
   }
 }
 
@@ -279,7 +281,10 @@ export async function undoReschedule(
     const current = await database.cards.bulkGet(changes.map(({ before }) => before.id))
     const restore = changes
       .filter((_, i) => current[i]?.updatedAt === appliedAt)
-      .map(({ before }) => before)
+      .map(({ before }) => ({
+        ...before,
+        updatedAt: Math.max(Date.now(), appliedAt + 1),
+      }))
     await database.cards.bulkPut(restore)
     return restore.length
   })
@@ -954,12 +959,25 @@ export async function recordReview(
   database: EbbflowDB = db,
 ): Promise<{ card: Card; log: ReviewLog; undo: UndoEntry }> {
   return database.transaction('rw', [database.cards, database.reviewLogs], async () => {
+    const current = await database.cards.get(input.card.id)
+    if (
+      !current ||
+      current.deletedAt !== undefined ||
+      current.suspended ||
+      current.deckId !== input.card.deckId ||
+      current.lastReview !== input.card.lastReview
+    ) {
+      throw new Error('การ์ดเปลี่ยนไปแล้ว กรุณาเปิดสำรับใหม่')
+    }
     const { card: scheduled, log: logDraft } = input.scheduler.review(
-      input.card,
+      current,
       input.rating,
       input.now,
     )
-    const savedCard: Card = { ...scheduled, updatedAt: input.now }
+    const savedCard: Card = {
+      ...scheduled,
+      updatedAt: Math.max(current.updatedAt + 1, input.now),
+    }
     const log: ReviewLog = {
       ...logDraft,
       id: newId(),
@@ -970,7 +988,7 @@ export async function recordReview(
     return {
       card: savedCard,
       log,
-      undo: { cardBefore: input.card, logId: log.id },
+      undo: { cardBefore: current, logId: log.id },
     }
   })
 }
@@ -980,8 +998,25 @@ export async function undoReview(
   entry: UndoEntry,
   database: EbbflowDB = db,
 ): Promise<void> {
-  await database.transaction('rw', [database.cards, database.reviewLogs], async () => {
-    await database.cards.put(entry.cardBefore)
-    await database.reviewLogs.delete(entry.logId)
-  })
+  await database.transaction(
+    'rw',
+    [database.cards, database.reviewLogs, database.undo],
+    async () => {
+      const log = await database.reviewLogs.get(entry.logId)
+      const current = await database.cards.get(entry.cardBefore.id)
+      if (
+        !log ||
+        !current ||
+        current.deletedAt !== undefined ||
+        current.deckId !== entry.cardBefore.deckId ||
+        current.suspended ||
+        current.lastReview !== log.reviewedAt
+      )
+        throw new Error('การ์ดเปลี่ยนไปแล้ว กรุณาเปิดสำรับใหม่')
+      const updatedAt = Math.max(Date.now(), current.updatedAt + 1)
+      await database.cards.put({ ...entry.cardBefore, updatedAt })
+      await database.undo.put({ id: entry.logId, updatedAt })
+      await database.reviewLogs.delete(entry.logId)
+    },
+  )
 }

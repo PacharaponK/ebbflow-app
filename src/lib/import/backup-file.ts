@@ -9,7 +9,7 @@ import type {
   ReviewLog,
   Step,
 } from '@/db/types'
-import { textToHtml } from '@/lib/html'
+import { sanitizeHtml, textToHtml } from '@/lib/html'
 import { isMediaName, isSoundName } from '@/lib/media-name'
 import { DEFAULT_DECK_CONFIG } from '@/scheduler/defaults'
 import { parseSteps } from '@/scheduler/steps'
@@ -89,6 +89,7 @@ function configFrom(item: unknown, i: number): DeckConfig {
       typeof item.allowModelOverride === 'boolean'
         ? item.allowModelOverride
         : d.allowModelOverride,
+    autoplayAudio: item.autoplayAudio !== false,
     enableFuzz: typeof item.enableFuzz === 'boolean' ? item.enableFuzz : d.enableFuzz,
     weights:
       Array.isArray(item.weights) && item.weights.every(num)
@@ -228,6 +229,24 @@ function mediaFrom(item: unknown, i: number): ImportBundle['media'][number] {
   } catch {
     fail('รูปภาพ', i)
   }
+}
+
+export const recordReaders = {
+  decks: deckFrom,
+  deckConfigs: configFrom,
+  cards: cardFrom,
+  reviewLogs: logFrom,
+  notes(item: unknown, i: number) {
+    const note = noteFrom(item, i, false)
+    for (const [name, html] of Object.entries(note.fields))
+      note.fields[name] = sanitizeHtml(html)
+    return note
+  },
+  media: mediaFrom,
+  undo(item: unknown, i: number) {
+    if (!isObject(item) || !str(item.id) || !num(item.updatedAt)) fail('เลิกทำ', i)
+    return { id: item.id, updatedAt: item.updatedAt }
+  },
 }
 
 /** Parses a backup file's text. Throws an Error with a message for the user. */

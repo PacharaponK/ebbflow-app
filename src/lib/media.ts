@@ -1,5 +1,5 @@
 import { db, type EbbflowDB } from '@/db/db'
-import { isMediaName, isSoundName } from './media-name'
+import { AUDIO_MIME, MAX_SOUND_BYTES, isMediaName, isSoundName } from './media-name'
 
 export { isMediaName, isSoundName }
 
@@ -30,7 +30,7 @@ const MAX_DIMENSION = 1600
 const IMG_SRC = /<img\b[^>]*?\ssrc="([^"]*)"[^>]*>/gi
 
 /** `[sound:name]`, the way Anki writes a sound into a field; the name is checked apart. */
-const SOUND_REF = /\[sound:([^\]]*)\]/g
+export const SOUND_REF = /\[sound:([^\]]*)\]/g
 
 /** Names of the stored sounds a field plays, in order, without duplicates. */
 export function soundNamesIn(html: string): string[] {
@@ -160,6 +160,48 @@ export function getMediaUrl(
     urlCache.set(name, pending)
   }
   return pending
+}
+
+export async function storeSound(file: File, database: EbbflowDB = db) {
+  const ext = file.name.split('.').at(-1)?.toLowerCase() ?? ''
+  const mime = AUDIO_MIME[ext]
+  if (
+    !isSoundName('sound.' + ext) ||
+    !mime ||
+    !file.size ||
+    (file.type && !file.type.startsWith('audio/'))
+  )
+    throw new Error('เลือกรูปแบบเสียงที่รองรับ เช่น MP3, WAV หรือ OGG')
+  if (file.size > MAX_SOUND_BYTES) throw new Error('ไฟล์เสียงใหญ่เกิน 10 MB')
+  const name = (await sha256Hex(file)).slice(0, 32) + '.' + ext
+  await database.media.put({ id: name, name, mime, blob: file.slice(0, file.size, mime) })
+  return name
+}
+
+export async function cleanUnusedMedia(database: EbbflowDB = db, now = Date.now()) {
+  const unused = await database.transaction(
+    'rw',
+    database.notes,
+    database.media,
+    async () => {
+      const candidates = new Set(await database.media.toCollection().primaryKeys())
+      await database.notes.each((note) => {
+        // Keep files through the undo window.
+        if (note.deletedAt !== undefined && note.deletedAt < now - 60000) return
+        for (const html of Object.values(note.fields))
+          for (const name of mediaNamesIn(html)) candidates.delete(name)
+      })
+      await database.media.bulkDelete([...candidates])
+      return candidates
+    },
+  )
+  for (const name of unused) {
+    const cached = urlCache.get(name)
+    urlCache.delete(name)
+    const url = await cached
+    if (url) URL.revokeObjectURL(url)
+  }
+  return unused.size
 }
 
 async function sha256Hex(blob: Blob): Promise<string> {

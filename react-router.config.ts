@@ -16,8 +16,8 @@ export default {
   // No runtime server: the build is plain static files (Vercel static hosting).
   ssr: false,
   // Public pages get real HTML at build time, which is what crawlers and link previews read.
-  // Every other path (the /app SPA) is served __spa-fallback.html; see vercel.json.
-  prerender: [...publicRoutes.map((r) => r.path), NOT_FOUND_PRERENDER_PATH],
+  // Render the deck navigation immediately. Deeper app links use the SPA fallback.
+  prerender: [...publicRoutes.map((r) => r.path), '/app', NOT_FOUND_PRERENDER_PATH],
 
   async buildEnd({ reactRouterConfig, viteConfig }) {
     const clientDir = path.join(reactRouterConfig.buildDirectory, 'client')

@@ -16,6 +16,7 @@ import {
 } from '@/db/types'
 import { clozeNumbers } from '@/lib/cloze'
 import { normalizeDeckName } from '@/lib/deck-tree'
+import { AUDIO_MIME, MAX_SOUND_BYTES } from '@/lib/media-name'
 import { newId } from '@/lib/id'
 import { DEFAULT_DECK_CONFIG, newCardMemory } from '@/scheduler/defaults'
 import { createScheduler } from '@/scheduler/fsrs'
@@ -75,27 +76,12 @@ const IMAGE_MIME: Record<string, string> = {
   bmp: 'image/bmp',
 }
 
-const AUDIO_MIME: Record<string, string> = {
-  mp3: 'audio/mpeg',
-  ogg: 'audio/ogg',
-  oga: 'audio/ogg',
-  opus: 'audio/ogg',
-  wav: 'audio/wav',
-  m4a: 'audio/mp4',
-  aac: 'audio/aac',
-  flac: 'audio/flac',
-  webm: 'audio/webm',
-}
-
-/** Larger sound files (long recordings, whole lectures) are left out. */
-export const MAX_SOUND_BYTES = 10 * 1024 * 1024
+export { MAX_SOUND_BYTES }
 
 interface Model {
   cloze: boolean
   /**
-   * Shaped like "Basic (and reversed card)": two cards, the first asking the first field
-   * and the second asking the second (also "optional reversed", which shows it only when
-   * a field is filled).
+   * The second template asks for the first template's answer and vice versa.
    */
   reversed: boolean
   /**
@@ -291,9 +277,6 @@ async function openPackage(data: Uint8Array) {
 const byOrd = <T extends { ord: number }>(items: T[]) =>
   items.toSorted((a, b) => a.ord - b.ord)
 
-const asks = (template: string, field: string | undefined) =>
-  field !== undefined && template.includes(`{{${field}}}`)
-
 /**
  * The fields a template puts on the card, in order of first appearance: {{Field}} and
  * filtered ones such as {{hint:Field}}. Fields the learner types in ({{type:Field}}) are
@@ -330,15 +313,18 @@ function layoutOf(fields: string[], template: Template | undefined): Model['layo
 }
 
 function shapeOf(cloze: boolean, fields: string[], templates: Template[]): Model {
-  const reversed =
-    !cloze &&
-    templates.length === 2 &&
-    asks(templates[0]!.question, fields[0]) &&
-    asks(templates[1]!.question, fields[1])
+  const layout = cloze ? null : layoutOf(fields, templates[0])
+  const reverse = templates.length === 2 ? layoutOf(fields, templates[1]) : null
+  const reversed = Boolean(
+    layout &&
+    reverse &&
+    reverse.front.some((i) => layout.back.includes(i)) &&
+    reverse.back.some((i) => layout.front.includes(i)),
+  )
   return {
     cloze,
     reversed,
-    layout: cloze || reversed ? null : layoutOf(fields, templates[0]),
+    layout,
     unsupported: templates.some((template) =>
       template.question.includes('image-occlusion'),
     ),
@@ -752,8 +738,7 @@ export async function readAnkiPackage(
           : 'basic'
       const ordinals =
         type === 'cloze' ? clozeNumbers(first) : type === 'basic-reversed' ? [0, 1] : [0]
-      // Other note types: the fields their first card shows, front and back.
-      const layout = type === 'basic' ? model.layout : null
+      const layout = model.layout
       const front = layout ? join(layout.front.map((i) => fields[i] ?? '')) : first
       const back = layout ? join(layout.back.map((i) => fields[i] ?? '')) : others
       if (isBlank(front) || ordinals.length === 0) {

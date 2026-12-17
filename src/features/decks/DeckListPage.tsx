@@ -107,37 +107,21 @@ export function DeckListPage() {
         </div>
 
         <div className="mt-8 flex flex-col gap-4">
-          {overview === undefined ? (
-            <div aria-busy="true" className="flex flex-col gap-4">
-              <span className="sr-only">กำลังโหลดสำรับ…</span>
-              {[0, 1].map((item) => (
-                <div key={item} className={`${panelClass} flex flex-col gap-4`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex flex-col gap-2">
-                      <div className="h-7 w-48 animate-pulse rounded-full bg-muted" />
-                      <div className="h-4 w-24 animate-pulse rounded-full bg-muted" />
-                    </div>
-                    <div className="h-7 w-44 animate-pulse rounded-full bg-muted" />
-                  </div>
-                  <div className="flex gap-2">
-                    <div className="h-10 w-32 animate-pulse rounded-full bg-muted" />
-                    <div className="h-10 w-28 animate-pulse rounded-full bg-muted" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : totalDecks === 0 ? (
+          {!overview || totalDecks === 0 ? (
             <div className={`${panelClass} text-center`}>
-              <h2 className="font-display text-2xl font-bold tracking-tight">
-                ยังไม่มีสำรับ
+              <h2
+                aria-live="polite"
+                className="font-display text-2xl font-bold tracking-tight"
+              >
+                {overview ? 'ยังไม่มีสำรับ' : 'กำลังโหลดสำรับ…'}
               </h2>
               <p className="mt-2 text-muted-foreground">
-                สร้างสำรับแรกของคุณเอง หรือเลือกจากสำรับพร้อมใช้งานเพื่อเริ่มทบทวนได้ทันที
+                สร้างสำรับของคุณเอง หรือเลือก “รู้จัก Ebbflow ใน 5 ใบ” จากสำรับพร้อมใช้งานเพื่อลองทบทวน
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Link to="/app/decks/new" className={primaryButton}>
                   <Plus className="size-4" aria-hidden="true" />
-                  สร้างสำรับแรก
+                  {overview ? 'สร้างสำรับแรก' : 'สร้างสำรับ'}
                 </Link>
                 <Link to="/app/starter-decks" className={secondaryButton}>
                   <Library className="size-4" aria-hidden="true" />

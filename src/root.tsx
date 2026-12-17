@@ -7,21 +7,22 @@ import {
   Scripts,
   ScrollRestoration,
 } from 'react-router'
-import googleSansLatinUrl from '@fontsource-variable/google-sans/files/google-sans-latin-wght-normal.woff2?url'
+import thaiUrl from '@fontsource-variable/google-sans/files/google-sans-thai-wght-normal.woff2?url'
 import { BrandMark } from '@/components/BrandMark'
 import { Toaster } from '@/components/Toaster'
 import { registerServiceWorker } from '@/lib/pwa'
 import { SITE } from '@/lib/site'
 import { THEME_BOOT_SCRIPT } from '@/lib/theme'
 import type { Route } from './+types/root'
-import './index.css'
+import stylesheet from './index.css?url'
 
 export const links: Route.LinksFunction = () => [
-  // Preload only the body font, which every page paints first. Newsreader (serif) is left to
-  // load on use: nothing above the fold needs it, and its 129 KB delayed the app's code on 4G.
+  { rel: 'preload', as: 'style', href: stylesheet, fetchPriority: 'high' },
+  { rel: 'stylesheet', href: stylesheet },
+  // The first heading on both the site and the app is in Thai.
   {
     rel: 'preload',
-    href: googleSansLatinUrl,
+    href: thaiUrl,
     as: 'font',
     type: 'font/woff2',
     crossOrigin: 'anonymous',

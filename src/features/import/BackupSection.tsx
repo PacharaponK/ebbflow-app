@@ -211,7 +211,10 @@ export function BackupSection({ hasData }: { hasData: boolean }) {
               className="flex flex-wrap items-center gap-3 rounded-2xl bg-destructive/8 px-4 py-3"
             >
               <p className="text-sm font-medium">
-                ข้อมูลทั้งหมดในเครื่องนี้จะถูกแทนที่ด้วยข้อมูลจากไฟล์ แน่ใจไหม?
+                ข้อมูลทั้งหมดในเครื่องนี้จะถูกแทนที่ด้วยข้อมูลจากไฟล์{' '}
+                {import.meta.env.VITE_SYNC === 'true' &&
+                  'การซิงก์จะหยุดจนกว่าจะเปิดเพื่อรวมข้อมูลอีกครั้ง'}{' '}
+                แน่ใจไหม?
               </p>
               <button
                 type="button"

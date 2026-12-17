@@ -40,6 +40,9 @@ describe('deck options page', () => {
     const skip = screen.getByRole('checkbox', { name: /ให้ FSRS ข้ามขั้นตอนที่เหลือได้/ })
     expect(skip).toBeChecked()
     await user.click(skip)
+    const audio = screen.getByLabelText('เล่นเสียงอัตโนมัติเมื่อทบทวน')
+    expect(audio).toBeChecked()
+    await user.click(audio)
     fireEvent.change(screen.getByLabelText('เป้าหมายการจำ: 90%'), {
       target: { value: '88' },
     })
@@ -54,6 +57,7 @@ describe('deck options page', () => {
       newPerDay: 8,
       learningSteps: ['5m', '1h'],
       desiredRetention: 0.88,
+      autoplayAudio: false,
       allowModelOverride: false,
     })
     expect((await getDeck(other.id))?.configId).toBe(DEFAULT_CONFIG_ID)

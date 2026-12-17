@@ -47,6 +47,7 @@ export interface DeckConfig {
   relearningSteps: Step[]
   /** Let a longer model interval skip the remaining learning steps (FSRS-7 default). */
   allowModelOverride: boolean
+  autoplayAudio?: boolean
   enableFuzz: boolean
   weights: number[] | null // null = the preset for `fsrsVersion`
   updatedAt: number

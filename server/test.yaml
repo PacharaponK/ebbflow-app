@@ -1,0 +1,5 @@
+services:
+  mail:
+    image: axllent/mailpit
+    ports:
+      - '127.0.0.1:44825:8025'

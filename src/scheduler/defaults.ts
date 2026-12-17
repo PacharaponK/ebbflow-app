@@ -11,6 +11,7 @@ export const DEFAULT_DECK_CONFIG: Omit<DeckConfig, 'id' | 'updatedAt'> = {
   learningSteps: ['1m', '10m'],
   relearningSteps: ['10m'],
   allowModelOverride: true,
+  autoplayAudio: true,
   enableFuzz: true,
   weights: null,
 }

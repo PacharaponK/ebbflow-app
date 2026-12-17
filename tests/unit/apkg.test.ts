@@ -263,6 +263,40 @@ describe('review progress', () => {
 })
 
 describe('other note types', () => {
+  it('preserves custom reverse cards with filtered fields and their original ordinals', async () => {
+    for (const pack of [legacyPackage, modernPackage]) {
+      const { bundle } = await read(
+        {
+          crt: CRT,
+          decks: [{ id: 2, name: 'Vocabulary' }],
+          models: [
+            {
+              ...REVERSED,
+              fields: ['ID', 'Meaning', 'Word'],
+              templates: ['{{text:Word}}', '{{#Meaning}}{{ Meaning }}{{/Meaning}}'],
+              answers: ['{{Meaning}}', '{{Word}}'],
+            },
+          ],
+          notes: [
+            { id: 1, guid: 'custom', mid: REVERSED.id, fields: ['42', 'cat', '猫'] },
+          ],
+          cards: [
+            { id: 1, nid: 1, did: 2, ord: 0 },
+            { id: 2, nid: 1, did: 2, ord: 1, queue: -1 },
+          ],
+        },
+        pack,
+      )
+      expect(bundle.notes[0]).toMatchObject({
+        type: 'basic-reversed',
+        fields: { Front: '猫', Back: 'cat' },
+      })
+      expect(bundle.cards.map((c) => [c.ordinal, c.suspended])).toEqual([
+        [0, false],
+        [1, true],
+      ])
+    }
+  })
   const SENTENCE: FixtureModel = {
     id: 104,
     name: 'Sentence vocabulary',

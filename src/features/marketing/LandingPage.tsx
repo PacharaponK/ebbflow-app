@@ -200,10 +200,7 @@ export function LandingPage() {
             <HeroWorkflowPreview />
           </div>
 
-          <div
-            className="animate-section-in order-first flex flex-col items-start gap-5 lg:order-none"
-            style={{ animationDelay: '90ms' }}
-          >
+          <div className="order-first flex flex-col items-start gap-5 lg:order-none">
             <h1 className="font-display text-3xl leading-[1.18] font-bold tracking-tight text-balance text-foreground sm:text-4xl">
               แฟลชการ์ดจัดตารางความจำด้วย FSRS-7
             </h1>
