@@ -133,7 +133,10 @@ export function AnkiImportSection() {
                 <li>ยังเล่นเสียงไม่ได้ จึงนำเสียงออกจาก {summary.removedSounds} โน้ต</li>
               )}
               {summary.skippedNotes > 0 && (
-                <li>ข้าม {summary.skippedNotes} โน้ตที่ไม่มีข้อความด้านหน้าหรือไม่มีคำที่ซ่อน</li>
+                <li>
+                  ข้าม {summary.skippedNotes} โน้ตที่นำเข้าไม่ได้ เช่น ไม่มีข้อความด้านหน้า
+                  หรือเป็นการ์ดบังส่วนของรูปภาพ
+                </li>
               )}
             </ul>
           )}

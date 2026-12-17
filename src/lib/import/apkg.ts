@@ -82,6 +82,26 @@ interface Model {
    * a field is filled).
    */
   reversed: boolean
+  /**
+   * For other note types: which fields (by position) the first card shows on its front,
+   * and which its answer adds, read from the card template. Null when the template names
+   * no field, which leaves the first field as the front and the rest as the back.
+   */
+  layout: { front: number[]; back: number[] } | null
+  /** Image occlusion: masks drawn over a picture, which Ebbflow cannot show. */
+  unsupported: boolean
+}
+
+interface Template {
+  question: string
+  answer: string
+}
+
+const PLAIN_MODEL: Model = {
+  cloze: false,
+  reversed: false,
+  layout: null,
+  unsupported: false,
 }
 
 interface AnkiNote {
@@ -129,6 +149,27 @@ function rows<T>(database: Database, sql: string): T[] {
   )
 }
 
+/**
+ * Current Anki declares names with its own "unicase" collation, which sql.js cannot add,
+ * and SQLite refuses to read those tables without it. Reading needs no ordering by name,
+ * so the copy in memory is told to use SQLite's built-in NOCASE instead.
+ */
+function replaceAnkiCollation(database: Database): void {
+  const [found] = rows<{ n: number }>(
+    database,
+    "select count(*) as n from sqlite_master where sql like '%collate unicase%'",
+  )
+  if (!found?.n) return
+  const [version] = rows<{ schema_version: number }>(database, 'pragma schema_version')
+  database.exec(`
+    pragma writable_schema = on;
+    update sqlite_master set sql = replace(replace(sql, 'COLLATE unicase', 'COLLATE NOCASE'),
+      'collate unicase', 'collate nocase') where sql like '%collate unicase%';
+    pragma writable_schema = off;
+    pragma schema_version = ${(version?.schema_version ?? 0) + 1};
+  `)
+}
+
 function hasTable(database: Database, name: string): boolean {
   return (
     rows(database, `select name from sqlite_master where type='table' and name='${name}'`)
@@ -143,10 +184,20 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 // ---- reading the package --------------------------------------------------------------
 
+/** The package's own files; everything else in the zip is media, numbered 0, 1, 2… */
+const PACKAGE_FILES = new Set([
+  'meta',
+  'media',
+  'collection.anki2',
+  'collection.anki21',
+  'collection.anki21b',
+])
+
 async function openPackage(data: Uint8Array) {
   let zip: Record<string, Uint8Array>
   try {
-    zip = unzipSync(data)
+    // Media can be hundreds of MB of sound: unpack only what is needed, when it is needed.
+    zip = unzipSync(data, { filter: (file) => PACKAGE_FILES.has(file.name) })
   } catch {
     throw new AnkiImportError('ไฟล์นี้ไม่ใช่สำรับของ Anki (.apkg) หรือไฟล์เสียหาย')
   }
@@ -155,10 +206,29 @@ async function openPackage(data: Uint8Array) {
   const version = metaFile ? protoNumber(readMessage(metaFile), 1) : 1
   const compressed = version >= 3
 
+  const inflate = (bytes: Uint8Array) => (compressed ? decompress(bytes) : bytes)
   const read = async (name: string) => {
     const bytes = zip[name]
-    if (!bytes) return null
-    return compressed ? decompress(bytes) : bytes
+    return bytes ? inflate(bytes) : null
+  }
+  /** Unpacks these media entries in one pass; a damaged one is left out. */
+  const readMedia = (entries: ReadonlySet<string>) => {
+    const found = new Map<string, Uint8Array>()
+    if (entries.size === 0) return found
+    let files: Record<string, Uint8Array>
+    try {
+      files = unzipSync(data, { filter: (file) => entries.has(file.name) })
+    } catch {
+      return found
+    }
+    for (const [entry, bytes] of Object.entries(files)) {
+      try {
+        found.set(entry, inflate(bytes))
+      } catch {
+        // A damaged image loses that image, not the cards.
+      }
+    }
+    return found
   }
 
   const collection =
@@ -199,7 +269,7 @@ async function openPackage(data: Uint8Array) {
       }
     }
   }
-  return { collection, media, read }
+  return { collection, media, readMedia }
 }
 
 const byOrd = <T extends { ord: number }>(items: T[]) =>
@@ -208,14 +278,54 @@ const byOrd = <T extends { ord: number }>(items: T[]) =>
 const asks = (template: string, field: string | undefined) =>
   field !== undefined && template.includes(`{{${field}}}`)
 
-function shapeOf(cloze: boolean, fields: string[], templates: string[]): Model {
+/**
+ * The fields a template puts on the card, in order of first appearance: {{Field}} and
+ * filtered ones such as {{hint:Field}}. Fields the learner types in ({{type:Field}}) are
+ * the answer, so they come back separately. Section markers ({{#Field}}) are skipped.
+ */
+function templateFields(template: string, fields: string[]) {
+  const shown: number[] = []
+  const typed: number[] = []
+  for (const match of template.matchAll(/\{\{(?![#^/!])([^{}]+)\}\}/g)) {
+    const parts = match[1]!.split(':').map((part) => part.trim())
+    const index = fields.indexOf(parts.at(-1)!)
+    if (index < 0) continue
+    const list = parts.slice(0, -1).includes('type') ? typed : shown
+    if (!list.includes(index)) list.push(index)
+  }
+  return { shown, typed }
+}
+
+function layoutOf(fields: string[], template: Template | undefined): Model['layout'] {
+  if (!template) return null
+  const question = templateFields(template.question, fields)
+  const answer = templateFields(template.answer, fields)
+  const front = question.shown.filter((index) => !question.typed.includes(index))
+  if (front.length === 0) return null
+  const back = [...question.typed, ...answer.typed, ...answer.shown].filter(
+    (index, position, all) => !front.includes(index) && all.indexOf(index) === position,
+  )
+  // An answer that adds nothing named (or a template without one): the other fields.
+  return {
+    front,
+    back:
+      back.length > 0 ? back : fields.map((_, i) => i).filter((i) => !front.includes(i)),
+  }
+}
+
+function shapeOf(cloze: boolean, fields: string[], templates: Template[]): Model {
+  const reversed =
+    !cloze &&
+    templates.length === 2 &&
+    asks(templates[0]!.question, fields[0]) &&
+    asks(templates[1]!.question, fields[1])
   return {
     cloze,
-    reversed:
-      !cloze &&
-      templates.length === 2 &&
-      asks(templates[0]!, fields[0]) &&
-      asks(templates[1]!, fields[1]),
+    reversed,
+    layout: cloze || reversed ? null : layoutOf(fields, templates[0]),
+    unsupported: templates.some((template) =>
+      template.question.includes('image-occlusion'),
+    ),
   }
 }
 
@@ -231,13 +341,18 @@ function readModels(database: Database): Map<number, Model> {
     )) {
       fields.set(row.ntid, [...(fields.get(row.ntid) ?? []), row.name])
     }
-    const templates = new Map<number, string[]>()
+    // Template settings: field 1 = question format, field 2 = answer format.
+    const templates = new Map<number, Template[]>()
     for (const row of rows<{ ntid: number; config: Uint8Array }>(
       database,
       'select ntid, config from templates order by ntid, ord',
     )) {
-      const question = protoString(readMessage(row.config), 1)
-      templates.set(row.ntid, [...(templates.get(row.ntid) ?? []), question])
+      const config = readMessage(row.config)
+      const template = {
+        question: protoString(config, 1),
+        answer: protoString(config, 2),
+      }
+      templates.set(row.ntid, [...(templates.get(row.ntid) ?? []), template])
     }
     for (const row of rows<{ id: number; config: Uint8Array }>(
       database,
@@ -261,7 +376,7 @@ function readModels(database: Database): Map<number, Model> {
       id: number
       type: number
       flds: { name: string; ord: number }[]
-      tmpls: { qfmt: string; ord: number }[]
+      tmpls: { qfmt: string; afmt?: string; ord: number }[]
     }
   >
   for (const model of Object.values(json)) {
@@ -270,7 +385,10 @@ function readModels(database: Database): Map<number, Model> {
       shapeOf(
         model.type === 1,
         byOrd(model.flds ?? []).map((field) => field.name),
-        byOrd(model.tmpls ?? []).map((template) => template.qfmt),
+        byOrd(model.tmpls ?? []).map((template) => ({
+          question: template.qfmt ?? '',
+          answer: template.afmt ?? '',
+        })),
       ),
     )
   }
@@ -300,8 +418,28 @@ function readDecks(database: Database): Map<number, string> {
 
 // ---- note content --------------------------------------------------------------------
 
+const extensionOf = (name: string) =>
+  /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? ''
+
 const SOUND = /\[sound:[^\]]*\]/g
 const IMG_SRC = /(<img\b[^>]*?\ssrc\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi
+
+/** %-decoding that leaves text it cannot decode as it is ("100%.png"). */
+function safeDecode(text: string): string {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return text
+  }
+}
+
+/** The image names a field points at, as written and %-decoded. */
+function imageSources(html: string): string[] {
+  return [...html.matchAll(IMG_SRC)].flatMap((match) => {
+    const original = decodeEntities(match[2] ?? match[3] ?? match[4] ?? '')
+    return [original, safeDecode(original)]
+  })
+}
 
 function decodeEntities(text: string): string {
   return text
@@ -318,7 +456,7 @@ function rewriteField(html: string, names: ReadonlyMap<string, string>): string 
     .replace(SOUND, '')
     .replace(IMG_SRC, (match, start: string, dq?: string, sq?: string, bare?: string) => {
       const original = decodeEntities(dq ?? sq ?? bare ?? '')
-      const stored = names.get(original) ?? names.get(decodeURIComponent(original))
+      const stored = names.get(original) ?? names.get(safeDecode(original))
       return stored ? `${start}"${stored}"` : match
     })
 }
@@ -421,6 +559,7 @@ export async function readAnkiPackage(
   let database: Database
   try {
     database = new sql.Database(pkg.collection)
+    replaceAnkiCollation(database)
     database.exec('select count(*) from notes')
   } catch {
     throw new AnkiImportError('อ่านข้อมูลในสำรับนี้ไม่ได้ ไฟล์อาจเสียหาย')
@@ -444,14 +583,19 @@ export async function readAnkiPackage(
       'select id, cid, ease, time, type from revlog order by id',
     )
 
-    // Images, renamed by their content like pasted images (Anki names may hold any text).
+    // Images the notes show, renamed by their content like pasted images (Anki names may
+    // hold any text). Sounds and unused files are never unpacked.
+    const shown = new Set(notes.flatMap((note) => imageSources(note.flds)))
+    const images = [...pkg.media].filter(
+      ([, name]) => shown.has(name) && IMAGE_MIME[extensionOf(name)],
+    )
+    const imageBytes = pkg.readMedia(new Set(images.map(([entry]) => entry)))
     const imageNames = new Map<string, string>()
     const media: ImportBundle['media'] = []
-    for (const [entry, name] of pkg.media) {
-      const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? ''
-      const mime = IMAGE_MIME[extension]
-      if (!mime) continue
-      const bytes = await pkg.read(entry)
+    for (const [entry, name] of images) {
+      const extension = extensionOf(name)
+      const mime = IMAGE_MIME[extension]!
+      const bytes = imageBytes.get(entry)
       if (!bytes) continue
       const stored = `${(await sha256Hex(bytes)).slice(0, 32)}.${extension === 'jpeg' ? 'jpg' : extension}`
       imageNames.set(name, stored)
@@ -545,11 +689,11 @@ export async function readAnkiPackage(
     let estimatedCards = 0
 
     for (const ankiNote of notes) {
-      const model = models.get(ankiNote.mid) ?? { cloze: false, reversed: false }
+      const model = models.get(ankiNote.mid) ?? PLAIN_MODEL
       const noteCards = (cardsByNote.get(ankiNote.id) ?? []).toSorted(
         (a, b) => a.ord - b.ord,
       )
-      if (noteCards.length === 0) {
+      if (noteCards.length === 0 || model.unsupported) {
         skippedNotes++
         continue
       }
@@ -558,8 +702,10 @@ export async function readAnkiPackage(
       const fields = ankiNote.flds
         .split('\x1f')
         .map((field) => rewriteField(field, imageNames))
+      const join = (parts: string[]) =>
+        parts.filter((field) => !isBlank(field)).join('<br><br>')
       const [first = '', ...rest] = fields
-      const others = rest.filter((field) => !isBlank(field)).join('<br><br>')
+      const others = join(rest)
 
       const type: Note['type'] = model.cloze
         ? 'cloze'
@@ -568,7 +714,11 @@ export async function readAnkiPackage(
           : 'basic'
       const ordinals =
         type === 'cloze' ? clozeNumbers(first) : type === 'basic-reversed' ? [0, 1] : [0]
-      if (isBlank(first) || ordinals.length === 0) {
+      // Other note types: the fields their first card shows, front and back.
+      const layout = type === 'basic' ? model.layout : null
+      const front = layout ? join(layout.front.map((i) => fields[i] ?? '')) : first
+      const back = layout ? join(layout.back.map((i) => fields[i] ?? '')) : others
+      if (isBlank(front) || ordinals.length === 0) {
         skippedNotes++
         continue
       }
@@ -585,7 +735,7 @@ export async function readAnkiPackage(
         fields:
           type === 'cloze'
             ? { Text: first, Extra: others }
-            : { Front: first, Back: others },
+            : { Front: front, Back: back },
         tags: ankiNote.tags.split(/\s+/).filter(Boolean),
         createdAt: ankiNote.id,
         updatedAt: noteTime,

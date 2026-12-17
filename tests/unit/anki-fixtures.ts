@@ -14,7 +14,10 @@ export interface FixtureModel {
   name: string
   cloze?: boolean
   fields: string[]
+  /** Question formats, one per card. */
   templates: string[]
+  /** Answer formats; none when left out. */
+  answers?: string[]
 }
 
 export interface FixtureNote {
@@ -167,6 +170,7 @@ export async function legacyPackage(fixture: Fixture): Promise<Uint8Array> {
           name: `Card ${ord + 1}`,
           ord,
           qfmt,
+          afmt: model.answers?.[ord] ?? '',
         })),
       },
     ]),
@@ -199,13 +203,21 @@ export async function modernPackage(fixture: Fixture): Promise<Uint8Array> {
     create table col (id integer, crt integer, mod integer, scm integer, ver integer,
       dty integer, usn integer, ls integer, conf text, models text, decks text, dconf text,
       tags text);
-    create table notetypes (id integer primary key, name text, mtime_secs integer,
-      usn integer, config blob);
-    create table fields (ntid integer, ord integer, name text, config blob);
-    create table templates (ntid integer, ord integer, name text, mtime_secs integer,
-      usn integer, config blob);
-    create table decks (id integer primary key, name text, mtime_secs integer, usn integer,
+    create table notetypes (id integer not null primary key,
+      name text not null collate nocase, mtime_secs integer, usn integer, config blob);
+    create unique index idx_notetypes_name on notetypes (name);
+    create table fields (ntid integer not null, ord integer not null,
+      name text not null collate nocase, config blob not null,
+      primary key (ntid, ord)) without rowid;
+    create unique index idx_fields_name_ntid on fields (name, ntid);
+    create table templates (ntid integer not null, ord integer not null,
+      name text not null collate nocase, mtime_secs integer, usn integer,
+      config blob not null, primary key (ntid, ord)) without rowid;
+    create unique index idx_templates_name_ntid on templates (name, ntid);
+    create table decks (id integer primary key not null,
+      name text not null collate nocase, mtime_secs integer, usn integer,
       common blob, kind blob);
+    create unique index idx_decks_name on decks (name);
   `)
   db.run('insert into col values (1,?,0,0,18,0,0,0,"","","","","")', [fixture.crt])
   for (const model of fixture.models) {
@@ -227,7 +239,10 @@ export async function modernPackage(fixture: Fixture): Promise<Uint8Array> {
         model.id,
         ord,
         `Card ${ord + 1}`,
-        writeMessage([[1, qfmt]]),
+        writeMessage([
+          [1, qfmt],
+          [2, model.answers?.[ord] ?? ''],
+        ]),
       ]),
     )
   }
@@ -240,6 +255,15 @@ export async function modernPackage(fixture: Fixture): Promise<Uint8Array> {
     ])
   }
   fillShared(db, fixture)
+  // Anki declares these names with its own "unicase" collation, which sql.js does not
+  // have; write that into the schema the way Anki's files carry it.
+  const [[schemaVersion]] = db.exec('pragma schema_version')[0]!.values as [[number]]
+  db.exec(`
+    pragma writable_schema = on;
+    update sqlite_master set sql = replace(sql, 'collate nocase', 'COLLATE unicase');
+    pragma writable_schema = off;
+    pragma schema_version = ${schemaVersion + 1};
+  `)
 
   const files: Record<string, Uint8Array> = {
     meta: writeMessage([[1, 3]]),

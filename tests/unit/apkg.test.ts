@@ -9,6 +9,7 @@ import {
   BASIC,
   CLOZE,
   type Fixture,
+  type FixtureModel,
   legacyPackage,
   modernPackage,
   REVERSED,
@@ -255,6 +256,104 @@ describe('review progress', () => {
     expect(estimated.lastReview).toBe((CRT + 60 * 86_400) * 1000)
     const fromAnki = bundle.cards.find((c) => c.noteId === 'anki-b')!
     expect(fromAnki).toMatchObject({ stability: 12.5, difficulty: 6.2 })
+  })
+})
+
+describe('other note types', () => {
+  const SENTENCE: FixtureModel = {
+    id: 104,
+    name: 'Sentence vocabulary',
+    fields: ['Word', 'Sentence', 'Audio', 'Meaning', 'Extra', 'Source'],
+    templates: ['<div>{{Sentence}}</div>{{Meaning}}{{Audio}} {{type:Word}}'],
+    answers: ['{{FrontSide}}<hr id=answer>{{#Extra}}<i>{{hint:Extra}}</i>{{/Extra}}'],
+  }
+  const OCCLUSION: FixtureModel = {
+    id: 105,
+    name: 'Image Occlusion',
+    cloze: true,
+    fields: ['Occlusion', 'Image'],
+    templates: ['{{cloze:Occlusion}}<div id="image-occlusion-container">{{Image}}</div>'],
+  }
+
+  it('puts on each side what the card template shows there', async () => {
+    for (const pack of [legacyPackage, modernPackage]) {
+      const { bundle, summary } = await read(
+        {
+          crt: CRT,
+          models: [SENTENCE, OCCLUSION],
+          decks: [{ id: 2, name: 'ประโยค' }],
+          notes: [
+            {
+              id: 1_700_000_000_001,
+              guid: 's',
+              mid: SENTENCE.id,
+              fields: [
+                '어디',
+                '은행이 ____에 있어요?',
+                '[sound:a.mp3]',
+                'ที่ไหน',
+                '',
+                'หนังสือ',
+              ],
+            },
+            {
+              id: 1_700_000_000_002,
+              guid: 'o',
+              mid: OCCLUSION.id,
+              fields: ['{{c1::image-occlusion:rect:left=.1}}', '<img src="x.png">'],
+            },
+          ],
+          cards: [
+            { id: 11, nid: 1_700_000_000_001, did: 2, ord: 0 },
+            { id: 12, nid: 1_700_000_000_002, did: 2, ord: 0 },
+          ],
+        },
+        pack,
+      )
+      expect(bundle.notes).toHaveLength(1)
+      // The typed answer goes on the back; a field no card shows is left out.
+      expect(bundle.notes[0]!.fields).toEqual({
+        Front: '은행이 ____에 있어요?<br><br>ที่ไหน',
+        Back: '어디',
+      })
+      expect(summary).toMatchObject({ skippedNotes: 1, removedSounds: 1 })
+    }
+  })
+})
+
+describe('images', () => {
+  it('keeps only the images notes show, whatever their names', async () => {
+    for (const pack of [legacyPackage, modernPackage]) {
+      const { bundle, summary } = await read(
+        {
+          crt: CRT,
+          models: [BASIC],
+          decks: [{ id: 2, name: 'รูป' }],
+          notes: [
+            {
+              id: 1_700_000_000_001,
+              guid: 'p',
+              mid: BASIC.id,
+              fields: ['<img src="100%.png">', '<img src="my%20map.png">'],
+            },
+          ],
+          cards: [{ id: 11, nid: 1_700_000_000_001, did: 2, ord: 0 }],
+          media: [
+            { name: '100%.png', bytes: PNG },
+            { name: 'my map.png', bytes: new Uint8Array([...PNG, 9]) },
+            { name: 'unused.png', bytes: new Uint8Array([...PNG, 8]) },
+            { name: 'voice.mp3', bytes: new Uint8Array([1, 2, 3]) },
+          ],
+        },
+        pack,
+      )
+      expect(summary.images).toBe(2)
+      expect(bundle.media).toHaveLength(2)
+      const note = bundle.notes[0]!
+      for (const field of [note.fields.Front!, note.fields.Back!]) {
+        expect(field).toMatch(/^<img src="[0-9a-f]{32}\.png">$/)
+      }
+    }
   })
 })
 
