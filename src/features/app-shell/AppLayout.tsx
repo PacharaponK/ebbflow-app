@@ -13,6 +13,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/utils'
+import { InstallAppButton, OfflineNotice } from './OfflineParts'
 import { ThemeCycleButton, ThemeSwitcher } from './ThemeSwitcher'
 import { useThemePreference } from './use-theme'
 
@@ -64,6 +65,7 @@ export function AppLayout() {
               <BookOpen className="size-4 sm:hidden" aria-hidden="true" />
               <span className="max-sm:sr-only">การทำงานของ FSRS</span>
             </Link>
+            <InstallAppButton compact />
             <ThemeCycleButton value={theme} onChange={setTheme} />
             <NavLink
               to="/app/browse"
@@ -232,6 +234,7 @@ export function AppLayout() {
           </div>
 
           <div className="flex flex-col gap-3 border-t border-border pt-5">
+            <InstallAppButton />
             <ThemeSwitcher value={theme} onChange={setTheme} />
             <div className="flex items-center gap-1.5 px-3" aria-hidden="true">
               {ACCENT_DOTS.map((color) => (
@@ -271,6 +274,7 @@ export function AppLayout() {
         id="app-main"
         className={cn('flex flex-1 flex-col', sidebarHidden && 'lg:pl-14')}
       >
+        <OfflineNotice />
         <Outlet />
       </main>
     </div>

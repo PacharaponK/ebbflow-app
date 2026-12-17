@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import {
   isRouteErrorResponse,
   Links,
@@ -11,6 +11,7 @@ import googleSansLatinUrl from '@fontsource-variable/google-sans/files/google-sa
 import newsreaderLatinUrl from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url'
 import { BrandMark } from '@/components/BrandMark'
 import { Toaster } from '@/components/Toaster'
+import { registerServiceWorker } from '@/lib/pwa'
 import { SITE } from '@/lib/site'
 import { THEME_BOOT_SCRIPT } from '@/lib/theme'
 import type { Route } from './+types/root'
@@ -62,6 +63,7 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  useEffect(registerServiceWorker, [])
   return (
     <>
       <Outlet />

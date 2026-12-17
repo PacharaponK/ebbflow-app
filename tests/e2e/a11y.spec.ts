@@ -29,6 +29,10 @@ async function visitEveryPage(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expectNoViolations(page, 'how-fsrs-works')
 
+  await page.goto('/offline.html')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expectNoViolations(page, 'offline page')
+
   await page.goto('/app')
   await expect(page.getByRole('heading', { level: 1, name: 'สำรับการ์ด' })).toBeVisible()
   await expectNoViolations(page, 'empty deck list')
