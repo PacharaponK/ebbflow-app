@@ -55,6 +55,7 @@ import {
   sortRows,
 } from './card-search'
 import { buildDeckTree, displayDeckName, flattenTree } from '@/lib/deck-tree'
+import { timedAsync } from '@/lib/perf'
 
 const PAGE_SIZE = 100
 
@@ -98,7 +99,7 @@ function isSortKey(value: string | null): value is SortKey {
 /** Every card in every deck: search, filter, sort and change many at once. */
 export function BrowsePage() {
   const now = useNow()
-  const data = useLiveQuery(() => loadBrowseData(), [])
+  const data = useLiveQuery(() => timedAsync('browse-load', loadBrowseData), [])
   const [params, setParams] = useSearchParams()
   const searchId = useId()
   const deckFilterId = useId()

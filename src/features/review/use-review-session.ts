@@ -14,6 +14,7 @@ import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
 import { getScheduler } from '@/scheduler/fsrs'
 import { buildQueue, type Queue } from '@/scheduler/queue'
 import type { PreviewOutcome, Scheduler } from '@/scheduler/types'
+import { measure, timed, timedAsync } from '@/lib/perf'
 
 const MAX_UNDO = 20
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
@@ -100,10 +101,12 @@ export function useReviewSession(deckId: ID): ReviewSession {
   const busyRef = useRef(false)
   /** When the current card was shown; reset whenever the next card appears. */
   const shownAtRef = useRef(0)
+  /** When the last answer was given, until the next card is on screen. */
+  const answerStartRef = useRef<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    loadSession(deckId).then(
+    timedAsync('review-load', () => loadSession(deckId)).then(
       (loaded) => {
         if (cancelled) return
         const now = Date.now()
@@ -125,12 +128,14 @@ export function useReviewSession(deckId: ID): ReviewSession {
   const queue = useMemo(
     () =>
       data
-        ? buildQueue({
-            cards: data.cards,
-            todayLogs: data.todayLogs,
-            limits: data.config,
-            now: sessionNow,
-          })
+        ? timed('queue', () =>
+            buildQueue({
+              cards: data.cards,
+              todayLogs: data.todayLogs,
+              limits: data.config,
+              now: sessionNow,
+            }),
+          )
         : null,
     [data, sessionNow],
   )
@@ -142,6 +147,15 @@ export function useReviewSession(deckId: ID): ReviewSession {
       : undefined
     return prioritized ?? queue.cards[0] ?? null
   }, [queue, priorityId])
+
+  // The whole answer: saving it, rebuilding the queue and drawing the next card.
+  useEffect(() => {
+    if (answerStartRef.current === null) return
+    measure('answer', answerStartRef.current)
+    answerStartRef.current = null
+    // current: runs when the next card is committed, which is the moment being timed.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  }, [current])
 
   const previews = useMemo(
     () =>
@@ -192,13 +206,16 @@ export function useReviewSession(deckId: ID): ReviewSession {
       busyRef.current = true
       try {
         const now = Date.now()
-        const result = await recordReview({
-          card: current,
-          rating,
-          scheduler: schedulerFor(data, current),
-          now,
-          durationMs: now - shownAtRef.current,
-        })
+        answerStartRef.current = performance.now()
+        const result = await timedAsync('answer-save', () =>
+          recordReview({
+            card: current,
+            rating,
+            scheduler: schedulerFor(data, current),
+            now,
+            durationMs: now - shownAtRef.current,
+          }),
+        )
         setData((prev) =>
           prev
             ? {

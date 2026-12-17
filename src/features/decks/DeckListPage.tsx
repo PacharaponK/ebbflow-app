@@ -30,6 +30,7 @@ import {
 } from '@/features/app-shell/styles'
 import { type DeckOverview, loadDeckOverview } from './deck-data'
 import { DueCounts } from './DueCounts'
+import { timedAsync } from '@/lib/perf'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'เกิดข้อผิดพลาด ลองอีกครั้ง'
@@ -67,7 +68,10 @@ function useCollapsedDecks(): [ReadonlySet<string>, (id: string) => void] {
 
 export function DeckListPage() {
   const now = useNow()
-  const overview = useLiveQuery(() => loadDeckOverview(now), [now])
+  const overview = useLiveQuery(
+    () => timedAsync('decks-load', () => loadDeckOverview(now)),
+    [now],
+  )
   const [collapsed, toggleCollapsed] = useCollapsedDecks()
   const totalDecks = overview?.summaries.size ?? 0
 
