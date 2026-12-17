@@ -14,13 +14,15 @@ export interface DeckSummary {
   counts: QueueCounts
 }
 
-/** Active cards in any of these decks. */
+/**
+ * Active cards in any of these decks. One read per deck: `anyOf` would walk the index a
+ * record at a time, which is several times slower on a large collection.
+ */
 export async function listCardsInDecks(ids: readonly ID[]): Promise<Card[]> {
-  const cards = await db.cards
-    .where('deckId')
-    .anyOf([...ids])
-    .toArray()
-  return cards.filter((card) => card.deletedAt === undefined)
+  const lists = await Promise.all(
+    [...new Set(ids)].map((id) => db.cards.where('deckId').equals(id).toArray()),
+  )
+  return lists.flat().filter((card) => card.deletedAt === undefined)
 }
 
 /** Today's review logs for any of these decks. */
