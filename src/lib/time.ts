@@ -32,6 +32,15 @@ export function formatInterval(ms: number): string {
   return `${trimmed(days / 365)} ปี`
 }
 
+/** How long something took: "1 ชม. 5 นาที", "45 วินาที". */
+export function formatDuration(ms: number): string {
+  const minutes = Math.round(ms / MINUTE_MS)
+  if (ms < MINUTE_MS) return `${Math.round(ms / 1000)} วินาที`
+  if (minutes < 60) return `${minutes} นาที`
+  const rest = minutes % 60
+  return `${Math.floor(minutes / 60)} ชม.${rest ? ` ${rest} นาที` : ''}`
+}
+
 function trimmed(value: number): string {
   return value.toFixed(1).replace(/\.0$/, '')
 }

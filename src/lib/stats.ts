@@ -179,6 +179,10 @@ export type ButtonCounts = Record<ButtonGroup, Record<Rating, number>>
 const noAnswers = () =>
   Object.fromEntries(RATINGS.map((r) => [r, 0])) as Record<Rating, number>
 
+/** FSRS difficulty (1–10) as 0–100%, the way Anki shows it. */
+export const difficultyPercent = (difficulty: number): number =>
+  ((difficulty - 1) / 9) * 100
+
 /** How often each answer button was pressed in the last `days` days. */
 export function answerButtons(
   logs: readonly ReviewLog[],
@@ -292,7 +296,7 @@ export function memorySpread(
     (card) => isActive(card) && card.state !== CardState.New && card.lastReview !== null,
   )
   const stability = studied.map((card) => card.stability)
-  const difficulty = studied.map((card) => ((card.difficulty - 1) / 9) * 100)
+  const difficulty = studied.map((card) => difficultyPercent(card.difficulty))
   const retrievability = studied.map((card) => recall(card) * 100)
   return {
     cards: studied.length,

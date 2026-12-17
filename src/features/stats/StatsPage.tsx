@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useId, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
+import { ScrollBox } from '@/components/ScrollBox'
 import { Seo } from '@/components/Seo'
-import { RATINGS, type Rating } from '@/db/types'
+import { RATINGS } from '@/db/types'
 import { fieldClass, labelClass, panelClass } from '@/features/app-shell/styles'
+import { RATING_NAMES } from '@/features/cards/labels'
 import { buildDeckTree, flattenTree, leafName } from '@/lib/deck-tree'
 import {
   answerButtons,
@@ -19,7 +21,7 @@ import {
   studySummary,
   trueRetention,
 } from '@/lib/stats'
-import { learningDayStart } from '@/lib/time'
+import { formatDuration, learningDayStart } from '@/lib/time'
 import { useNow } from '@/lib/use-now'
 import { cn } from '@/lib/utils'
 import { DEFAULT_ROLLOVER_HOUR } from '@/scheduler/defaults'
@@ -29,7 +31,6 @@ import {
   ColumnChart,
   type Series,
   StatTile,
-  ScrollBox,
   TableView,
 } from './charts'
 import { loadStatsData, useRecall } from './stats-data'
@@ -54,12 +55,6 @@ const FORECAST_SERIES: Series[] = [
 ]
 const BAR: Series[] = [{ key: 'count', name: 'การ์ด', color: 'var(--viz-bar)' }]
 
-const RATING_NAMES: Record<Rating, string> = {
-  1: 'อีกครั้ง',
-  2: 'ยาก',
-  3: 'ดี',
-  4: 'ง่าย',
-}
 const GROUP_NAMES: Record<ButtonGroup, string> = {
   learning: 'ระหว่างเรียน',
   young: `ระยะห่างไม่ถึง ${MATURE_DAYS} วัน`,
@@ -76,15 +71,6 @@ const monthName = new Intl.DateTimeFormat('th-TH', { month: 'short' })
 const number = (value: number) => value.toLocaleString('th-TH')
 const percent = (value: number | null, digits = 1) =>
   value === null ? '–' : `${(value * 100).toFixed(digits).replace(/\.0$/, '')}%`
-
-/** "1 ชม. 5 นาที", "45 วินาที". */
-function duration(ms: number): string {
-  const minutes = Math.round(ms / 60_000)
-  if (ms < 60_000) return `${Math.round(ms / 1000)} วินาที`
-  if (minutes < 60) return `${minutes} นาที`
-  const rest = minutes % 60
-  return `${Math.floor(minutes / 60)} ชม.${rest ? ` ${rest} นาที` : ''}`
-}
 
 /** The calendar date of a learning day `offset` days from today's. */
 function dayDate(now: number, offset: number): Date {
@@ -257,7 +243,7 @@ export function StatsPage() {
                   value={`${number(stats.today.total)} ครั้ง`}
                   note={
                     stats.today.total > 0
-                      ? `ใช้เวลา ${duration(stats.today.durationMs)}`
+                      ? `ใช้เวลา ${formatDuration(stats.today.durationMs)}`
                       : 'ยังไม่ได้ทบทวน'
                   }
                 />
@@ -269,7 +255,7 @@ export function StatsPage() {
                 <StatTile
                   label={`ทบทวนใน ${PERIODS.find((p) => p.days === days)!.label}`}
                   value={`${number(stats.summary.answers)} ครั้ง`}
-                  note={`ใช้เวลารวม ${duration(stats.summary.durationMs)}`}
+                  note={`ใช้เวลารวม ${formatDuration(stats.summary.durationMs)}`}
                 />
                 <StatTile
                   label="ตอบถูกเมื่อถึงกำหนด"
@@ -390,12 +376,16 @@ export function StatsPage() {
                 />
                 <StatTile
                   label="เวลาตอบเฉลี่ย"
-                  value={stats.times.mean === null ? '–' : duration(stats.times.mean)}
+                  value={
+                    stats.times.mean === null ? '–' : formatDuration(stats.times.mean)
+                  }
                   note="คำตอบที่นานเกิน 1 นาทีนับเป็น 1 นาที"
                 />
                 <StatTile
                   label="เวลาตอบตรงกลาง"
-                  value={stats.times.median === null ? '–' : duration(stats.times.median)}
+                  value={
+                    stats.times.median === null ? '–' : formatDuration(stats.times.median)
+                  }
                   note="ครึ่งหนึ่งของคำตอบเร็วกว่านี้"
                 />
               </div>
