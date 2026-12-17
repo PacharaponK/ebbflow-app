@@ -8,7 +8,6 @@ import {
   ScrollRestoration,
 } from 'react-router'
 import googleSansLatinUrl from '@fontsource-variable/google-sans/files/google-sans-latin-wght-normal.woff2?url'
-import newsreaderLatinUrl from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url'
 import { BrandMark } from '@/components/BrandMark'
 import { Toaster } from '@/components/Toaster'
 import { registerServiceWorker } from '@/lib/pwa'
@@ -18,14 +17,8 @@ import type { Route } from './+types/root'
 import './index.css'
 
 export const links: Route.LinksFunction = () => [
-  // Preload the two fonts every page paints first (body + serif headings) to cut font-swap shift.
-  {
-    rel: 'preload',
-    href: newsreaderLatinUrl,
-    as: 'font',
-    type: 'font/woff2',
-    crossOrigin: 'anonymous',
-  },
+  // Preload only the body font, which every page paints first. Newsreader (serif) is left to
+  // load on use: nothing above the fold needs it, and its 129 KB delayed the app's code on 4G.
   {
     rel: 'preload',
     href: googleSansLatinUrl,
