@@ -199,7 +199,42 @@ export async function saveDeckOptions(
   now = Date.now(),
   database: EbbflowDB = db,
 ): Promise<DeckConfig> {
-  const valid = validateOptions(options)
+  return updateDeckConfig(deckId, validateOptions(options), now, database)
+}
+
+/**
+ * Sets the FSRS weights a deck schedules with: weights trained on the user's answers, which
+ * are FSRS-6 weights, or null to go back to the defaults of the default FSRS version.
+ */
+export async function saveDeckWeights(
+  deckId: ID,
+  weights: readonly number[] | null,
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<DeckConfig> {
+  if (weights && (weights.length !== 21 || !weights.every(Number.isFinite))) {
+    throw new Error('ค่าที่คำนวณได้ไม่ถูกต้อง ลองคำนวณใหม่')
+  }
+  return updateDeckConfig(
+    deckId,
+    weights
+      ? { fsrsVersion: 'FSRS-6', weights: [...weights] }
+      : { fsrsVersion: DEFAULT_DECK_CONFIG.fsrsVersion, weights: null },
+    now,
+    database,
+  )
+}
+
+/**
+ * Changes a deck's settings. A deck on settings it shares (the defaults, or a copy other
+ * decks also use) gets its own copy first, so the change stays with this deck.
+ */
+async function updateDeckConfig(
+  deckId: ID,
+  patch: Partial<Omit<DeckConfig, 'id' | 'name' | 'updatedAt'>>,
+  now: number,
+  database: EbbflowDB,
+): Promise<DeckConfig> {
   return database.transaction('rw', [database.decks, database.deckConfigs], async () => {
     const deck = await getDeck(deckId, database)
     if (!deck) throw new Error('ไม่พบสำรับ')
@@ -210,11 +245,43 @@ export async function saveDeckOptions(
         .filter((d) => d.id !== deck.id && d.configId === current.id)
         .count()) > 0
     const config: DeckConfig = shared
-      ? { ...current, ...valid, id: newId(), name: deck.name, updatedAt: now }
-      : { ...current, ...valid, updatedAt: now }
+      ? { ...current, ...patch, id: newId(), name: deck.name, updatedAt: now }
+      : { ...current, ...patch, updatedAt: now }
     await database.deckConfigs.put(config)
     if (shared) await database.decks.put({ ...deck, configId: config.id, updatedAt: now })
     return config
+  })
+}
+
+/**
+ * Stores rescheduled cards (see `planReschedule`), all or none. Returns the time they were
+ * stored, which `undoReschedule` needs.
+ */
+export async function applyReschedule(
+  changes: readonly { after: Card }[],
+  now = Date.now(),
+  database: EbbflowDB = db,
+): Promise<number> {
+  await database.cards.bulkPut(changes.map(({ after }) => ({ ...after, updatedAt: now })))
+  return now
+}
+
+/**
+ * Puts rescheduled cards back as they were. A card changed since the reschedule (answered,
+ * edited) keeps its newer state. Returns how many cards were put back.
+ */
+export async function undoReschedule(
+  changes: readonly { before: Card }[],
+  appliedAt: number,
+  database: EbbflowDB = db,
+): Promise<number> {
+  return database.transaction('rw', database.cards, async () => {
+    const current = await database.cards.bulkGet(changes.map(({ before }) => before.id))
+    const restore = changes
+      .filter((_, i) => current[i]?.updatedAt === appliedAt)
+      .map(({ before }) => before)
+    await database.cards.bulkPut(restore)
+    return restore.length
   })
 }
 
