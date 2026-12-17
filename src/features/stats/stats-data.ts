@@ -10,20 +10,28 @@ export interface StatsData {
   decks: Deck[]
   /** The cards in scope: one deck and the decks inside it, or every deck. */
   cards: Card[]
-  /** Their answers. A card's history follows the card when it moves to another deck. */
+  /**
+   * Their answers since `since`. A card's history follows the card when it moves to
+   * another deck.
+   */
   logs: ReviewLog[]
   configs: DeckConfig[]
 }
 
-/** Read-only, so safe in `useLiveQuery`. `deckId` null means every deck not in the bin. */
+/**
+ * Read-only, so safe in `useLiveQuery`. `deckId` null means every deck not in the bin.
+ * Answers before `since` are left out: the page shows a year at most, and a long history
+ * imported from Anki can hold many times that.
+ */
 export async function loadStatsData(
   deckId: ID | null,
+  since: number,
   database: EbbflowDB = db,
 ): Promise<StatsData> {
   const [decks, allCards, allLogs, configs] = await Promise.all([
     listDecks(database),
     database.cards.toArray(),
-    database.reviewLogs.toArray(),
+    readLogsSince(since, database),
     database.deckConfigs.toArray(),
   ])
   // Decks in the bin are left out, with their cards and answers.
@@ -37,6 +45,17 @@ export async function loadStatsData(
     logs: allLogs.filter((log) => scope.has(cardDeck.get(log.cardId) ?? log.deckId)),
     configs,
   }
+}
+
+/**
+ * The answers given since `since`. Read as the whole table and filtered here: reading by
+ * the date index fetches answers one at a time, about four times slower per answer (timed
+ * with 141,000 answers over three years), so it only pays for histories of five years or
+ * more.
+ */
+async function readLogsSince(since: number, database: EbbflowDB): Promise<ReviewLog[]> {
+  const logs = await database.reviewLogs.toArray()
+  return logs.filter((log) => log.reviewedAt >= since)
 }
 
 /**

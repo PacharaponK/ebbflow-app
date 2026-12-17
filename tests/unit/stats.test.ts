@@ -10,6 +10,7 @@ import {
   answerTimes,
   cardCounts,
   dayOffset,
+  dayOffsets,
   dueForecast,
   memorySpread,
   reviewsByDay,
@@ -17,6 +18,7 @@ import {
   studySummary,
   trueRetention,
 } from '@/lib/stats'
+import { DAY_MS, learningDayStart } from '@/lib/time'
 import { newCardMemory } from '@/scheduler/defaults'
 
 // A small collection whose every figure is worked out by hand in the comments.
@@ -76,6 +78,38 @@ describe('dayOffset', () => {
     expect(dayOffset(at('2026-03-11T04:00:00'), NOW, ROLLOVER)).toBe(1)
     expect(dayOffset(at('2026-03-01T12:00:00'), NOW, ROLLOVER)).toBe(-9)
   })
+
+  it.each([
+    ['Asia/Bangkok', -420],
+    ['America/New_York', 300],
+    ['Asia/Kolkata', -330], // UTC+5:30
+    ['Asia/Kathmandu', -345], // UTC+5:45
+    ['Australia/Lord_Howe', -660], // a 30-minute daylight-saving change
+  ])(
+    'works out each quarter hour once without changing any day (%s)',
+    (zone, minutes) => {
+      vi.stubEnv('TZ', zone)
+      try {
+        const now = Date.parse('2026-12-17T10:00:00Z')
+        expect(new Date(now).getTimezoneOffset()).toBe(minutes)
+        const offsetOf = dayOffsets(now, ROLLOVER)
+        const today = learningDayStart(now, ROLLOVER)
+        const wrong: string[] = []
+        // Every 7 minutes for two years, through the daylight-saving changes.
+        for (
+          let time = now - 730 * DAY_MS;
+          time < now + 30 * DAY_MS;
+          time += 7 * 60_000
+        ) {
+          const expected = Math.round((learningDayStart(time, ROLLOVER) - today) / DAY_MS)
+          if (offsetOf(time) !== expected) wrong.push(new Date(time).toISOString())
+        }
+        expect(wrong).toEqual([])
+      } finally {
+        vi.unstubAllEnvs()
+      }
+    },
+  )
 })
 
 describe('reviewsByDay and studySummary', () => {

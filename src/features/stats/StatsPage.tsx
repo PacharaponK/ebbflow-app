@@ -8,20 +8,15 @@ import { fieldClass, labelClass, panelClass } from '@/features/app-shell/styles'
 import { RATING_NAMES } from '@/features/cards/labels'
 import { buildDeckTree, flattenTree, leafName } from '@/lib/deck-tree'
 import {
-  answerButtons,
-  answerTimes,
   type Bucket,
   type ButtonGroup,
-  cardCounts,
-  dueForecast,
   MATURE_DAYS,
   memorySpread,
-  reviewsByDay,
+  pageFigures,
   share,
-  studySummary,
-  trueRetention,
+  YEAR_DAYS,
 } from '@/lib/stats'
-import { formatDuration, learningDayStart } from '@/lib/time'
+import { DAY_MS, formatDuration, learningDayStart } from '@/lib/time'
 import { useNow } from '@/lib/use-now'
 import { cn } from '@/lib/utils'
 import { DEFAULT_ROLLOVER_HOUR } from '@/scheduler/defaults'
@@ -34,6 +29,7 @@ import {
   TableView,
 } from './charts'
 import { loadStatsData, useRecall } from './stats-data'
+import { timed, timedAsync } from '@/lib/perf'
 
 const ROLLOVER = DEFAULT_ROLLOVER_HOUR
 const PERIODS = [
@@ -95,7 +91,13 @@ export function StatsPage() {
   const deckParam = params.get('deck')
   const days = PERIODS.find((p) => String(p.days) === params.get('days'))?.days ?? 30
   const now = useNow(60_000)
-  const data = useLiveQuery(() => loadStatsData(deckParam), [deckParam])
+  // The longest period shown is a year; a day more absorbs a daylight-saving hour. Fixed
+  // for the whole learning day, so the answers are not read again every minute.
+  const since = learningDayStart(now, ROLLOVER) - (YEAR_DAYS + 1) * DAY_MS
+  const data = useLiveQuery(
+    () => timedAsync('stats-load', () => loadStatsData(deckParam, since)),
+    [deckParam, since],
+  )
   const recall = useRecall(data, now)
   const deckFieldId = useId()
 
@@ -111,25 +113,20 @@ export function StatsPage() {
   )
   const deckKnown = deckParam === null || options.some((o) => o.id === deckParam)
 
-  const stats = useMemo(() => {
-    if (!data) return null
-    const activity = reviewsByDay(data.logs, now, days, ROLLOVER)
-    const year = reviewsByDay(data.logs, now, 365, ROLLOVER)
-    return {
-      activity,
-      today: activity.at(-1)!,
-      summary: studySummary(activity),
-      year,
-      yearSummary: studySummary(year),
-      forecast: dueForecast(data.cards, now, 30, ROLLOVER),
-      retention: trueRetention(data.logs, now, days, ROLLOVER),
-      buttons: answerButtons(data.logs, now, days, ROLLOVER),
-      times: answerTimes(data.logs, now, days, ROLLOVER),
-      counts: cardCounts(data.cards),
-    }
-  }, [data, now, days])
+  const stats = useMemo(
+    () =>
+      data
+        ? timed('stats-compute', () =>
+            pageFigures(data.cards, data.logs, now, days, ROLLOVER),
+          )
+        : null,
+    [data, now, days],
+  )
   const spread = useMemo(
-    () => (data && recall ? memorySpread(data.cards, recall) : null),
+    () =>
+      data && recall
+        ? timed('stats-memory', () => memorySpread(data.cards, recall))
+        : null,
     [data, recall],
   )
 

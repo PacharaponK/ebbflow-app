@@ -12,9 +12,31 @@ export const MATURE_DAYS = 21
 
 /** Learning days from today: 0 = today, -1 = yesterday, 2 = the day after tomorrow. */
 export function dayOffset(time: number, now: number, rolloverHour: number): number {
+  return dayOffsets(now, rolloverHour)(time)
+}
+
+const QUARTER_HOUR_MS = 15 * 60_000
+
+/**
+ * `dayOffset` for many times against the same `now`. A learning day starts on a whole local
+ * hour, and every time zone offset and daylight-saving change is a whole number of quarter
+ * hours, so all times in one quarter hour share a day: it is worked out once per quarter
+ * hour instead of once per answer.
+ */
+export function dayOffsets(now: number, rolloverHour: number): (time: number) => number {
   const today = learningDayStart(now, rolloverHour)
-  // Rounding absorbs the hour a daylight-saving change adds or removes.
-  return Math.round((learningDayStart(time, rolloverHour) - today) / DAY_MS)
+  const known = new Map<number, number>()
+  return (time) => {
+    const quarter = Math.floor(time / QUARTER_HOUR_MS)
+    let offset = known.get(quarter)
+    if (offset === undefined) {
+      const start = learningDayStart(quarter * QUARTER_HOUR_MS, rolloverHour)
+      // Rounding absorbs the hour a daylight-saving change adds or removes.
+      offset = Math.round((start - today) / DAY_MS)
+      known.set(quarter, offset)
+    }
+    return offset
+  }
 }
 
 /** What a review log was, by the card's state before the answer. */
@@ -56,8 +78,9 @@ export function reviewsByDay(
     total: 0,
     durationMs: 0,
   }))
+  const offsetOf = dayOffsets(now, rolloverHour)
   for (const log of logs) {
-    const index = dayOffset(log.reviewedAt, now, rolloverHour) + days - 1
+    const index = offsetOf(log.reviewedAt) + days - 1
     const day = result[index]
     if (!day) continue
     day[reviewKind(log)]++
@@ -117,9 +140,10 @@ export function dueForecast(
     learning: 0,
     total: 0,
   }))
+  const offsetOf = dayOffsets(now, rolloverHour)
   for (const card of cards) {
     if (!isActive(card) || card.state === CardState.New) continue
-    const offset = Math.max(0, dayOffset(card.due, now, rolloverHour))
+    const offset = Math.max(0, offsetOf(card.due))
     const day = result[offset]
     if (!day) continue
     if (card.state !== CardState.Review) day.learning++
@@ -154,9 +178,10 @@ export function trueRetention(
   rolloverHour: number,
 ): Retention {
   const result: Retention = { young: ratio(), mature: ratio(), all: ratio() }
+  const offsetOf = dayOffsets(now, rolloverHour)
   for (const log of logs) {
     if (log.before.state !== CardState.Review) continue
-    const offset = dayOffset(log.reviewedAt, now, rolloverHour)
+    const offset = offsetOf(log.reviewedAt)
     if (offset > 0 || offset <= -days) continue
     const group = log.before.scheduledDays >= MATURE_DAYS ? result.mature : result.young
     const passed = log.rating > 1 ? 1 : 0
@@ -195,8 +220,9 @@ export function answerButtons(
     young: noAnswers(),
     mature: noAnswers(),
   }
+  const offsetOf = dayOffsets(now, rolloverHour)
   for (const log of logs) {
-    const offset = dayOffset(log.reviewedAt, now, rolloverHour)
+    const offset = offsetOf(log.reviewedAt)
     if (offset > 0 || offset <= -days) continue
     const group: ButtonGroup =
       log.before.state !== CardState.Review
@@ -227,9 +253,10 @@ export function answerTimes(
   rolloverHour: number,
   capMs = 60_000,
 ): AnswerTimes {
+  const offsetOf = dayOffsets(now, rolloverHour)
   const times = logs
     .filter((log) => {
-      const offset = dayOffset(log.reviewedAt, now, rolloverHour)
+      const offset = offsetOf(log.reviewedAt)
       return offset <= 0 && offset > -days
     })
     .map((log) => Math.min(log.durationMs, capMs))
@@ -344,4 +371,31 @@ export function cardCounts(cards: readonly Card[]): CardCounts {
     else counts.young++
   }
   return counts
+}
+
+/** The heatmap's span and the longest period the stats page offers. */
+export const YEAR_DAYS = 365
+
+/** Every figure on the stats page but the memory spread, for `days` up to `now`. */
+export function pageFigures(
+  cards: readonly Card[],
+  logs: readonly ReviewLog[],
+  now: number,
+  days: number,
+  rolloverHour: number,
+) {
+  const activity = reviewsByDay(logs, now, days, rolloverHour)
+  const year = reviewsByDay(logs, now, YEAR_DAYS, rolloverHour)
+  return {
+    activity,
+    today: activity.at(-1)!,
+    summary: studySummary(activity),
+    year,
+    yearSummary: studySummary(year),
+    forecast: dueForecast(cards, now, 30, rolloverHour),
+    retention: trueRetention(logs, now, days, rolloverHour),
+    buttons: answerButtons(logs, now, days, rolloverHour),
+    times: answerTimes(logs, now, days, rolloverHour),
+    counts: cardCounts(cards),
+  }
 }

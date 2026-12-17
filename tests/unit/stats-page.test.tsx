@@ -5,6 +5,7 @@ import { db } from '@/db/db'
 import { createDeck } from '@/db/repositories'
 import { Rating } from '@/db/types'
 import { StatsPage } from '@/features/stats/StatsPage'
+import { loadStatsData } from '@/features/stats/stats-data'
 import { makeLog, makeReviewCard } from './fixtures'
 
 const HOUR = 3_600_000
@@ -60,5 +61,26 @@ describe('stats page', () => {
     const overview = await screen.findByRole('region', { name: 'ภาพรวม' })
     expect(within(overview).getByText('ยังไม่ได้ทบทวน')).toBeInTheDocument()
     expect(within(overview).getByText('ยังไม่มีการ์ดที่ถึงรอบทบทวน')).toBeInTheDocument()
+  })
+})
+
+describe('reading the statistics', () => {
+  it('leaves out answers before the longest period shown', async () => {
+    const deck = await createDeck({ name: 'Old' })
+    const now = Date.now()
+    const card = makeReviewCard(now + 24 * HOUR, { deckId: deck.id })
+    await db.cards.put(card)
+    await db.reviewLogs.bulkPut([
+      makeLog(card, now - 1000),
+      makeLog(card, now - 300 * 24 * HOUR),
+      makeLog(card, now - 800 * 24 * HOUR),
+    ])
+    const recent = await loadStatsData(null, now - 366 * 24 * HOUR)
+    expect(recent.logs.map((log) => log.reviewedAt).toSorted()).toEqual([
+      now - 300 * 24 * HOUR,
+      now - 1000,
+    ])
+    const older = await loadStatsData(null, now - 100 * 24 * HOUR)
+    expect(older.logs.map((log) => log.reviewedAt)).toEqual([now - 1000])
   })
 })
