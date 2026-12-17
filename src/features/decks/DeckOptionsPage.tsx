@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils'
 import { DEFAULT_DECK_CONFIG } from '@/scheduler/defaults'
 import { formatSteps, parseSteps } from '@/scheduler/steps'
 import { displayDeckName } from '@/lib/deck-tree'
+import { OptimizeSection } from './OptimizeSection'
 
 async function loadDeckOptions(
   deckId: string,
@@ -85,6 +86,7 @@ export function DeckOptionsPage() {
               deck={data.deck}
               config={data.config}
             />
+            <OptimizeSection deck={data.deck} config={data.config} />
           </>
         )}
       </section>
@@ -381,7 +383,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
             id={`${ids.skipSteps}-hint`}
             className="pl-6.5 text-sm text-muted-foreground"
           >
-            เปิดไว้: ถ้าตอบ &quot;จำได้&quot; หรือ &quot;ง่าย&quot; แล้ว FSRS
+            เปิดไว้: ถ้าตอบ &quot;ดี&quot; หรือ &quot;ง่าย&quot; แล้ว FSRS
             คาดว่าคุณจะจำได้นานกว่าขั้นตอนถัดไป การ์ดจะไปทบทวนตามวันเลย ปิดไว้:
             การ์ดจะผ่านทุกขั้นตอนก่อนเสมอ
           </p>
