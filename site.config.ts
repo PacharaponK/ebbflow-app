@@ -13,7 +13,7 @@ export interface PublicRoute {
 
 /** Pages that are prerendered to static HTML and listed in sitemap.xml. */
 export const publicRoutes: PublicRoute[] = [
-  { path: '/', lastModified: '2026-12-07' },
+  { path: '/', lastModified: '2026-12-17' },
   { path: '/how-fsrs-works', lastModified: '2026-12-07' },
 ]
 

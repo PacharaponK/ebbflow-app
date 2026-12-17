@@ -30,10 +30,10 @@ const FORMAT_ROW_1 = [
   { label: 'FSRS-7', dotColor: '#3E63DD' },
   { label: 'ts-fsrs', dotColor: null },
   { label: 'สำรองข้อมูล', dotColor: '#35C98E' },
-  { label: 'Anki .apkg', dotColor: null, planned: true },
-  { label: 'CSV / TSV', dotColor: null, planned: true },
+  { label: 'Anki .apkg', dotColor: null },
+  { label: 'CSV / TSV', dotColor: null },
   { label: 'สมการ LaTeX', dotColor: '#A78BFA' },
-  { label: 'ใช้งานออฟไลน์', dotColor: null, planned: true },
+  { label: 'ใช้งานออฟไลน์', dotColor: null },
 ] as const
 
 const FORMAT_ROW_2 = [
@@ -49,13 +49,15 @@ const PRICING_AVAILABLE = [
   'จัดตารางความจำด้วยอัลกอริทึม FSRS-7 ตั้งแต่เริ่มต้น',
   'สร้างสำรับและแฟลชการ์ดได้ไม่จำกัด ทั้งแบบพื้นฐาน แบบไป-กลับ และแบบเติมคำ พร้อมสมการ LaTeX และรูปภาพ',
   'เก็บข้อมูลไว้ในเครื่องของคุณ พร้อมสำรองเป็นไฟล์ได้ทุกเมื่อ',
+  'นำเข้าไฟล์ CSV และสำรับ Anki .apkg พร้อมรูปภาพและประวัติการทบทวนเดิม',
+  'ติดตั้งเป็นแอป และใช้งานได้แม้ไม่มีอินเทอร์เน็ต',
   'ไม่ต้องสมัครบัญชี ไม่มีการติดตามข้อมูล และไม่มีเพย์วอลล์รายเดือน',
 ] as const
 
 const PRICING_PLANNED = [
-  'นำเข้าและส่งออก CSV รวมถึงแพ็กเกจสำรับ Anki .apkg พร้อมประวัติเดิม',
+  'ส่งออกการ์ดเป็นไฟล์ CSV',
   'ปรับ FSRS ให้เข้ากับความจำของคุณ และคาดการณ์ภาระงาน 30 วัน',
-  'ติดตั้งเป็นแอป ใช้งานออฟไลน์ และซิงค์ข้ามอุปกรณ์แบบเลือกเปิดเอง',
+  'ซิงค์ข้ามอุปกรณ์แบบเลือกเปิดเอง',
 ] as const
 
 const DECK_QUEUE_ROWS = [
@@ -447,7 +449,7 @@ export function LandingPage() {
             </h3>
             <p className="max-w-md text-base leading-relaxed text-muted-foreground">
               สำรับการ์ดและประวัติการทบทวนเก็บอยู่ในเบราว์เซอร์ของคุณโดยไม่ต้องล็อกอิน และสำรองเป็นไฟล์
-              ได้ทุกเมื่อ การติดตั้งเป็นแอปออฟไลน์กำลังตามมาเร็ว ๆ นี้
+              ได้ทุกเมื่อ ติดตั้งเป็นแอปแล้วเปิดใช้ได้แม้ไม่มีอินเทอร์เน็ต
             </p>
           </div>
         </Reveal>
