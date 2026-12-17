@@ -194,7 +194,7 @@ function wrapInMath(editor: Editor): boolean {
 
 const CLOZE_ACTION: ToolbarAction = {
   id: 'cloze',
-  label: 'ซ่อนคำที่เลือก',
+  label: 'ซ่อนคำ',
   text: 'ซ่อนคำ',
   shortcut: 'Shift+C',
   hint: (mod) =>

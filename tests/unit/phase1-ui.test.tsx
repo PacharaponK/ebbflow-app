@@ -87,7 +87,7 @@ describe('deck list page', () => {
     const newPill = within(row).getByText('ใหม่').parentElement
     expect(newPill).toHaveTextContent('ใหม่2')
 
-    await user.click(within(row).getByRole('button', { name: 'เปลี่ยนชื่อสำรับ Thai' }))
+    await user.click(within(row).getByRole('button', { name: 'เปลี่ยนชื่อ สำรับ Thai' }))
     const renameInput = screen.getByLabelText('ชื่อสำรับใหม่')
     await user.clear(renameInput)
     await user.type(renameInput, 'ภาษาไทย')
@@ -160,21 +160,21 @@ describe('deck list page', () => {
     const userDecksList = await screen.findByRole('list', { name: 'รายการสำรับ' })
     const row = await within(userDecksList).findByRole('listitem', { name: 'Kanji' })
 
-    await user.click(within(row).getByRole('button', { name: 'เปลี่ยนชื่อสำรับ Kanji' }))
+    await user.click(within(row).getByRole('button', { name: 'เปลี่ยนชื่อ สำรับ Kanji' }))
     const renameInput = screen.getByLabelText('ชื่อสำรับใหม่')
     expect(renameInput).toHaveFocus()
     await user.keyboard('{Escape}')
     expect(screen.queryByLabelText('ชื่อสำรับใหม่')).not.toBeInTheDocument()
-    expect(within(row).getByRole('button', { name: 'เปลี่ยนชื่อสำรับ Kanji' })).toHaveFocus()
+    expect(within(row).getByRole('button', { name: 'เปลี่ยนชื่อ สำรับ Kanji' })).toHaveFocus()
 
-    await user.click(within(row).getByRole('button', { name: 'ลบสำรับ Kanji' }))
+    await user.click(within(row).getByRole('button', { name: 'ลบ สำรับ Kanji' }))
     const cancelDelete = within(row).getByRole('button', { name: 'ยกเลิก' })
     expect(cancelDelete).toHaveFocus()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(within(row).getByRole('button', { name: 'ลบสำรับ Kanji' })).toHaveFocus()
+    expect(within(row).getByRole('button', { name: 'ลบ สำรับ Kanji' })).toHaveFocus()
 
-    await user.click(within(row).getByRole('button', { name: 'ลบสำรับ Kanji' }))
+    await user.click(within(row).getByRole('button', { name: 'ลบ สำรับ Kanji' }))
     await user.click(within(row).getByRole('button', { name: 'ยืนยันลบ' }))
     expect(await screen.findByText('ลบสำรับ "Kanji" แล้ว')).toBeInTheDocument()
     expect(await screen.findByText('ยังไม่มีสำรับ')).toBeInTheDocument()
@@ -239,7 +239,7 @@ describe('deck detail page', () => {
     await createNote({ deckId: deck.id, type: 'basic', front: 'cat', back: 'cta' })
     renderAt(`/app/decks/${deck.id}`)
 
-    await user.click(await screen.findByRole('button', { name: 'แก้ไขโน้ต cat' }))
+    await user.click(await screen.findByRole('button', { name: 'แก้ไข โน้ต cat' }))
     const back = screen.getByLabelText('ด้านหลัง')
     expect(back).toHaveTextContent('cta')
     await fillRichText(user, back, 'แมว')
@@ -256,7 +256,7 @@ describe('deck detail page', () => {
     const [note] = await db.notes.toArray()
     expect(note?.fields.Back).toBe('<p>แมว</p>')
 
-    await user.click(screen.getByRole('button', { name: 'ลบโน้ต cat' }))
+    await user.click(screen.getByRole('button', { name: 'ลบ โน้ต cat' }))
     await user.click(screen.getByRole('button', { name: 'ยืนยันลบ' }))
     expect(await screen.findByText('ลบโน้ตออกจากสำรับแล้ว')).toBeInTheDocument()
   })
@@ -310,11 +310,15 @@ describe('review page', () => {
     // Space reveals the answer and the four rating buttons, each with its next interval.
     await user.keyboard(' ')
     expect(screen.getByTestId('card-answer')).toHaveTextContent('one')
-    for (const label of ['อีกครั้ง (1)', 'ยาก (2)', 'ดี (3)', 'ง่าย (4)']) {
-      const button = screen.getByRole('button', {
-        name: new RegExp(`^${label.replace(/[()]/g, '\\$&')} · \\d`),
-      })
-      expect(button).toBeInTheDocument()
+    // Each is read as its word then the interval; the key is announced as a shortcut.
+    for (const [label, key] of [
+      ['อีกครั้ง', '1'],
+      ['ยาก', '2'],
+      ['ดี', '3'],
+      ['ง่าย', '4'],
+    ] as const) {
+      const button = screen.getByRole('button', { name: new RegExp(`^${label} \\d`) })
+      expect(button).toHaveAttribute('aria-keyshortcuts', key)
     }
 
     // 3 = Good: the card is stored with one rep and a log is appended.

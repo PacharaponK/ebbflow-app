@@ -517,7 +517,7 @@ function CardRow({
       <Link
         to={`/app/decks/${deck.id}?edit=${note.id}`}
         className={cn(ghostButton, '-my-1 shrink-0')}
-        aria-label={`แก้ไขโน้ต ${question}`}
+        aria-label={`แก้ไข โน้ต ${question}`}
       >
         <Pencil className="size-3.5" aria-hidden="true" />
         <span className="max-sm:sr-only">แก้ไข</span>

@@ -292,7 +292,7 @@ test('find cards in the card browser, pause one and open its note', async ({ pag
   // The search survives a trip to the editor and back.
   await cards
     .first()
-    .getByRole('link', { name: /แก้ไขโน้ต/ })
+    .getByRole('link', { name: /^แก้ไข โน้ต/ })
     .click()
   await expect(page.getByRole('form', { name: 'แก้ไขโน้ต' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'ด้านหน้า' })).toContainText('Mitral')

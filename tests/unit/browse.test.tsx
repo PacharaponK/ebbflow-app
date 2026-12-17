@@ -164,7 +164,7 @@ describe('card browser', () => {
     await seed()
     renderAt('/app/browse')
 
-    await user.click(await screen.findByRole('link', { name: 'แก้ไขโน้ต แมว' }))
+    await user.click(await screen.findByRole('link', { name: 'แก้ไข โน้ต แมว' }))
     const form = await screen.findByRole('form', { name: 'แก้ไขโน้ต' })
     expect(within(form).getByLabelText('ด้านหลัง')).toHaveTextContent('แมว')
 

@@ -398,7 +398,7 @@ function DeckRow({
               <Link
                 to={`/app/decks/${deck.id}/options`}
                 className={ghostButton}
-                aria-label={`ตั้งค่าสำรับ ${label}`}
+                aria-label={`ตั้งค่า สำรับ ${label}`}
               >
                 <Settings className="size-3.5" aria-hidden="true" />
                 ตั้งค่า
@@ -412,7 +412,7 @@ function DeckRow({
                   returnFocusTargetRef.current = null
                   setMode('rename')
                 }}
-                aria-label={`เปลี่ยนชื่อสำรับ ${label}`}
+                aria-label={`เปลี่ยนชื่อ สำรับ ${label}`}
               >
                 <Pencil className="size-3.5" aria-hidden="true" />
                 เปลี่ยนชื่อ
@@ -425,7 +425,7 @@ function DeckRow({
                   returnFocusTargetRef.current = null
                   setMode('confirm-delete')
                 }}
-                aria-label={`ลบสำรับ ${label}`}
+                aria-label={`ลบ สำรับ ${label}`}
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />
                 ลบ

@@ -85,18 +85,17 @@ export function HeroWorkflowPreview() {
         <button
           type="button"
           onClick={() => setPaused((prev) => !prev)}
-          aria-label={paused ? 'เล่นอัตโนมัติ' : 'หยุดการเล่นอัตโนมัติ'}
           className="inline-flex items-center gap-1.5 rounded-full border border-border-strong/80 bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           {paused ? (
             <>
               <Play className="size-3" aria-hidden="true" />
-              <span className="hidden sm:inline">เล่นต่อ</span>
+              <span className="max-sm:sr-only">เล่นต่อ</span>
             </>
           ) : (
             <>
               <Pause className="size-3" aria-hidden="true" />
-              <span className="hidden sm:inline">หยุดชั่วคราว</span>
+              <span className="max-sm:sr-only">หยุดชั่วคราว</span>
             </>
           )}
         </button>

@@ -72,7 +72,7 @@ describe('deck hierarchy', () => {
     await user.click(within(parent).getByRole('button', { name: 'แสดงสำรับย่อยของ ภาษา' }))
 
     // Renaming a child keeps it inside its parent.
-    await user.click(screen.getByRole('button', { name: 'เปลี่ยนชื่อสำรับ ญี่ปุ่น' }))
+    await user.click(screen.getByRole('button', { name: 'เปลี่ยนชื่อ สำรับ ญี่ปุ่น' }))
     const input = screen.getByLabelText('ชื่อสำรับใหม่')
     expect(input).toHaveValue('ญี่ปุ่น')
     await user.clear(input)
@@ -83,7 +83,7 @@ describe('deck hierarchy', () => {
       ['ภาษา', 'ภาษา::Japanese', 'ภาษา::อังกฤษ'].toSorted(),
     )
 
-    await user.click(screen.getByRole('button', { name: 'ลบสำรับ ภาษา' }))
+    await user.click(screen.getByRole('button', { name: 'ลบ สำรับ ภาษา' }))
     expect(
       screen.getByRole('alertdialog', { name: 'ยืนยันการลบสำรับ ภาษา' }),
     ).toHaveTextContent('ลบสำรับนี้ สำรับย่อย 2 สำรับ และการ์ดทั้งหมด 1 ใบ?')

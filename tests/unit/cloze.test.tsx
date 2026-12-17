@@ -149,7 +149,7 @@ describe('cloze notes in the app', () => {
     const text = screen.getByLabelText('ข้อความ')
     await fillRichText(user, text, 'Tokyo')
     await user.keyboard('{Control>}a{/Control}')
-    await user.click(screen.getByRole('button', { name: 'ซ่อนคำที่เลือก' }))
+    await user.click(screen.getByRole('button', { name: 'ซ่อนคำ' }))
     await waitFor(() => expect(text).toHaveTextContent('{{c1::Tokyo}}'))
 
     const preview = screen.getByRole('list', { name: 'ตัวอย่างการ์ด' })

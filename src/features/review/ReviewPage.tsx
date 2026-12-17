@@ -246,10 +246,10 @@ function ReviewBody({
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Link to="/app" className={`${ghostButton} -ml-3`} aria-label="กลับไปที่สำรับการ์ด">
+          <Link to="/app" className={`${ghostButton} -ml-3`} aria-label="กลับ ไปที่สำรับการ์ด">
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span className="text-xs sm:hidden" aria-hidden="true">
-              สำรับ
+              กลับ
             </span>
           </Link>
           <h1 className="truncate font-display text-2xl font-bold tracking-tight">
@@ -407,20 +407,23 @@ function CardView({
                     key={button.rating}
                     type="button"
                     onClick={() => onRate(button.rating)}
-                    aria-label={`${button.label} (${button.key}) · ${interval}`}
                     aria-keyshortcuts={button.key}
                     className={cn(
                       'flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border-2 bg-card px-1 py-3 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-3 pointer-coarse:py-4',
                       button.className,
                     )}
                   >
-                    <span className="text-xs font-medium whitespace-nowrap opacity-80">
-                      {interval}
-                    </span>
+                    {/* Read as "word, interval": the interval only sits on top visually. */}
                     <span className="text-base font-bold whitespace-nowrap">
                       {button.label}
+                    </span>{' '}
+                    <span className="order-first text-xs font-medium whitespace-nowrap">
+                      {interval}
                     </span>
-                    <kbd className="font-mono text-[11px] text-ink-faint pointer-coarse:hidden">
+                    <kbd
+                      aria-hidden="true"
+                      className="font-mono text-[11px] text-ink-faint pointer-coarse:hidden"
+                    >
                       {button.key}
                     </kbd>
                   </button>

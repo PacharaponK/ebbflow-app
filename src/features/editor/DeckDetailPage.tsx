@@ -343,7 +343,7 @@ function NoteRow({
               type="button"
               className={ghostButton}
               onClick={onEdit}
-              aria-label={`แก้ไขโน้ต ${front}`}
+              aria-label={`แก้ไข โน้ต ${front}`}
             >
               <Pencil className="size-3.5" aria-hidden="true" />
               แก้ไข
@@ -353,7 +353,7 @@ function NoteRow({
               type="button"
               className={ghostButton}
               onClick={() => setConfirming(true)}
-              aria-label={`ลบโน้ต ${front}`}
+              aria-label={`ลบ โน้ต ${front}`}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
               ลบ
