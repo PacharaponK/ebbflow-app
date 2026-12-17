@@ -89,3 +89,53 @@ describe('restoring a backup on the import page', () => {
     expect(screen.queryByRole('button', { name: 'กู้คืนข้อมูล' })).not.toBeInTheDocument()
   })
 })
+
+describe('importing a CSV file on the import page', () => {
+  it('previews the columns, lets them be changed and imports into a new deck', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const csv = new File(
+      ['คำศัพท์,ความหมาย,หมายเหตุ\n猫,แมว,สัตว์\n犬,สุนัข,สัตว์\n猫,แมว,ซ้ำ\n'],
+      'ญี่ปุ่น N5.csv',
+      { type: 'text/csv' },
+    )
+    await user.upload(screen.getByLabelText('เลือกไฟล์ CSV'), csv)
+
+    expect(await screen.findByText('ญี่ปุ่น N5.csv')).toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', { name: 'แถวแรกเป็นชื่อคอลัมน์ (ไม่นำเข้า)' }),
+    ).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'เพิ่มลงในสำรับ' })).toHaveValue('ญี่ปุ่น N5')
+    expect(screen.getByRole('combobox', { name: 'คอลัมน์ที่ 1' })).toHaveValue('front')
+    expect(screen.getByRole('combobox', { name: 'คอลัมน์ที่ 2' })).toHaveValue('back')
+    expect(screen.getByText('จะเพิ่ม 2 โน้ต (2 การ์ด)')).toBeInTheDocument()
+    expect(screen.getByText('ข้าม 1 แถวที่มีด้านหน้าซ้ำกับโน้ตที่มีอยู่แล้ว')).toBeInTheDocument()
+
+    // The third column holds tags; making the second the front moves "front" off column 1.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'คอลัมน์ที่ 3' }), 'tags')
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'ชนิดโน้ต' }),
+      'basic-reversed',
+    )
+    expect(screen.getByText('จะเพิ่ม 2 โน้ต (4 การ์ด)')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'นำเข้า 2 โน้ต' }))
+    expect(await screen.findByText('นำเข้า 2 โน้ตแล้ว')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'เปิดสำรับ' })).toBeInTheDocument()
+
+    expect(await deckNames()).toEqual(['ญี่ปุ่น N5'])
+    const notes = await db.notes.toArray()
+    expect(notes.map((note) => note.tags)).toEqual([['สัตว์'], ['สัตว์']])
+    expect(await db.cards.count()).toBe(4)
+  })
+
+  it('explains a file it cannot read', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.upload(
+      screen.getByLabelText('เลือกไฟล์ CSV'),
+      new File(['only one column\nhere'], 'list.txt', { type: 'text/plain' }),
+    )
+    expect(await screen.findByText(/อย่างน้อย 2 คอลัมน์/)).toBeInTheDocument()
+  })
+})
