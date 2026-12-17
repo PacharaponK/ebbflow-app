@@ -34,5 +34,11 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "tests/unit", "tests/setup.ts", ".react-router/types/**/*"]
+  "include": [
+    "src",
+    "tests/unit",
+    "tests/support",
+    "tests/setup.ts",
+    ".react-router/types/**/*"
+  ]
 }
