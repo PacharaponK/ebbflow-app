@@ -3,8 +3,8 @@
 Everything still to build, in the order of [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §7.
 The plan has the design details. Tick items here and in the plan as they land.
 
-Done so far: Phase 0, Phase 1, and in Phase 2 the rich-text editor, cloze notes, KaTeX maths and
-images, and the phone and tablet layout. Last updated 2026-12-16.
+Done so far: Phases 0–4. Phase 5 (sync) is a stretch goal; Phase 6 and the gaps below remain.
+Last updated 2026-12-17.
 
 ## Phase 2: Content and usability
 
@@ -48,16 +48,18 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 
 ## Phase 4: Statistics and optimiser
 
-- [ ] **Stats dashboard** (Recharts)
-  - [ ] Reviews per day, stacked by state, plus a calendar heatmap
-  - [ ] Forecast of due cards for the next 30 days
-  - [ ] True retention (passed reviews of mature cards, interval ≥ 21 days)
-  - [ ] Stability, difficulty and retrievability distributions
-  - [ ] Answer-button breakdown and average answer time
-- [ ] **Card info panel**: review history, current R, S and D
-- [ ] **FSRS optimiser**: WASM in a worker, needs about 1,000 reviews, shows old vs new log-loss
-- [ ] **"Reschedule all cards"** with the new parameters
-- [ ] Exit check: stats match hand-computed values on a fixture; optimised weights beat the defaults
+- [x] **Stats dashboard** (Recharts), `/app/stats`
+  - [x] Reviews per day, stacked by state, plus a calendar heatmap
+  - [x] Forecast of due cards for the next 30 days
+  - [x] True retention (passed reviews of mature cards, interval ≥ 21 days)
+  - [x] Stability, difficulty and retrievability distributions
+  - [x] Answer-button breakdown and average answer time
+- [x] **Card info panel**: review history, current R, S and D (card browser, and I in review)
+- [x] **FSRS optimiser**: fsrs-browser (WebAssembly on several threads) in a worker, needs
+      1,000 reviews, shows the current and new prediction score before applying
+- [x] **"Reschedule all cards"** with the new parameters, with a preview and undo
+- [x] Exit check: stats match hand-computed values (`tests/unit/stats.test.ts`); trained weights
+      beat the defaults on a simulated learner (`tests/e2e/optimizer.spec.ts`)
 
 ## Phase 5: Accounts and sync (stretch)
 
@@ -84,7 +86,9 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 
 ## Non-functional requirements (plan §9)
 
-- [ ] Content-Security-Policy header in `vercel.json` (allow the inline theme script in `src/lib/theme.ts` by its hash)
+- [x] Content security policy: a `<meta>` policy on every page with its inline scripts' hashes,
+      added at build (`csp.config.ts`); `frame-ancestors` as a header. Every e2e test fails on a
+      violation (`tests/e2e/fixtures.ts`)
 - [ ] WCAG 2.1 AA audit: automated checks and a keyboard walk are done (see the accessibility
       pass above); still needs a hands-on pass with a screen reader (VoiceOver, TalkBack)
 - [ ] Check on latest Chrome, Edge, Firefox and Safari, including iOS Safari as an installed app
@@ -93,16 +97,19 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 
 ## Follow-ups from recent work
 
-- [ ] Play sounds in cards: Anki imports drop `[sound:…]` today (the import page says so)
+- [x] Play sounds in cards: `[sound:…]` plays (buttons, autoplay in review, R to replay), and
+      Anki imports bring the sound files along
 - [ ] Anki note types with their own reverse template import only the first card of each note
-- [ ] Export cards as CSV (listed as planned on the website)
-- [ ] Clean up stored images that no note uses any more (they stay in the database today)
+- [x] Export cards as CSV, on the import page (plain text, or with formatting for Anki)
+- [ ] Clean up stored images and sounds that no note uses any more (they stay in the database today)
 - [ ] Cloze toolbar button wraps to a second row in half-width fields (cosmetic)
 - [ ] Remove or merge `docs/TO-DO.md`: all five of its items are done
-- [ ] Deck options: a switch for letting FSRS skip the learning steps (`allowModelOverride`,
-      default on). Today Good on a new card can jump straight to ~5 days, but the options page
-      shows learning steps without saying they may be skipped. The plan says this is exposed;
-      it is not yet.
+- [x] Deck options: a switch for letting FSRS skip the learning steps (`allowModelOverride`,
+      default on), with a note that Good on a new card may skip them
 - [ ] Reference test for the scheduler: an FSRS-7 written from fsrs-rs (`model_v7.rs`), compared
       with the app's scheduler over random review histories, so a ts-fsrs upgrade that changes
       results is caught. The 2026-12-16 audit did this by hand (6,000 reviews matched).
+- [ ] Sounds: a deck option to stop them playing by themselves (Anki has one); the editor shows
+      `[sound:…]` as text and cannot add a sound yet
+- [ ] The optimiser trains FSRS-6 weights (fsrs-browser 6.6.0); decks on FSRS-7 switch to FSRS-6
+      when trained weights are applied. Revisit when an FSRS-7 trainer is available

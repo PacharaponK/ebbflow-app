@@ -345,6 +345,8 @@ Run the optimiser **in the browser**: compile `fsrs-rs` (or use an existing WASM
 
 Require a minimum number of reviews (around 1,000) before allowing optimisation, and show the old and new log-loss to the user before applying the new weights.
 
+As built: `fsrs-browser` (fsrs-rs compiled to WebAssembly, using several threads) trains FSRS-6 weights in a worker. Threads need shared memory, so the app pages are served cross-origin isolated (COOP/COEP headers in `vercel.json`). Both sets of weights are scored by replaying the history through the app's own scheduler, and the result is shown as a prediction score, exp(−log loss), where higher is better.
+
 ---
 
 ## 7. Feature Breakdown and Phases
@@ -406,17 +408,17 @@ Each phase ends with a usable build.
 
 ### Phase 4 — Statistics and Optimiser
 
-- [ ] Stats dashboard (Recharts):
+- [x] Stats dashboard (Recharts) — `/app/stats`, `src/lib/stats.ts`, `src/features/stats/`:
   - Reviews per day (stacked by state), plus a GitHub-style calendar heatmap
   - **Forecast**: due cards for the next 30 days
   - **True retention**: percentage of passed reviews of mature cards (interval ≥ 21d)
   - Distribution of stability, difficulty and current retrievability
   - Answer-button breakdown and average answer time
-- [ ] Per-card info panel: review history, current R, S and D
-- [ ] FSRS parameter optimiser (in-browser WASM, see §6.6)
-- [ ] "Reschedule all cards with new parameters" action
+- [x] Per-card info panel: review history, current R, S and D — `src/features/cards/CardInfoDialog.tsx`, from the card browser and review (I key)
+- [x] FSRS parameter optimiser (in-browser WASM, see §6.6) — fsrs-browser in `src/scheduler/optimizer/`, on the deck options page
+- [x] "Reschedule all cards with new parameters" action — with a preview and undo
 
-**Exit criteria:** stats match hand-computed values on a fixture dataset, and the optimiser yields weights with lower log-loss than the defaults.
+**Exit criteria:** stats match hand-computed values on a fixture dataset, and the optimiser yields weights with lower log-loss than the defaults. — Met 2026-12-17: `tests/unit/stats.test.ts` checks hand-computed values; `tests/unit/optimizer.test.ts` and `tests/e2e/optimizer.spec.ts` train on a simulated learner and beat the defaults (log loss about 6–8% lower).
 
 ### Phase 5 — Accounts and Sync (stretch)
 
@@ -456,7 +458,7 @@ Each phase ends with a usable build.
 - **Performance**: first load < 2 s on 4G, and the review action responds in < 50 ms.
 - **Offline**: all core features (review, edit, stats) work without a network connection.
 - **Privacy**: data stays on the device by default, and sync is opt-in.
-- **Security**: sanitise all card HTML with DOMPurify, use a CSP header, and enforce Supabase RLS.
+- **Security**: sanitise all card HTML with DOMPurify, use a CSP header, and enforce Supabase RLS. (CSP done: a per-page `<meta>` policy with inline-script hashes, added at build by `csp.config.ts`, plus `frame-ancestors` as a header.)
 - **Accessibility**: WCAG 2.1 AA, full keyboard operation.
 - **Browser support**: latest Chrome, Edge, Firefox and Safari (including iOS Safari PWA).
 - **SEO**: Lighthouse SEO 100 on every public page (see §9.1).
