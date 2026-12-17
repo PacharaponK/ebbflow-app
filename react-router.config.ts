@@ -7,6 +7,7 @@ import {
   publicRoutes,
   resolveSiteUrl,
 } from './site.config.ts'
+import { addContentSecurityPolicy } from './csp.config.ts'
 import { writeServiceWorker } from './service-worker.config.ts'
 
 export default {
@@ -56,6 +57,9 @@ export default {
     viteConfig.logger.info(
       `SEO: wrote sitemap.xml, robots.txt and 404.html for ${siteUrl}`,
     )
+
+    const pages = await addContentSecurityPolicy(clientDir)
+    viteConfig.logger.info(`CSP: added the content security policy to ${pages} pages`)
 
     // Offline use: after every other file is written, so the worker's list sees them all.
     const worker = await writeServiceWorker(clientDir, path.resolve('scripts/sw.js'))

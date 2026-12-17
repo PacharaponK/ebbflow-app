@@ -25,6 +25,7 @@
     "react-router.config.ts",
     "site.config.ts",
     "service-worker.config.ts",
+    "csp.config.ts",
     "playwright.config.ts",
     "tests/e2e",
     "tests/node"
