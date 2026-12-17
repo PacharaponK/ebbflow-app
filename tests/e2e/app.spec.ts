@@ -302,3 +302,41 @@ test('find cards in the card browser, pause one and open its note', async ({ pag
 
   expect(errors).toEqual([])
 })
+
+test('import an Anki deck and review its cards with their pictures', async ({ page }) => {
+  const errors = collectErrors(page)
+  // Built with modernPackage() from tests/unit/anki-fixtures.ts: the current Anki format
+  // (zstd, protobuf), a nested deck, an image, a sound, and a card with review history.
+  await page.goto('/app/import')
+  await page.getByLabel('เลือกไฟล์ .apkg').setInputFiles('tests/e2e/fixtures/japanese.apkg')
+
+  const anki = page.getByRole('region', { name: 'นำเข้าสำรับจาก Anki' })
+  await expect(
+    anki.getByText('3 โน้ต · 3 การ์ด · ประวัติการทบทวน 3 ครั้ง · รูปภาพ 1 รูป'),
+  ).toBeVisible()
+  await expect(anki.getByRole('list', { name: 'สำรับในไฟล์' })).toHaveText(
+    'ภาษาญี่ปุ่น › คำศัพท์',
+  )
+  await expect(anki.getByText(/การ์ด 1 ใบเคยทบทวนแล้ว/)).toBeVisible()
+  await anki.getByRole('button', { name: 'นำเข้า 3 โน้ต' }).click()
+  await expect(page.getByText('นำเข้าสำรับจาก Anki แล้ว')).toBeVisible()
+  await page.getByRole('button', { name: 'เปิดสำรับ' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'คำศัพท์' })).toBeVisible()
+
+  // New cards keep Anki's order; the reviewed card is not due yet.
+  await page.getByRole('link', { name: 'เริ่มทบทวน' }).first().click()
+  await expect(page.getByTestId('card-prompt')).toHaveText('dog')
+  await page.getByRole('button', { name: /^แสดงคำตอบ/ }).click()
+  const picture = page.locator('main img')
+  await expect(picture).toBeVisible()
+  expect(
+    await picture.evaluate((img) => (img as { naturalWidth: number }).naturalWidth),
+  ).toBe(1)
+
+  // Importing the same file again adds nothing.
+  await page.goto('/app/import')
+  await page.getByLabel('เลือกไฟล์ .apkg').setInputFiles('tests/e2e/fixtures/japanese.apkg')
+  await page.getByRole('button', { name: 'นำเข้า 3 โน้ต' }).click()
+  await expect(page.getByText(/^ไม่มีอะไรใหม่/)).toBeVisible()
+  expect(errors).toEqual([])
+})

@@ -70,6 +70,17 @@ async function visitEveryPage(page: Page) {
     .check()
   await expectNoViolations(page, 'card browser')
 
+  await page.goto('/app/import')
+  await page.getByLabel('เลือกไฟล์ .apkg').setInputFiles('tests/e2e/fixtures/japanese.apkg')
+  await expect(page.getByRole('button', { name: 'นำเข้า 3 โน้ต' })).toBeVisible()
+  await page.getByLabel('เลือกไฟล์ CSV').setInputFiles({
+    name: 'words.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('ด้านหน้า,ด้านหลัง\nhello,สวัสดี\nthank you,ขอบคุณ\n'),
+  })
+  await expect(page.getByRole('button', { name: /^นำเข้า 2 โน้ต$/ })).toBeVisible()
+  await expectNoViolations(page, 'import page')
+
   await page.goto(`${deckUrl}/review`)
   await expect(page.getByTestId('card-prompt')).toBeVisible()
   await expectNoViolations(page, 'review question')

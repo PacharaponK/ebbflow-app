@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Seo } from '@/components/Seo'
 import { db } from '@/db/db'
+import { AnkiImportSection } from './AnkiImportSection'
 import { BackupSection } from './BackupSection'
 import { CsvImportSection } from './CsvImportSection'
 
@@ -28,6 +29,7 @@ export function ImportPage() {
           นำการ์ดจากไฟล์สำรอง ไฟล์ CSV หรือสำรับของ Anki เข้ามาใช้ใน Ebbflow
         </p>
         <div className="mt-8 flex flex-col gap-6">
+          <AnkiImportSection />
           <CsvImportSection />
           <BackupSection hasData={hasData} />
         </div>

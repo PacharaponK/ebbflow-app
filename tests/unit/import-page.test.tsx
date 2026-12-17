@@ -6,7 +6,19 @@ import { db } from '@/db/db'
 import { createDeck, createNote, listDecks } from '@/db/repositories'
 import { ImportPage } from '@/features/import/ImportPage'
 import { buildBackupPayload } from '@/lib/backup'
+import { readAnkiPackage } from '@/lib/import/apkg'
 import { clearToasts } from '@/lib/toast'
+import { BASIC, CLOZE, modernPackage, sqlJsForTests } from './anki-fixtures'
+
+// jsdom has no Worker: read the package on this thread, from bytes the test registers.
+const ankiFiles = vi.hoisted(() => new Map<string, Uint8Array>())
+vi.mock('@/lib/import/read-anki-file', () => ({
+  readAnkiFile: async (file: File) => {
+    const bytes = ankiFiles.get(file.name)
+    if (!bytes) throw new Error('ไฟล์นี้ไม่ใช่สำรับของ Anki (.apkg) หรือไฟล์เสียหาย')
+    return readAnkiPackage(bytes, await sqlJsForTests(), { fileName: file.name })
+  },
+}))
 
 function renderPage() {
   return render(
@@ -137,5 +149,64 @@ describe('importing a CSV file on the import page', () => {
       new File(['only one column\nhere'], 'list.txt', { type: 'text/plain' }),
     )
     expect(await screen.findByText(/อย่างน้อย 2 คอลัมน์/)).toBeInTheDocument()
+  })
+})
+
+describe('importing an Anki deck on the import page', () => {
+  it('shows what the package holds, then imports it', async () => {
+    const user = userEvent.setup()
+    ankiFiles.set(
+      'ญี่ปุ่น.apkg',
+      await modernPackage({
+        crt: 1_767_225_600,
+        models: [BASIC, CLOZE],
+        decks: [{ id: 5, name: 'ภาษา\x1fญี่ปุ่น' }],
+        notes: [
+          { id: 1_700_000_000_001, guid: 'a', mid: BASIC.id, fields: ['犬', 'สุนัข'] },
+          {
+            id: 1_700_000_000_002,
+            guid: 'b',
+            mid: BASIC.id,
+            fields: ['猫', '[sound:neko.mp3]'],
+          },
+          {
+            id: 1_700_000_000_003,
+            guid: 'c',
+            mid: CLOZE.id,
+            fields: ['{{c1::โตเกียว}}', ''],
+          },
+        ],
+        cards: [
+          { id: 11, nid: 1_700_000_000_001, did: 5, ord: 0 },
+          { id: 12, nid: 1_700_000_000_002, did: 5, ord: 0 },
+          { id: 13, nid: 1_700_000_000_003, did: 5, ord: 0 },
+        ],
+      }),
+    )
+    renderPage()
+
+    await user.upload(screen.getByLabelText('เลือกไฟล์ .apkg'), new File(['x'], 'ญี่ปุ่น.apkg'))
+    expect(await screen.findByText('ญี่ปุ่น.apkg')).toBeInTheDocument()
+    expect(screen.getByText('3 โน้ต · 3 การ์ด')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'สำรับในไฟล์' })).toHaveTextContent(
+      'ภาษา › ญี่ปุ่น',
+    )
+    expect(screen.getByText(/นำเสียงออกจาก 1 โน้ต/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'นำเข้า 3 โน้ต' }))
+    expect(await screen.findByText('นำเข้าสำรับจาก Anki แล้ว')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'เปิดสำรับ' })).toBeInTheDocument()
+    expect(await deckNames()).toEqual(['ภาษา', 'ภาษา::ญี่ปุ่น'])
+    expect(await db.notes.count()).toBe(3)
+  })
+
+  it('explains a file it cannot read', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.upload(screen.getByLabelText('เลือกไฟล์ .apkg'), new File(['x'], 'อื่น.apkg'))
+    expect(await screen.findByText(/ไม่ใช่สำรับของ Anki/)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^นำเข้า \d+ โน้ต$/ }),
+    ).not.toBeInTheDocument()
   })
 })
