@@ -72,7 +72,12 @@ Last updated 2026-12-17.
 
 ## Phase 6: Polish
 
-- [ ] Performance tests with a 10k-card deck: queue build < 100 ms, review action < 50 ms
+- [x] Performance tests with a 10k-card deck: queue build < 100 ms, review action < 50 ms
+      (`tests/e2e/performance.spec.ts`, 10,000 cards with a year of answers, in a real browser
+      profile). Measured 2026-12-17: queue 0.8 ms, answer 14 ms (slowest 23 ms); opening the
+      deck list 0.25 s, the card browser 0.23 s, a review 0.27 s, statistics 1.5 s. Speed-ups
+      found on the way: card browser search text 2.1 s → 0.2 s, deck list reads per deck, stats
+      day offsets cached and only the last year of answers kept
 - [ ] Empty states across the app
 - [ ] Onboarding tutorial deck
 - [ ] Bug fixing round
@@ -81,7 +86,8 @@ Last updated 2026-12-17.
 
 - [ ] Property tests (fast-check) for scheduler invariants: due in the future, stability > 0,
       difficulty within [1, 10]
-- [ ] Benchmarks for queue build and stats at 10k and 50k cards
+- [x] Benchmarks for queue build and stats at 10k and 50k cards (`npm run bench`,
+      `tests/bench/large-collection.bench.ts`)
 - [x] Component tests for the deck options form (`tests/unit/deck-options.test.tsx`)
 
 ## Non-functional requirements (plan §9)
@@ -92,7 +98,12 @@ Last updated 2026-12-17.
 - [ ] WCAG 2.1 AA audit: automated checks and a keyboard walk are done (see the accessibility
       pass above); still needs a hands-on pass with a screen reader (VoiceOver, TalkBack)
 - [ ] Check on latest Chrome, Edge, Firefox and Safari, including iOS Safari as an installed app
-- [ ] First load under 2 s on 4G (measure, then trim the bundle)
+- [x] First load under 2 s on 4G. Measured 2026-12-17 with an empty cache, phone screen,
+      150 ms round trip at 1.6 Mb/s (Lighthouse's mobile network): the home page's largest
+      paint 1.4–1.8 s; /app 2.7 s → 2.0 s after dropping the Newsreader font preloads (273 KB
+      that nothing above the fold uses) and preloading the app's own scripts in the /app
+      fallback (`app-shell.config.ts`). With the CPU slowed 4×, /app is 2.25 s. On Chrome's
+      Fast 4G (9 Mb/s) every page is under 1.8 s
 - [ ] Lighthouse SEO 100 on every public page (re-check after each marketing change)
 
 ## Follow-ups from recent work

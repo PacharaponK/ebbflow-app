@@ -436,7 +436,7 @@ Each phase ends with a usable build.
 
 ### Phase 6 — Polish
 
-- [ ] Performance tests (10k-card deck: queue build < 100 ms, review action < 50 ms)
+- [x] Performance tests (10k-card deck: queue build < 100 ms, review action < 50 ms) — Met 2026-12-17 (queue 0.8 ms, answer 14 ms; see TASKS.md)
 - [ ] Bug fixing, empty states, onboarding tutorial deck
 
 ---
