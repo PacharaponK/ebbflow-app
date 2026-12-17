@@ -9,7 +9,8 @@ export interface MediaAsset {
   mime: string
 }
 
-export const DEFAULT_CONFIG_ID: ID = 'default'
+// Lives in types.ts so code without the database (the import worker) can use it.
+export { DEFAULT_CONFIG_ID } from './types'
 
 /**
  * Local IndexedDB database for Ebbflow.

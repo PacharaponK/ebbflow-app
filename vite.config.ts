@@ -7,6 +7,8 @@ import { resolveSiteUrl } from './site.config.ts'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [tailwindcss(), reactRouter()],
+  // The Anki import worker loads sql.js and the scheduler as ES modules.
+  worker: { format: 'es' },
   define: {
     'import.meta.env.SITE_URL': JSON.stringify(resolveSiteUrl()),
   },

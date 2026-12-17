@@ -5,6 +5,9 @@
 
 export type ID = string
 
+/** The settings every deck uses until it is given its own. */
+export const DEFAULT_CONFIG_ID: ID = 'default'
+
 export const CardState = { New: 0, Learning: 1, Review: 2, Relearning: 3 } as const
 export type CardState = (typeof CardState)[keyof typeof CardState]
 
