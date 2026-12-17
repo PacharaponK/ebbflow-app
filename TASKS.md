@@ -98,12 +98,14 @@ Last updated 2026-12-17.
 - [ ] WCAG 2.1 AA audit: automated checks and a keyboard walk are done (see the accessibility
       pass above); still needs a hands-on pass with a screen reader (VoiceOver, TalkBack)
 - [ ] Check on latest Chrome, Edge, Firefox and Safari, including iOS Safari as an installed app
-- [x] First load under 2 s on 4G. Measured 2026-12-17 with an empty cache, phone screen,
-      150 ms round trip at 1.6 Mb/s (Lighthouse's mobile network): the home page's largest
-      paint 1.4–1.8 s; /app 2.7 s → 2.0 s after dropping the Newsreader font preloads (273 KB
-      that nothing above the fold uses) and preloading the app's own scripts in the /app
-      fallback (`app-shell.config.ts`). With the CPU slowed 4×, /app is 2.25 s. On Chrome's
-      Fast 4G (9 Mb/s) every page is under 1.8 s
+- [x] First load under 2 s on 4G. Measured 2026-12-17 on the live site, empty cache, phone
+      screen, time to the largest paint. Chrome's Fast 4G (9 Mb/s, 165 ms): home 0.9 s, /app
+      0.8 s (1.1 s and 1.2 s with the CPU slowed 4×). Fixes: no Newsreader font preloads (273 KB
+      that nothing above the fold uses) and the app's own scripts preloaded in the /app fallback
+      (`app-shell.config.ts`); /app was 1.3 s / 1.8 s before
+- [ ] First load under 2 s on Lighthouse's slower mobile network too (1.6 Mb/s, 150 ms): home
+      2.0 s, /app 2.1 s (2.4 s with the CPU slowed 4×; it was 2.8 s / 3.1 s). What is left is
+      download size (284 KB for /app: React, the router, Dexie, two fonts)
 - [ ] Lighthouse SEO 100 on every public page (re-check after each marketing change)
 
 ## Follow-ups from recent work
