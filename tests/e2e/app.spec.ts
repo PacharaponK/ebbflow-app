@@ -329,9 +329,10 @@ test('import an Anki deck and review its cards with their pictures', async ({ pa
   await page.getByRole('button', { name: /^แสดงคำตอบ/ }).click()
   const picture = page.locator('main img')
   await expect(picture).toBeVisible()
-  expect(
-    await picture.evaluate((img) => (img as { naturalWidth: number }).naturalWidth),
-  ).toBe(1)
+  // The picture loads from the device's storage a moment after the card shows.
+  await expect
+    .poll(() => picture.evaluate((img) => (img as { naturalWidth: number }).naturalWidth))
+    .toBe(1)
 
   // Importing the same file again adds nothing.
   await page.goto('/app/import')
