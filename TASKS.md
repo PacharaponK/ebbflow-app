@@ -23,9 +23,10 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 - [x] **Dark mode**: dark theme tokens, a toggle, follow the system setting by default
 - [x] **Responsive / mobile layout**: sidebar, deck page, editor and review screen at phone width;
       rating buttons easy to tap
-- [ ] **Accessibility pass**: focus order, visible focus, ARIA labels on icon buttons,
-      colour contrast (WCAG 2.1 AA), full keyboard use
-- [ ] Exit check: comfortable on a phone; cloze cards and maths render correctly
+- [x] **Accessibility pass**: focus order, visible focus, ARIA labels on icon buttons,
+      colour contrast (WCAG 2.1 AA), full keyboard use — `tests/e2e/a11y.spec.ts` runs axe on
+      every page (computer and phone, light and dark) and fails on any finding or sideways scroll
+- [x] Exit check: comfortable on a phone; cloze cards and maths render correctly
 
 ## Phase 3: Import/export and offline
 
@@ -83,7 +84,8 @@ images, and the phone and tablet layout. Last updated 2026-12-16.
 ## Non-functional requirements (plan §9)
 
 - [ ] Content-Security-Policy header in `vercel.json` (allow the inline theme script in `src/lib/theme.ts` by its hash)
-- [ ] WCAG 2.1 AA audit (see the accessibility pass above)
+- [ ] WCAG 2.1 AA audit: automated checks and a keyboard walk are done (see the accessibility
+      pass above); still needs a hands-on pass with a screen reader (VoiceOver, TalkBack)
 - [ ] Check on latest Chrome, Edge, Firefox and Safari, including iOS Safari as an installed app
 - [ ] First load under 2 s on 4G (measure, then trim the bundle)
 - [ ] Lighthouse SEO 100 on every public page (re-check after each marketing change)

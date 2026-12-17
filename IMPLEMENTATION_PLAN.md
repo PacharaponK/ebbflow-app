@@ -385,7 +385,7 @@ Each phase ends with a usable build.
 - [x] Deck hierarchy (`Parent::Child`) and deck options page (limits, retention, steps) — `src/lib/deck-tree.ts`; options at `/app/decks/:id/options`. Reviewing a parent uses the parent's daily limits; each card keeps its own deck's scheduling settings
 - [x] Dark mode
 - [x] Responsive/mobile layout (phones and tablets; keyboard hints hidden on touch screens)
-- [ ] Accessibility pass (focus order, ARIA labels, contrast)
+- [x] Accessibility pass (focus order, ARIA labels, contrast)
 
 **Exit criteria:** the app works comfortably on mobile, and cloze cards and maths render correctly.
 
