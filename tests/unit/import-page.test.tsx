@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { Toaster } from '@/components/Toaster'
@@ -208,5 +208,52 @@ describe('importing an Anki deck on the import page', () => {
     expect(
       screen.queryByRole('button', { name: /^นำเข้า \d+ โน้ต$/ }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('exporting cards as CSV on the import page', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('downloads the chosen deck as a CSV file', async () => {
+    const user = userEvent.setup()
+    const languages = await createDeck({ name: 'ภาษา' })
+    const other = await createDeck({ name: 'อื่นๆ' })
+    await createNote({
+      deckId: languages.id,
+      type: 'basic',
+      front: '<p><b>猫</b></p>',
+      back: '<p>แมว</p>',
+    })
+    await createNote({ deckId: other.id, type: 'basic', front: 'x', back: 'y' })
+    const downloads: { name: string; blob: Blob }[] = []
+    const blobs = new Map<string, Blob>()
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      const url = `blob:test/${blobs.size}`
+      blobs.set(url, blob as Blob)
+      return url
+    })
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push({ name: this.download, blob: blobs.get(this.href)! })
+    })
+    renderPage()
+
+    const section = screen.getByRole('region', { name: 'ส่งออกการ์ดเป็น CSV' })
+    const deckSelect = within(section).getByRole('combobox', { name: 'สำรับ' })
+    await waitFor(() => expect(deckSelect).toBeEnabled())
+    await user.selectOptions(deckSelect, 'ภาษา')
+    await user.click(within(section).getByRole('button', { name: 'ดาวน์โหลดไฟล์ CSV' }))
+
+    expect(await screen.findByText('ดาวน์โหลดไฟล์ CSV แล้ว')).toBeInTheDocument()
+    expect(downloads).toHaveLength(1)
+    expect(downloads[0]!.name).toMatch(/^ebbflow-ภาษา-\d{4}-\d{2}-\d{2}\.csv$/)
+    const bytes = await downloads[0]!.blob.arrayBuffer()
+    expect(new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)).toBe(
+      '﻿"ด้านหน้า","ด้านหลัง","แท็ก","สำรับ"\r\n"猫","แมว","","ภาษา"\r\n',
+    )
   })
 })

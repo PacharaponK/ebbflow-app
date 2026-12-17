@@ -3,9 +3,10 @@ import { Seo } from '@/components/Seo'
 import { db } from '@/db/db'
 import { AnkiImportSection } from './AnkiImportSection'
 import { BackupSection } from './BackupSection'
+import { CsvExportSection } from './CsvExportSection'
 import { CsvImportSection } from './CsvImportSection'
 
-/** Bring cards in (a backup, a CSV file, an Anki deck) and back them up. */
+/** Bring cards in (a backup, a CSV file, an Anki deck), export them as CSV and back them up. */
 export function ImportPage() {
   const hasData = useLiveQuery(
     async () =>
@@ -26,11 +27,13 @@ export function ImportPage() {
           นำเข้าและสำรองข้อมูล
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          นำการ์ดจากไฟล์สำรอง ไฟล์ CSV หรือสำรับของ Anki เข้ามาใช้ใน Ebbflow
+          นำการ์ดจากไฟล์สำรอง ไฟล์ CSV หรือสำรับของ Anki เข้ามาใช้ใน Ebbflow ส่งออกการ์ดเป็นไฟล์ CSV
+          และสำรองข้อมูลทั้งหมดเก็บไว้
         </p>
         <div className="mt-8 flex flex-col gap-6">
           <AnkiImportSection />
           <CsvImportSection />
+          <CsvExportSection />
           <BackupSection hasData={hasData} />
         </div>
       </section>
