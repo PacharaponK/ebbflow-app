@@ -323,7 +323,8 @@ export function LandingPage() {
           className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
         >
           <div className="flex flex-col items-start gap-4">
-            <span className="font-display text-6xl leading-none font-bold tracking-tight text-kage-violet sm:text-7xl">
+            {/* The step numbers use deeper shades of the brand colours: at least 3:1 on the card. */}
+            <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#8a64ec] sm:text-7xl">
               01
             </span>
             <h3 className="font-display text-3xl leading-[1.18] font-bold tracking-tight text-balance text-foreground sm:text-4xl">
@@ -438,7 +439,7 @@ export function LandingPage() {
           </div>
 
           <div className="order-1 flex flex-col items-start gap-4 lg:order-2">
-            <span className="font-display text-6xl leading-none font-bold tracking-tight text-kage-pink sm:text-7xl">
+            <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#d94a88] sm:text-7xl">
               02
             </span>
             <h3 className="font-display text-3xl leading-[1.18] font-bold tracking-tight text-balance text-foreground sm:text-4xl">
@@ -457,7 +458,7 @@ export function LandingPage() {
           className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
         >
           <div className="flex flex-col items-start gap-4">
-            <span className="font-display text-6xl leading-none font-bold tracking-tight text-kage-orange sm:text-7xl">
+            <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#b86e12] sm:text-7xl">
               03
             </span>
             <span className="rounded-full border border-dashed border-border-strong px-3 py-1 text-xs font-semibold text-muted-foreground">

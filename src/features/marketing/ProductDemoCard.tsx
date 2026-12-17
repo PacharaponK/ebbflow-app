@@ -202,7 +202,7 @@ export function ProductDemoCard() {
                 <label htmlFor="ebbflow-demo-prompt" className="sr-only">
                   พิมพ์คำถามหรือหัวข้อแฟลชการ์ด
                 </label>
-                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-[#FAF7F2] p-3 transition-colors focus-within:border-foreground/40 sm:flex-row sm:items-center sm:pl-5">
+                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-[#FAF7F2] p-3 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 sm:flex-row sm:items-center sm:pl-5">
                   <input
                     id="ebbflow-demo-prompt"
                     type="text"
@@ -213,7 +213,7 @@ export function ProductDemoCard() {
                   />
                   <button
                     type="submit"
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     <span>ดูตัวอย่างการ์ด</span>
                     <ArrowUp className="size-4" aria-hidden="true" />
