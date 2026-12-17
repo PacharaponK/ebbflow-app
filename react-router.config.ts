@@ -7,6 +7,7 @@ import {
   publicRoutes,
   resolveSiteUrl,
 } from './site.config.ts'
+import { writeServiceWorker } from './service-worker.config.ts'
 
 export default {
   appDirectory: 'src',
@@ -54,6 +55,12 @@ export default {
     await mkdir(clientDir, { recursive: true })
     viteConfig.logger.info(
       `SEO: wrote sitemap.xml, robots.txt and 404.html for ${siteUrl}`,
+    )
+
+    // Offline use: after every other file is written, so the worker's list sees them all.
+    const worker = await writeServiceWorker(clientDir, path.resolve('scripts/sw.js'))
+    viteConfig.logger.info(
+      `Offline: sw.js ${worker.version} saves ${worker.files} files (${Math.round(worker.bytes / 1024)} KB)`,
     )
   },
 } satisfies Config
