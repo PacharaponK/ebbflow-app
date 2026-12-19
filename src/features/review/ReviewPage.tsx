@@ -1,4 +1,13 @@
-import { ArrowLeft, Info, PartyPopper, Plus, Shuffle, Undo2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Info,
+  PartyPopper,
+  Plus,
+  Shuffle,
+  Undo2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { RichContent } from '@/components/RichContent'
@@ -13,6 +22,7 @@ import {
 } from '@/features/app-shell/styles'
 import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
 import { DueCounts } from '@/features/decks/DueCounts'
+import { playAnswerSound, useAnswerSounds } from '@/lib/answer-sounds'
 import { renderCloze } from '@/lib/cloze'
 import { displayDeckName } from '@/lib/deck-tree'
 import { isBlankHtml } from '@/lib/html'
@@ -144,6 +154,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
   const handleRate = useCallback(
     async (rating: Rating) => {
       hasInteractedRef.current = true
+      playAnswerSound(rating)
       await rate(rating)
     },
     [rate],
@@ -276,6 +287,7 @@ function ReviewBody({
 }) {
   const { t } = useT()
   const { data, queue, current, previews, revealed, canUndo, shuffled, error } = session
+  const [soundsOn, setSoundsOn] = useAnswerSounds()
   if (!data || !queue) return null
   const { deck } = data
   const modKey = modKeyLabel()
@@ -329,6 +341,26 @@ function ReviewBody({
               >
                 <Shuffle className="size-4" aria-hidden="true" />
                 <span className="max-sm:sr-only">{t('สุ่มคิว', 'Shuffle')}</span>
+              </button>
+            )}
+            {current && (
+              <button
+                type="button"
+                className={cn(ghostButton, 'max-sm:px-2')}
+                aria-pressed={soundsOn}
+                onClick={() => setSoundsOn(!soundsOn)}
+                title={
+                  soundsOn
+                    ? t('ปิดเสียงตอนกดปุ่มตอบ', 'Turn off answer sounds')
+                    : t('เปิดเสียงตอนกดปุ่มตอบ', 'Turn on answer sounds')
+                }
+              >
+                {soundsOn ? (
+                  <Volume2 className="size-4" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="size-4" aria-hidden="true" />
+                )}
+                <span className="max-sm:sr-only">{t('เสียงตอบ', 'Answer sounds')}</span>
               </button>
             )}
             {current && (
