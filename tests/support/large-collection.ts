@@ -12,7 +12,12 @@ import {
   Rating,
   type ReviewLog,
 } from '@/db/types'
-import { DEFAULT_DECK_CONFIG, newCardMemory } from '@/scheduler/defaults'
+import { learningDayStart } from '@/lib/time'
+import {
+  DEFAULT_DECK_CONFIG,
+  DEFAULT_ROLLOVER_HOUR,
+  newCardMemory,
+} from '@/scheduler/defaults'
 import { createScheduler } from '@/scheduler/fsrs'
 import { random, TRUE_WEIGHTS } from './simulate-history'
 
@@ -158,7 +163,5 @@ function deck(id: string, name: string, at: number): Deck {
 }
 
 function startOfToday(): number {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return today.getTime()
+  return learningDayStart(Date.now(), DEFAULT_ROLLOVER_HOUR)
 }
