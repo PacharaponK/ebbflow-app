@@ -40,7 +40,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        {/* Light by default; the app switches to dark (src/lib/theme.ts) when chosen. */}
+        {/* Light by default; the boot script switches to dark (src/lib/theme.ts) when chosen. */}
         <meta name="theme-color" content={SITE.themeColor.light} />
         <meta name="color-scheme" content="light" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />

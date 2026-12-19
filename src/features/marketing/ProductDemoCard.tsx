@@ -19,7 +19,7 @@ interface SuggestionItem {
 const FIRST_SUGGESTION: SuggestionItem = {
   id: 'medicine',
   category: 'การแพทย์',
-  badgeClass: 'bg-[#A78BFA]/20 text-[#5B35B8]',
+  badgeClass: 'bg-[#A78BFA]/20 text-violet-ink',
   prompt: 'เส้นประสาทสมองและช่องเปิดกะโหลกศีรษะ',
   front: 'เส้นประสาทสมองคู่ที่ 7 (Facial nerve) ออกจากกะโหลกผ่านช่องใด?',
   back: 'Stylomastoid foramen — ควบคุมกล้ามเนื้อแสดงสีหน้า',
@@ -32,7 +32,7 @@ const SUGGESTIONS: readonly SuggestionItem[] = [
   {
     id: 'languages',
     category: 'ภาษา',
-    badgeClass: 'bg-[#F06CA8]/20 text-[#9D225C]',
+    badgeClass: 'bg-[#F06CA8]/20 text-pink-ink',
     prompt: 'คันจิ JLPT N3 พร้อมระดับเสียงสูง-ต่ำ (Pitch Accent)',
     front: '記憶 (きおく) · [0] — มีความหมายว่าอะไร?',
     back: 'ความทรงจำ, การจดจำ — ออกเสียงราบ (Heiban)',
@@ -179,11 +179,11 @@ export function ProductDemoCard() {
       <div className="relative">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-6 top-3 -bottom-2.5 rounded-[24px] border border-border-strong bg-[#EFE0CE]"
+          className="pointer-events-none absolute inset-x-6 top-3 -bottom-2.5 rounded-[24px] border border-border-strong bg-paper-stack-deep"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-3 top-1.5 -bottom-1.5 rounded-[24px] border border-border-strong bg-[#F7EBDC]"
+          className="pointer-events-none absolute inset-x-3 top-1.5 -bottom-1.5 rounded-[24px] border border-border-strong bg-paper-stack"
         />
         <div className="card-tactile relative z-10 rounded-[24px] border border-border-strong bg-card p-6 transition-all duration-200 sm:p-10">
           {mode === 'studio' ? (
@@ -199,7 +199,7 @@ export function ProductDemoCard() {
                 <label htmlFor="ebbflow-demo-prompt" className="sr-only">
                   พิมพ์คำถามหรือหัวข้อแฟลชการ์ด
                 </label>
-                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-[#FAF7F2] p-3 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 sm:flex-row sm:items-center sm:pl-5">
+                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-paper-muted p-3 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 sm:flex-row sm:items-center sm:pl-5">
                   <input
                     id="ebbflow-demo-prompt"
                     type="text"
@@ -219,7 +219,7 @@ export function ProductDemoCard() {
               </form>
 
               {/* แถบตัวอย่างการ์ดแบบเรียลไทม์ */}
-              <div className="mt-4 flex w-full max-w-2xl flex-col justify-between gap-3 rounded-2xl border border-l-4 border-border-strong border-l-kage-blue bg-[#FFFDF9] px-4 py-3.5 shadow-[0_2px_0_rgba(46,10,46,0.05)] sm:flex-row sm:items-center">
+              <div className="mt-4 flex w-full max-w-2xl flex-col justify-between gap-3 rounded-2xl border border-l-4 border-border-strong border-l-kage-blue bg-paper-bright px-4 py-3.5 shadow-[0_2px_0_rgba(46,10,46,0.05)] sm:flex-row sm:items-center">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-kage-blue">
@@ -249,7 +249,7 @@ export function ProductDemoCard() {
                     key={item.id}
                     type="button"
                     onClick={() => handleSuggestionClick(item)}
-                    className="group flex flex-col items-start gap-2.5 rounded-2xl border border-border-strong/80 bg-[#FFFDF9] p-4 text-left shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/35 hover:shadow-[0_6px_14px_-8px_rgba(46,10,46,0.22)]"
+                    className="group flex flex-col items-start gap-2.5 rounded-2xl border border-border-strong/80 bg-paper-bright p-4 text-left shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/35 hover:shadow-[0_6px_14px_-8px_rgba(46,10,46,0.22)]"
                   >
                     <span
                       className={cn(
@@ -278,7 +278,7 @@ export function ProductDemoCard() {
                       key={item.label}
                       to={item.to}
                       title={item.description}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-[#FAF7F2] px-3 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-paper-muted px-3 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       <span>{item.label}</span>
                       <ArrowRight className="size-3" aria-hidden="true" />
@@ -295,7 +295,7 @@ export function ProductDemoCard() {
             <div className="mx-auto flex max-w-2xl flex-col">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="rounded-full bg-[#A78BFA]/20 px-2.5 py-0.5 text-xs font-semibold text-[#5B35B8]">
+                  <span className="rounded-full bg-[#A78BFA]/20 px-2.5 py-0.5 text-xs font-semibold text-violet-ink">
                     {currentReview.tag}
                   </span>
                   <span className="text-sm font-medium text-foreground">
@@ -315,7 +315,7 @@ export function ProductDemoCard() {
                 </div>
               </div>
 
-              <div className="paper-ruled my-6 rounded-2xl border border-t-2 border-border-strong border-t-[#F06CA8]/50 bg-[#FFFDF9] px-6 py-8 text-center shadow-[0_4px_12px_-6px_rgba(46,10,46,0.14)] sm:py-10">
+              <div className="paper-ruled my-6 rounded-2xl border border-t-2 border-border-strong border-t-[#F06CA8]/50 bg-paper-bright px-6 py-8 text-center shadow-[0_4px_12px_-6px_rgba(46,10,46,0.14)] sm:py-10">
                 <p className="text-xs font-semibold tracking-wide text-muted-foreground">
                   คำถาม
                 </p>
@@ -324,7 +324,7 @@ export function ProductDemoCard() {
                 </p>
 
                 {revealed ? (
-                  <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-border bg-[#FAF7F2] px-5 py-4">
+                  <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-border bg-paper-muted px-5 py-4">
                     <p className="text-xs font-semibold tracking-wide text-muted-foreground">
                       คำตอบ
                     </p>
@@ -353,7 +353,7 @@ export function ProductDemoCard() {
                         key={rating.label}
                         type="button"
                         onClick={() => handleRate(rating.label, rating.next)}
-                        className="flex flex-col items-center rounded-2xl border border-border-strong/80 bg-[#FAF7F2] px-3 py-2.5 shadow-[0_2px_0_rgba(46,10,46,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-secondary active:translate-y-0.5 active:shadow-none"
+                        className="flex flex-col items-center rounded-2xl border border-border-strong/80 bg-paper-muted px-3 py-2.5 shadow-[0_2px_0_rgba(46,10,46,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-secondary active:translate-y-0.5 active:shadow-none"
                       >
                         <span className="text-sm font-semibold text-foreground">
                           {rating.label}

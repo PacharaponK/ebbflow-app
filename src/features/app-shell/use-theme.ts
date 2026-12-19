@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import {
   applyTheme,
   isDark,
@@ -8,8 +8,8 @@ import {
 } from '@/lib/theme'
 
 /**
- * The saved light/dark choice, applied to the page while the app is open. Leaving the app
- * (to the public website) puts the page back in light mode.
+ * The saved light/dark choice, applied to the page and kept in step with the system setting.
+ * The app and the public website each use it; both read and save the same choice.
  */
 export function useThemePreference(): [ThemePreference, (next: ThemePreference) => void] {
   const [preference, setPreference] = useState(readThemePreference)
@@ -19,7 +19,9 @@ export function useThemePreference(): [ThemePreference, (next: ThemePreference) 
     () => true,
   )
 
-  useEffect(() => {
+  // Before paint: if React rebuilds the page (after a hydration error), <html> loses the
+  // `dark` class the boot script set, and this puts it back without a flash of light.
+  useLayoutEffect(() => {
     const media =
       typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
     const update = () => applyTheme(isDark(preference))
@@ -27,8 +29,6 @@ export function useThemePreference(): [ThemePreference, (next: ThemePreference) 
     media?.addEventListener('change', update)
     return () => media?.removeEventListener('change', update)
   }, [preference])
-
-  useEffect(() => () => applyTheme(false), [])
 
   const choose = useCallback((next: ThemePreference) => {
     try {

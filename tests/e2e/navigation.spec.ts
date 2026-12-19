@@ -45,9 +45,15 @@ test('the 404 page hydrates at any unknown URL', async ({ page }) => {
 test.describe('with the system set to dark mode', () => {
   test.use({ colorScheme: 'dark' })
 
-  test('the app opens dark and the website stays light', async ({ page }) => {
+  test('the app and the website follow the system, and share one choice', async ({
+    page,
+  }) => {
     const errors = collectErrors(page)
     const html = page.locator('html')
+
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(html).toHaveClass(/\bdark\b/)
 
     await page.goto('/app')
     await expect(page.getByRole('heading', { level: 1, name: 'สำรับการ์ด' })).toBeVisible()
@@ -59,10 +65,34 @@ test.describe('with the system set to dark mode', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'สำรับการ์ด' })).toBeVisible()
     await expect(html).not.toHaveClass(/\bdark\b/)
 
-    await page.getByRole('button', { name: 'มืด' }).click()
-    await page.goto('/')
+    // The website keeps the choice made in the app.
+    await page.goto('/how-fsrs-works')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(html).not.toHaveClass(/\bdark\b/)
     expect(errors).toEqual([])
   })
+})
+
+test('the website has its own theme switch, in the menu on a phone', async ({ page }) => {
+  const errors = collectErrors(page)
+  const html = page.locator('html')
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // ตามระบบ → สว่าง → มืด
+  await page.getByRole('button', { name: /^ธีม: ตามระบบ/ }).click()
+  await page.getByRole('button', { name: /^ธีม: สว่าง/ }).click()
+  await expect(html).toHaveClass(/\bdark\b/)
+  await page.reload()
+  await expect(html).toHaveClass(/\bdark\b/)
+
+  await page.setViewportSize({ width: 375, height: 800 })
+  await expect(page.getByRole('button', { name: /^ธีม:/ })).toBeHidden()
+  await page.getByRole('button', { name: /เมนู/ }).click()
+  await page
+    .getByRole('navigation', { name: 'เมนูหลักบนมือถือ' })
+    .getByRole('button', { name: 'สว่าง' })
+    .click()
+  await expect(html).not.toHaveClass(/\bdark\b/)
+  expect(errors).toEqual([])
 })

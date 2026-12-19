@@ -72,6 +72,20 @@
   --kage-sky: #dceeff;
   --kage-footer: #140b14;
 
+  /* Public website surfaces and accent text (stacked paper, chips, tinted badges). */
+  --mk-paper: #fffbf5;
+  --mk-paper-bright: #fffdf9;
+  --mk-paper-muted: #faf7f2;
+  --mk-paper-stack: #f7ebdc;
+  --mk-paper-stack-deep: #efe0ce;
+  --mk-violet-ink: #5b35b8;
+  --mk-pink-ink: #9d225c;
+  --mk-blue-ink: #2241a8;
+  --mk-stat-violet: #8a64ec;
+  --mk-stat-pink: #d94a88;
+  --mk-stat-orange: #b86e12;
+  --mk-band: #1f2f6b;
+
   /* shadcn semantic variables */
   --background: var(--eb-bg);
   --foreground: var(--eb-ink);
@@ -146,47 +160,22 @@
   --eb-heat-2: #5b3b5b;
   --eb-heat-3: #a482a2;
   --eb-heat-4: #faf1e6;
-}
 
-/*
- * Marketing site overrides: keep marketing pages in the light cream/plum editorial palette.
- */
-.marketing,
-.dark .marketing {
-  --eb-bg: #faf1e6;
-  --eb-bg-rail: #f3e6d6;
-  --eb-surface: #ffffff;
-  --eb-surface-hover: #f6e2d4;
-  --eb-surface-hover-strong: #edd3c1;
-  --eb-on-ink: #ffffff;
-  --eb-border: #e9dccb;
-  --eb-border-strong: #dcc9b3;
-  --eb-ink: #2e0a2e;
-  --eb-ink-muted: #5c4e4a;
-  --eb-ink-faint: #756560;
-  --eb-accent: #3e63dd;
-  --eb-new-ink: #2f4fc0;
-  --eb-learn-ink: #8a4d05;
-  --eb-review-ink: #19724b;
-  --eb-relearn-ink: #b3284c;
-
-  --background: #faf1e6;
-  --foreground: #2e0a2e;
-  --card: #ffffff;
-  --card-foreground: #2e0a2e;
-  --popover: #ffffff;
-  --popover-foreground: #2e0a2e;
-  --primary: #2e0a2e;
-  --primary-foreground: #ffffff;
-  --secondary: #f6e2d4;
-  --secondary-foreground: #2e0a2e;
-  --muted: #f3e6d6;
-  --muted-foreground: #5c4e4a;
-  --accent: #f6e2d4;
-  --accent-foreground: #2e0a2e;
-  --border: #e9dccb;
-  --input: #dcc9b3;
-  --ring: #3e63dd;
+  --kage-blue: #8ea5ff;
+  --kage-sky: #17213d;
+  --kage-footer: #0b050b;
+  --mk-paper: #221522;
+  --mk-paper-bright: #281a28;
+  --mk-paper-muted: #2f1e2f;
+  --mk-paper-stack: #2a1a2a;
+  --mk-paper-stack-deep: #342134;
+  --mk-violet-ink: #c9b8ff;
+  --mk-pink-ink: #f9a8cc;
+  --mk-blue-ink: #b3c2ff;
+  --mk-stat-violet: #b9a3ff;
+  --mk-stat-pink: #f48bba;
+  --mk-stat-orange: #f5b05a;
+  --mk-band: #1b2858;
 }
 
 @theme inline {
@@ -213,6 +202,18 @@
   --color-kage-orange: var(--kage-orange);
   --color-kage-sky: var(--kage-sky);
   --color-kage-footer: var(--kage-footer);
+  --color-paper: var(--mk-paper);
+  --color-paper-bright: var(--mk-paper-bright);
+  --color-paper-muted: var(--mk-paper-muted);
+  --color-paper-stack: var(--mk-paper-stack);
+  --color-paper-stack-deep: var(--mk-paper-stack-deep);
+  --color-violet-ink: var(--mk-violet-ink);
+  --color-pink-ink: var(--mk-pink-ink);
+  --color-blue-ink: var(--mk-blue-ink);
+  --color-stat-violet: var(--mk-stat-violet);
+  --color-stat-pink: var(--mk-stat-pink);
+  --color-stat-orange: var(--mk-stat-orange);
+  --color-band: var(--mk-band);
 
   /* Ebbflow-specific colours: bg-rail, text-ink-faint, text-brand, bg-state-new, bg-heat-3 … */
   --color-rail: var(--eb-bg-rail);
@@ -439,6 +440,33 @@
   box-shadow:
     0 2px 0 rgba(46, 10, 46, 0.06),
     0 14px 32px -18px rgba(46, 10, 46, 0.2);
+}
+
+/* On dark paper: light marks instead of plum ones, and deeper shadows. */
+.dark .paper-dot-grid {
+  background-image: radial-gradient(rgba(250, 241, 230, 0.08) 1px, transparent 1px);
+}
+
+.dark .paper-graph {
+  background-image:
+    linear-gradient(to right, rgba(250, 241, 230, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(250, 241, 230, 0.05) 1px, transparent 1px);
+}
+
+.dark .paper-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(250, 241, 230, 0.06) 31px,
+    rgba(250, 241, 230, 0.06) 32px
+  );
+}
+
+.dark .card-tactile {
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.25),
+    0 14px 32px -18px rgba(0, 0, 0, 0.6);
 }
 
 .highlighter-stroke {

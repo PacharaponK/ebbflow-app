@@ -2,6 +2,8 @@ import { Menu, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { BrandMark } from '@/components/BrandMark'
+import { ThemeCycleButton, ThemeSwitcher } from '@/features/app-shell/ThemeSwitcher'
+import { useThemePreference } from '@/features/app-shell/use-theme'
 import { cn } from '@/lib/utils'
 import { FooterRibbonWave } from './RibbonMotif'
 
@@ -82,6 +84,7 @@ function scrollToAnchor(hash: string) {
 }
 
 export function MarketingLayout() {
+  const [theme, setTheme] = useThemePreference()
   const { pathname, hash, key } = useLocation()
   const [openedKey, setOpenedKey] = useState<string | null>(null)
   const menuOpen = openedKey === key
@@ -181,6 +184,12 @@ export function MarketingLayout() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* On phones the theme switch sits in the menu: the bar has no room for it. */}
+            <ThemeCycleButton
+              value={theme}
+              onChange={setTheme}
+              className="hidden md:inline-flex"
+            />
             <button
               ref={toggleRef}
               type="button"
@@ -256,6 +265,9 @@ export function MarketingLayout() {
                 </Link>
               </li>
             </ul>
+            <div className="mx-auto mt-2 max-w-[1200px] border-t border-border pt-3">
+              <ThemeSwitcher value={theme} onChange={setTheme} />
+            </div>
           </nav>
         )}
       </header>

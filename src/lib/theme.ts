@@ -1,6 +1,6 @@
 /**
- * Light and dark mode for the app (`/app/*`). The public website keeps its light palette.
- * The choice is saved on this device; "system" follows the operating system setting.
+ * Light and dark mode for every page: the app and the public website share one choice,
+ * saved on this device; "system" follows the operating system setting.
  */
 import { SITE } from '@/lib/site'
 
@@ -29,7 +29,7 @@ export function isDark(preference: ThemePreference): boolean {
   return preference === 'dark' || (preference === 'system' && systemPrefersDark())
 }
 
-/** Puts the app in light or dark mode: the `dark` class, native controls and the browser bar. */
+/** Puts the page in light or dark mode: the `dark` class, native controls and the browser bar. */
 export function applyTheme(dark: boolean): void {
   const root = document.documentElement
   root.classList.toggle('dark', dark)
@@ -40,7 +40,7 @@ export function applyTheme(dark: boolean): void {
 }
 
 /**
- * Runs in <head> before the page is drawn, so an /app page opens in the right mode without a
+ * Runs in <head> before the page is drawn, so every page opens in the right mode without a
  * flash of the light theme. Keep in step with `readThemePreference` and `applyTheme`.
  */
-export const THEME_BOOT_SCRIPT = `(function(){try{if(!/^\\/app(\\/|$)/.test(location.pathname))return;var p=localStorage.getItem('${THEME_KEY}');var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(!d)return;var r=document.documentElement;r.classList.add('dark');r.style.colorScheme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','${SITE.themeColor.dark}')}catch(e){}})()`
+export const THEME_BOOT_SCRIPT = `(function(){try{var p=localStorage.getItem('${THEME_KEY}');var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(!d)return;var r=document.documentElement;r.classList.add('dark');r.style.colorScheme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','${SITE.themeColor.dark}')}catch(e){}})()`

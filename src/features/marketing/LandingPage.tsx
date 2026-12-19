@@ -59,12 +59,12 @@ const DECK_QUEUE_ROWS = [
   {
     name: 'ประสาทกายวิภาคศาสตร์',
     due: 'ครบกำหนด 14 ใบ',
-    badge: 'bg-[#A78BFA]/20 text-[#5B35B8]',
+    badge: 'bg-[#A78BFA]/20 text-violet-ink',
   },
   {
     name: 'คันจิ JLPT N3',
     due: 'ครบกำหนด 22 ใบ',
-    badge: 'bg-[#F06CA8]/20 text-[#9D225C]',
+    badge: 'bg-[#F06CA8]/20 text-pink-ink',
   },
   {
     name: 'อัลกอริทึมกราฟ',
@@ -74,7 +74,7 @@ const DECK_QUEUE_ROWS = [
   {
     name: 'กฎหมายรัฐธรรมนูญ',
     due: 'ครบแล้ว 0 ใบ',
-    badge: 'bg-[#F3E6D6] text-muted-foreground',
+    badge: 'bg-muted text-muted-foreground',
   },
 ] as const
 
@@ -84,14 +84,14 @@ const FORECAST_DAYS = [
     label: '12 ใบ · คันจิ',
     count: 12,
     bar: 'bg-[#F06CA8]',
-    chip: 'bg-[#F06CA8]/18 text-[#9D225C]',
+    chip: 'bg-[#F06CA8]/18 text-pink-ink',
   },
   {
     day: 'อังคาร',
     label: '8 ใบ · กายวิภาค',
     count: 8,
     bar: 'bg-[#A78BFA]',
-    chip: 'bg-[#A78BFA]/18 text-[#5B35B8]',
+    chip: 'bg-[#A78BFA]/18 text-violet-ink',
   },
   {
     day: 'พุธ',
@@ -112,14 +112,14 @@ const FORECAST_DAYS = [
     label: '10 ใบ · คันจิ',
     count: 10,
     bar: 'bg-[#F06CA8]',
-    chip: 'bg-[#F06CA8]/18 text-[#9D225C]',
+    chip: 'bg-[#F06CA8]/18 text-pink-ink',
   },
   {
     day: 'เสาร์',
     label: '6 ใบ · กฎหมาย',
     count: 6,
     bar: 'bg-[#3E63DD]',
-    chip: 'bg-[#3E63DD]/15 text-[#2241A8]',
+    chip: 'bg-[#3E63DD]/15 text-blue-ink',
   },
 ] as const
 
@@ -145,7 +145,7 @@ function FormatTagRow({
             'inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-display text-sm font-bold tracking-tight transition-all duration-200 hover:-translate-y-0.5 hover:text-foreground sm:text-base',
             item.planned
               ? 'border-dashed border-border-strong bg-transparent text-muted-foreground'
-              : 'border-border-strong/80 bg-[#FFFBF5] shadow-[0_2px_0_rgba(46,10,46,0.05)]',
+              : 'border-border-strong/80 bg-paper shadow-[0_2px_0_rgba(46,10,46,0.05)]',
             !item.planned && (muted ? 'text-foreground/70' : 'text-foreground/85'),
           )}
         >
@@ -302,7 +302,7 @@ export function LandingPage({
       </section>
 
       {/* 4. แถบข้อความหลัก */}
-      <section className="paper-dot-grid-dark mx-3 my-8 rounded-[36px] bg-[#1F2F6B] px-6 py-20 text-center text-[#FAF1E6] sm:mx-6 sm:rounded-[56px] sm:py-28">
+      <section className="paper-dot-grid-dark mx-3 my-8 rounded-[36px] bg-band px-6 py-20 text-center text-[#FAF1E6] sm:mx-6 sm:rounded-[56px] sm:py-28">
         <Reveal className="mx-auto max-w-4xl">
           <p className="text-base font-medium text-[#FAF1E6]/75 sm:text-lg">
             ในขณะที่คุณโฟกัสกับการเรียนรู้
@@ -322,11 +322,11 @@ export function LandingPage({
         {/* แผง 01 — สีม่วง */}
         <Reveal
           as="article"
-          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
+          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-paper p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
         >
           <div className="flex flex-col items-start gap-4">
             {/* The step numbers use deeper shades of the brand colours: at least 3:1 on the card. */}
-            <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#8a64ec] sm:text-7xl">
+            <span className="font-display text-6xl leading-none font-bold tracking-tight text-stat-violet sm:text-7xl">
               01
             </span>
             <h3 className="font-display text-3xl leading-[1.18] font-bold tracking-tight text-balance text-foreground sm:text-4xl">
@@ -343,12 +343,12 @@ export function LandingPage({
               <span className="text-xs font-semibold tracking-wide text-muted-foreground">
                 กราฟความจำ DSR
               </span>
-              <span className="rounded-full bg-[#A78BFA]/20 px-2.5 py-0.5 font-mono text-xs font-semibold text-[#5B35B8]">
+              <span className="rounded-full bg-[#A78BFA]/20 px-2.5 py-0.5 font-mono text-xs font-semibold text-violet-ink">
                 FSRS-6
               </span>
             </div>
 
-            <div className="paper-graph mt-4 rounded-2xl border border-border-strong bg-[#FFFDF9] p-5 shadow-[0_2px_0_rgba(46,10,46,0.05)]">
+            <div className="paper-graph mt-4 rounded-2xl border border-border-strong bg-paper-bright p-5 shadow-[0_2px_0_rgba(46,10,46,0.05)]">
               <ForgettingCurveChart className="mt-3" />
             </div>
 
@@ -356,7 +356,7 @@ export function LandingPage({
               {DSR_METRICS.map((metric) => (
                 <div
                   key={metric.label}
-                  className="rounded-xl border border-border bg-[#FAF7F2] px-3 py-2 text-center"
+                  className="rounded-xl border border-border bg-paper-muted px-3 py-2 text-center"
                 >
                   <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
                     <span
@@ -381,7 +381,7 @@ export function LandingPage({
         {/* แผง 02 — สีชมพู */}
         <Reveal
           as="article"
-          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
+          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-paper p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
         >
           <div className="order-2 flex flex-col lg:order-1">
             <div className="rounded-2xl border border-border-strong bg-card p-5 shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-transform duration-200 ease-out hover:-translate-y-0.5">
@@ -413,9 +413,9 @@ export function LandingPage({
               </ul>
             </div>
 
-            <div className="paper-ruled relative z-10 -mt-5 ml-4 -rotate-[0.75deg] rounded-2xl border border-t-2 border-border-strong border-t-[#F06CA8]/60 bg-[#FFFDF9] p-5 shadow-[0_12px_26px_-14px_rgba(46,10,46,0.25)] transition-transform duration-200 hover:-translate-y-0.5 hover:rotate-0 sm:ml-10">
+            <div className="paper-ruled relative z-10 -mt-5 ml-4 -rotate-[0.75deg] rounded-2xl border border-t-2 border-border-strong border-t-[#F06CA8]/60 bg-paper-bright p-5 shadow-[0_12px_26px_-14px_rgba(46,10,46,0.25)] transition-transform duration-200 hover:-translate-y-0.5 hover:rotate-0 sm:ml-10">
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-[#F06CA8]/20 px-2.5 py-0.5 text-xs font-semibold text-[#9D225C]">
+                <span className="rounded-full bg-[#F06CA8]/20 px-2.5 py-0.5 text-xs font-semibold text-pink-ink">
                   กำลังทบทวน
                 </span>
                 <span className="font-mono text-xs text-muted-foreground">วันนี้ 42 ใบ</span>
@@ -424,16 +424,16 @@ export function LandingPage({
                 ทบทวน: เส้นประสาท CN VII ออกจากกะโหลกผ่านช่องใด?
               </p>
               <div className="mt-3 grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
-                <span className="rounded-full border border-border bg-[#FAF7F2] py-1">
+                <span className="rounded-full border border-border bg-paper-muted py-1">
                   ทวน · 10น.
                 </span>
-                <span className="rounded-full border border-border bg-[#FAF7F2] py-1">
+                <span className="rounded-full border border-border bg-paper-muted py-1">
                   ยาก · 4ว.
                 </span>
                 <span className="rounded-full bg-primary py-1 font-semibold text-primary-foreground">
                   ดี · 9ว.
                 </span>
-                <span className="rounded-full border border-border bg-[#FAF7F2] py-1">
+                <span className="rounded-full border border-border bg-paper-muted py-1">
                   ง่าย · 16ว.
                 </span>
               </div>
@@ -441,7 +441,7 @@ export function LandingPage({
           </div>
 
           <div className="order-1 flex flex-col items-start gap-4 lg:order-2">
-            <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#d94a88] sm:text-7xl">
+            <span className="font-display text-6xl leading-none font-bold tracking-tight text-stat-pink sm:text-7xl">
               02
             </span>
             <h3 className="font-display text-3xl leading-[1.18] font-bold tracking-tight text-balance text-foreground sm:text-4xl">
@@ -457,10 +457,10 @@ export function LandingPage({
         {/* แผง 03 — สีส้ม */}
         <Reveal
           as="article"
-          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
+          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-paper p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
         >
           <div className="flex flex-col items-start gap-4">
-            <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#b86e12] sm:text-7xl">
+            <span className="font-display text-6xl leading-none font-bold tracking-tight text-stat-orange sm:text-7xl">
               03
             </span>
             <span className="rounded-full bg-[#35C98E]/18 px-3 py-1 text-xs font-semibold text-state-review-ink">
@@ -490,7 +490,7 @@ export function LandingPage({
               {FORECAST_DAYS.map((slot) => (
                 <div
                   key={slot.day}
-                  className="flex flex-col gap-2 rounded-xl border border-border bg-[#FAF7F2] p-3"
+                  className="flex flex-col gap-2 rounded-xl border border-border bg-paper-muted p-3"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-semibold text-muted-foreground">
@@ -502,7 +502,7 @@ export function LandingPage({
                   </div>
                   <div
                     aria-hidden="true"
-                    className="flex h-7 items-end rounded-lg border border-border/60 bg-white/85 px-1.5 pb-1"
+                    className="flex h-7 items-end rounded-lg border border-border/60 bg-card/85 px-1.5 pb-1"
                   >
                     <span
                       className={cn('w-full rounded-sm', slot.bar)}
@@ -522,7 +522,7 @@ export function LandingPage({
             </div>
 
             <div className="mt-4 border-t border-dashed border-border pt-4">
-              <div className="flex items-center justify-between rounded-xl border border-border-strong/70 bg-[#FFFDF9] px-4 py-2.5 text-xs">
+              <div className="flex items-center justify-between rounded-xl border border-border-strong/70 bg-paper-bright px-4 py-2.5 text-xs">
                 <span className="font-medium text-foreground">
                   ตัวปรับแต่ง FSRS ในเครื่อง · ตัวอย่างข้อมูล
                 </span>
@@ -559,7 +559,7 @@ export function LandingPage({
         aria-labelledby="pricing-heading"
         className="mx-auto w-full max-w-[1200px] scroll-mt-6 px-6 py-12 sm:py-20"
       >
-        <Reveal className="card-tactile grid gap-12 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <Reveal className="card-tactile grid gap-12 rounded-[28px] border border-border-strong bg-paper p-8 sm:p-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div className="lg:border-r lg:border-dashed lg:border-border-strong lg:pr-12">
             <h2
               id="pricing-heading"

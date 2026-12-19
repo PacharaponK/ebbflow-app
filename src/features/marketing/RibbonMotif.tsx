@@ -62,27 +62,27 @@ const RIBBON_NODES = [
 
 const HERO_SPARKLES = [
   { cx: 490, cy: 122, r: 11, fill: '#F5A63B', float: true, delay: '0.4s' },
-  { cx: 820, cy: 126, r: 13, fill: '#2E0A2E', float: true, delay: '1.1s' },
+  { cx: 820, cy: 126, r: 13, fill: 'var(--eb-ink)', float: true, delay: '1.1s' },
   { cx: 1095, cy: 118, r: 9, fill: '#A78BFA', float: true, delay: '1.9s' },
   { cx: 1380, cy: 104, r: 12, fill: '#F06CA8', float: false, delay: '0s' },
   { cx: 390, cy: 268, r: 10, fill: '#3E63DD', float: false, delay: '0s' },
   { cx: 610, cy: 278, r: 13, fill: '#F06CA8', float: true, delay: '0.8s' },
   { cx: 905, cy: 282, r: 10, fill: '#35C98E', float: true, delay: '1.5s' },
   { cx: 1150, cy: 274, r: 12, fill: '#F5A63B', float: true, delay: '2.3s' },
-  { cx: 1495, cy: 236, r: 11, fill: '#2E0A2E', float: false, delay: '0s' },
+  { cx: 1495, cy: 236, r: 11, fill: 'var(--eb-ink)', float: false, delay: '0s' },
 ] as const
 
 const HERO_RINGS = [
   { cx: 565, cy: 134, r: 6, stroke: '#A78BFA', opacity: 0.9 },
   { cx: 990, cy: 132, r: 5, stroke: '#35C98E', opacity: 0.9 },
   { cx: 1305, cy: 256, r: 6.5, stroke: '#3E63DD', opacity: 0.85 },
-  { cx: 770, cy: 276, r: 5.5, stroke: '#2E0A2E', opacity: 0.35 },
+  { cx: 770, cy: 276, r: 5.5, stroke: 'var(--eb-ink)', opacity: 0.35 },
 ] as const
 
 const HERO_DOTS = [
   { cx: 440, cy: 128, r: 3.5, fill: '#3E63DD', opacity: 0.85 },
   { cx: 865, cy: 114, r: 3, fill: '#F06CA8', opacity: 0.9 },
-  { cx: 1035, cy: 278, r: 3.5, fill: '#2E0A2E', opacity: 0.4 },
+  { cx: 1035, cy: 278, r: 3.5, fill: 'var(--eb-ink)', opacity: 0.4 },
   { cx: 1430, cy: 248, r: 4, fill: '#35C98E', opacity: 0.85 },
   { cx: 1570, cy: 112, r: 3.5, fill: '#F5A63B', opacity: 0.9 },
 ] as const
@@ -140,7 +140,7 @@ export function HeroRibbonArc({ className }: { className?: string }) {
         {/* Delicate dashed echo guide-lines */}
         <path
           d={heroStripePath(-20)}
-          stroke="#2E0A2E"
+          stroke="var(--eb-ink)"
           strokeOpacity={0.14}
           strokeWidth={1.5}
           strokeDasharray="4 9"
@@ -148,7 +148,7 @@ export function HeroRibbonArc({ className }: { className?: string }) {
         />
         <path
           d={heroStripePath(88)}
-          stroke="#2E0A2E"
+          stroke="var(--eb-ink)"
           strokeOpacity={0.14}
           strokeWidth={1.5}
           strokeDasharray="4 9"
@@ -158,7 +158,7 @@ export function HeroRibbonArc({ className }: { className?: string }) {
         {/* Subtle warm plum shadow underlay for ribbon depth */}
         <path
           d={heroStripePath(40)}
-          stroke="#2E0A2E"
+          stroke="var(--eb-ink)"
           strokeOpacity={0.05}
           strokeWidth={84}
           strokeLinecap="round"
@@ -195,7 +195,7 @@ export function HeroRibbonArc({ className }: { className?: string }) {
                 cx={pt.x}
                 cy={pt.y}
                 r={10}
-                fill="#FAF1E6"
+                fill="var(--eb-bg)"
                 stroke={color}
                 strokeWidth={3.5}
               />

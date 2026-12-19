@@ -82,18 +82,20 @@ describe('theme preference', () => {
 })
 
 describe('theme boot script', () => {
-  it('opens app pages in dark mode before React starts', () => {
+  it('opens every page in dark mode before React starts', () => {
     localStorage.setItem(THEME_KEY, 'dark')
-    runBootScript('/app/decks')
-    expect(html).toHaveClass('dark')
-    expect(html.style.colorScheme).toBe('dark')
+    for (const path of ['/app/decks', '/', '/how-fsrs-works']) {
+      applyTheme(false)
+      runBootScript(path)
+      expect(html).toHaveClass('dark')
+      expect(html.style.colorScheme).toBe('dark')
+    }
   })
 
-  it('leaves the public website light', () => {
-    localStorage.setItem(THEME_KEY, 'dark')
+  it('keeps light when light was chosen, whatever the system says', () => {
+    fakeSystemTheme(true)
+    localStorage.setItem(THEME_KEY, 'light')
     runBootScript('/')
-    expect(html).not.toHaveClass('dark')
-    runBootScript('/application')
     expect(html).not.toHaveClass('dark')
   })
 
@@ -151,11 +153,11 @@ describe('theme switcher', () => {
     ).toBeVisible()
   })
 
-  it('puts the page back to light when leaving the app', async () => {
+  it('stays dark when leaving the app for the website', async () => {
     localStorage.setItem(THEME_KEY, 'dark')
     const { unmount } = renderApp()
     expect(html).toHaveClass('dark')
     unmount()
-    expect(html).not.toHaveClass('dark')
+    expect(html).toHaveClass('dark')
   })
 })
