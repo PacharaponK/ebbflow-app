@@ -1,9 +1,76 @@
 # Remaining tasks
 
-Phases 0–6 and the UX/UI review (UX-01–UX-09) are implemented. Sync is optional and
+The original phases 0–6 and UX/UI review (UX-01–UX-09) are complete. Sync is optional and
 [self-hosted](server/README.md). The original phase checklist follows
-[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §7. Device checks and the FSRS-7 trainer remain open.
+[`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §7. Frontend improvements, device checks
+and the FSRS-7 trainer remain open.
 Last updated 2026-12-19.
+
+## Frontend and design improvements
+
+Start with **FE-03** and **FE-04** so learners can start a session and read the first answer
+on small phones. Keep the cream and plum identity, Thai labels and dark mode. Reuse existing
+components and leave scheduling, stored data, offline use and optional sync unchanged.
+
+### 1. Shared styles
+
+- [ ] **FE-01 · Improve Thai and mixed-language typography.** Check headings, deck names,
+      labels and intervals at 320 px and 200% zoom. Keep Thai marks visible and avoid
+      splitting numbers from units.
+- [ ] **FE-02 · Clarify action hierarchy.** Reuse the tokens in `src/index.css` and shared
+      styles in `src/features/app-shell/styles.ts`. Make primary, secondary and destructive
+      actions distinct, with visible keyboard focus and readable disabled states in both themes.
+
+### 2. Decks and navigation
+
+- [ ] **FE-03 · Put study actions first** (`/app`). At 320 × 568 the tutorial deck’s
+      “เริ่มทบทวน” starts at y = 583 px. Show the full tutorial start button for an empty
+      library and the full review button for the installed tutorial deck without scrolling.
+      Keep create, import and starter decks easy to reach on mobile. Reduce duplicate
+      desktop navigation and keep nested deck counts and expand controls visible.
+
+### 3. Review
+
+- [ ] **FE-04 · Keep revealed answers clear of the rating bar** (`/app/decks/:id/review`).
+      At 320 × 568, reveal the first tutorial answer. Its last line sits behind the sticky
+      controls. Fit the full answer above all four ratings and their intervals. For longer
+      cards, let learners scroll the last line clear of the bar.
+  - Extend `tests/e2e/ux-review.spec.ts` at 320 × 568 and 390 × 844. Check the answer’s
+    bottom edge against the bar’s top edge after reveal, then rate on the first tap.
+  - Keep reveal and rating immediate. Verify Space, 1–4, undo, audio replay and focus
+    after advancing to the next card.
+
+### 4. Editor, browser and import
+
+- [ ] **FE-05 · Bring the first editable field into view** (`/app/decks/:id`). At 390 × 844,
+      show the front field and its first line without scrolling. Keep note search, media,
+      equations and cloze accessible. Check draft protection and focus with the keyboard open.
+- [ ] **FE-06 · Keep card selection clear** (`/app/browse`). Show active filters and the
+      selected count alongside bulk actions. Keep two full tutorial results visible at
+      390 × 844 and verify the selection after filtering or clearing a search.
+- [ ] **FE-07 · Distinguish import, export and restore** (`/app/import`). Explain what each
+      format preserves beside its action. Keep the backup shortcut and verify that cancelling
+      a restore leaves the library intact.
+
+### 5. Public pages and statistics
+
+- [ ] **FE-08 · Lead with the flashcard example** (`/`). Give the Thai headline, app link
+      and interactive demo priority over the ribbon and audience selector. Keep the sample
+      clearly labelled, the preview pausable and the FSRS guide reachable on phones.
+- [ ] **FE-09 · Make study trends easier to read** (`/app/stats`). Compact the filters
+      and overview so the daily chart begins within the first 390 × 844 screen. Retain
+      exact values in accessible tables and distinguish zero activity from unavailable data.
+
+### 6. Motion and verification
+
+- [ ] **FE-10 · Respect reduced motion.** Keep keyboard actions immediate. Check that
+      learners can operate the public demo and see every result with reduced motion enabled.
+- [ ] **FE-11 · Verify the study flow.** Check first visit, returning learner, long cards
+      and nested decks at 320, 390, 768, 1024 and 1440 px. Check both app themes, keyboard
+      navigation, touch targets, contrast and horizontal overflow. Record device checks below.
+- [ ] **FE-12 · Run regression checks.** Run `npm run check`, `npm run build` and
+      `npm run test:e2e`, including the accessibility and UX suites. Recheck SEO on both
+      public routes after marketing changes.
 
 ## UX/UI review
 
