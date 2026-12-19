@@ -85,18 +85,10 @@ const WORKFLOW_STEPS_BY_LOCALE: Record<Locale, readonly WorkflowStep[]> = {
 
 const STEP_INTERVAL_MS = 2800
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false
-  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
-}
-
-/**
- * Looping 4-step workflow preview demonstrating Ebbflow's spaced-repetition flow.
- */
 export function HeroWorkflowPreview() {
   const { locale, t } = useT()
   const [stepIndex, setStepIndex] = useState(0)
-  const [paused, setPaused] = useState(prefersReducedMotion)
+  const [paused, setPaused] = useState(true)
   const steps = WORKFLOW_STEPS_BY_LOCALE[locale]
 
   useEffect(() => {
@@ -110,8 +102,8 @@ export function HeroWorkflowPreview() {
   const activeStep = steps[stepIndex] ?? steps[0]!
 
   return (
-    <div
-      className="animate-section-in card-tactile overflow-hidden rounded-[24px] border border-border-strong bg-[#FFFDF9]"
+    <section
+      className="overflow-hidden rounded-2xl border border-border-strong bg-card"
       aria-label={t('ตัวอย่างขั้นตอนการใช้งาน Ebbflow', 'Ebbflow workflow preview')}
     >
       <div className="flex items-center justify-between gap-3 border-b border-border bg-[#FAF1E6]/70 px-5 py-3">
@@ -122,27 +114,24 @@ export function HeroWorkflowPreview() {
         <button
           type="button"
           onClick={() => setPaused((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border-strong/80 bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border-strong/80 bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           {paused ? (
             <>
               <Play className="size-3" aria-hidden="true" />
-              <span className="max-sm:sr-only">{t('เล่นต่อ', 'Resume')}</span>
+              <span>{t('เล่นตัวอย่าง', 'Play preview')}</span>
             </>
           ) : (
             <>
               <Pause className="size-3" aria-hidden="true" />
-              <span className="max-sm:sr-only">{t('หยุดชั่วคราว', 'Pause')}</span>
+              <span>{t('หยุดชั่วคราว', 'Pause')}</span>
             </>
           )}
         </button>
       </div>
 
       <div className="min-h-[260px] p-5 sm:min-h-[274px] sm:p-6">
-        <div
-          key={activeStep.id}
-          className="animate-section-in flex h-full flex-col gap-4"
-        >
+        <div key={activeStep.id} className="flex h-full flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
               className={cn(
@@ -181,7 +170,10 @@ export function HeroWorkflowPreview() {
                 key={step.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setStepIndex(index)}
+                onClick={() => {
+                  setPaused(true)
+                  setStepIndex(index)
+                }}
                 className={cn(
                   'rounded-full px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
                   active
@@ -195,7 +187,7 @@ export function HeroWorkflowPreview() {
           })}
         </fieldset>
       </div>
-    </div>
+    </section>
   )
 }
 

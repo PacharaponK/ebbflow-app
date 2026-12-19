@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { getFaq } from './faq'
 import { ForgettingCurveChart } from './ForgettingCurveChart'
 import { HeroWorkflowPreview } from './HeroWorkflowPreview'
-import { ProductDemoCard } from './ProductDemoCard'
+import { ProductDemoCard, ReviewDemo } from './ProductDemoCard'
 import { Reveal } from './Reveal'
 import { CtaSideRibbons, HeroRibbonArc } from './RibbonMotif'
 
@@ -260,7 +260,7 @@ function FormatTagRow({
         <span
           key={item.label}
           className={cn(
-            'inline-flex items-center gap-2 rounded-full border border-border-strong/80 bg-[#FFFBF5] px-4 py-1.5 font-display text-sm font-bold tracking-tight shadow-[0_2px_0_rgba(46,10,46,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:text-foreground sm:text-base',
+            'inline-flex items-center gap-2 rounded-full border border-border-strong/80 bg-[#FFFBF5] px-4 py-1.5 font-display text-sm font-bold tracking-tight shadow-[0_2px_0_rgba(46,10,46,0.05)] sm:text-base',
             muted ? 'text-foreground/70' : 'text-foreground/85',
           )}
         >
@@ -315,101 +315,55 @@ export function LandingPage({
         ]}
       />
 
-      {/* 1. Hero */}
-      <section className="paper-dot-grid relative pt-28 pb-14 sm:pt-44 sm:pb-20 lg:pt-56">
+      <section className="relative px-4 pt-20 pb-12 sm:px-6 sm:pt-24 sm:pb-20 lg:pt-28">
         <HeroRibbonArc />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background"
-        />
-        <div className="relative z-10 mx-auto grid w-full max-w-[1200px] items-center gap-10 px-6 lg:grid-cols-[1.18fr_0.92fr] lg:gap-16">
-          <div className="lg:order-first">
-            <HeroWorkflowPreview />
-          </div>
-
-          <div className="order-first flex flex-col items-start gap-5 lg:order-none">
-            <h1 className="font-display text-3xl leading-[1.18] font-bold tracking-tight text-balance text-foreground sm:text-4xl">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-7 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+          <div className="mx-auto flex max-w-xl flex-col items-start gap-4 sm:gap-6">
+            <h1 className="font-display text-3xl leading-[1.3] font-bold text-balance sm:text-5xl lg:text-[3.25rem]">
               {t('แฟลชการ์ดจัดตารางความจำด้วย FSRS-7', 'Flashcards scheduled by FSRS-7')}
             </h1>
-
-            <fieldset
-              aria-label={t('เลือกมุมมองผู้ใช้งาน', 'Choose learner view')}
-              className="relative grid w-full max-w-[332px] min-w-0 grid-cols-2 rounded-full border border-border bg-card p-1"
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary transition-transform duration-200 ease-out',
-                  audience === 'lifelong' && 'translate-x-full',
-                )}
-              />
-              <button
-                type="button"
-                aria-pressed={audience === 'students'}
-                onClick={() => setAudience('students')}
-                className={cn(
-                  'relative z-10 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200',
-                  audience === 'students' ? 'text-primary-foreground' : 'text-foreground',
-                )}
-              >
-                {t('สำหรับผู้เรียน', 'For students')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={audience === 'lifelong'}
-                onClick={() => setAudience('lifelong')}
-                className={cn(
-                  'relative z-10 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200',
-                  audience === 'lifelong' ? 'text-primary-foreground' : 'text-foreground',
-                )}
-              >
-                {t('สำหรับผู้เรียนรู้ตลอดชีวิต', 'Lifelong learners')}
-              </button>
-            </fieldset>
-
-            <p className="max-w-md text-base leading-relaxed text-pretty text-muted-foreground">
-              {AUDIENCE_COPY[locale][audience]}
+            <p className="max-w-md leading-relaxed text-muted-foreground sm:text-lg">
+              {t(
+                'ลองนึกคำตอบ แล้วบอกว่าจำได้แค่ไหน Ebbflow จะเลือกรอบทบทวนถัดไปให้การ์ดแต่ละใบ',
+                'Think of the answer, then rate how well you remembered it. Ebbflow schedules the next review for each card.',
+              )}
             </p>
-
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <Link
                 to="/app"
                 onClick={() => setLocale(locale)}
-                className="inline-flex items-center justify-center rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                className="rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 {t('เปิด Ebbflow', 'Open Ebbflow')}
               </Link>
               <Link
                 to={guidePath}
-                className="inline-flex items-center justify-center rounded-full bg-secondary px-7 py-3.5 text-sm font-semibold text-secondary-foreground transition-colors hover:bg-secondary-hover"
+                className="py-2 text-sm font-semibold underline decoration-border-strong underline-offset-4 hover:decoration-current"
               >
                 {t('การทำงานของ FSRS', 'How FSRS works')}
               </Link>
             </div>
-
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground">
-              <span aria-hidden="true" className="size-2 rounded-full bg-kage-green" />
-              <span>
-                {syncEnabled
-                  ? t(
-                      'FSRS-7 · ใช้ออฟไลน์ได้ · ซิงก์ข้ามอุปกรณ์แบบเลือกเปิดได้',
-                      'FSRS-7 · Offline-first · Optional cross-device sync',
-                    )
-                  : t(
-                      'FSRS-7 · เก็บข้อมูลในเครื่องและใช้ออฟไลน์ได้',
-                      'FSRS-7 · Local-first & works offline',
-                    )}
-              </span>
-            </div>
+            <p className="text-sm text-muted-foreground">
+              {syncEnabled
+                ? t(
+                    'ใช้ออฟไลน์ได้ · เลือกซิงก์ข้ามอุปกรณ์ได้',
+                    'Works offline · Optional cross-device sync',
+                  )
+                : t(
+                    'เก็บข้อมูลในเครื่อง · ใช้ออฟไลน์ได้',
+                    'Stored on your device · Works offline',
+                  )}
+            </p>
           </div>
+          <ReviewDemo />
         </div>
       </section>
 
       {/* 2. Interactive demo */}
       <section
         id="demo"
-        aria-label={t('ตัวอย่างการใช้งานแบบโต้ตอบ', 'Interactive product preview')}
-        className="mx-auto w-full max-w-[1200px] scroll-mt-6 px-6 pb-20 sm:pb-28"
+        aria-label={t('ตัวอย่างการใช้งานแบบโต้ตอบ', 'Interactive demo')}
+        className="mx-auto w-full max-w-[1200px] scroll-mt-6 px-4 pb-12 sm:px-6 sm:pb-20"
       >
         <Reveal>
           <ProductDemoCard />
@@ -452,12 +406,58 @@ export function LandingPage({
       <section
         id="how-it-works"
         aria-label={t('ขั้นตอนการทำงานของ Ebbflow', 'How Ebbflow works')}
-        className="mx-auto flex w-full max-w-[1200px] scroll-mt-6 flex-col gap-8 px-6 pt-12 pb-28 sm:gap-12 sm:pt-16 sm:pb-36"
+        className="mx-auto flex w-full max-w-[1200px] scroll-mt-6 flex-col gap-8 px-4 pt-12 pb-16 sm:gap-12 sm:px-6 sm:pt-16 sm:pb-36"
       >
-        {/* Panel 01 */}
+        <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.18fr] lg:gap-16">
+          <div className="flex min-w-0 flex-col items-start gap-4">
+            <h2 className="font-display text-3xl leading-snug font-bold sm:text-4xl">
+              {t('จากสำรับแรกถึงวันทบทวน', 'From your first deck to your next review')}
+            </h2>
+            <fieldset
+              aria-label={t('เลือกมุมมองผู้ใช้งาน', 'Choose learner view')}
+              className="relative grid w-full max-w-[380px] min-w-0 grid-cols-2 rounded-full border border-border bg-card p-1"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary',
+                  audience === 'lifelong' && 'translate-x-full',
+                )}
+              />
+              <button
+                type="button"
+                aria-pressed={audience === 'students'}
+                onClick={() => setAudience('students')}
+                className={cn(
+                  'relative z-10 rounded-full px-3 py-1.5 text-xs font-semibold sm:text-sm',
+                  audience === 'students' ? 'text-primary-foreground' : 'text-foreground',
+                )}
+              >
+                {t('สำหรับผู้เรียน', 'For students')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={audience === 'lifelong'}
+                onClick={() => setAudience('lifelong')}
+                className={cn(
+                  'relative z-10 rounded-full px-3 py-1.5 text-xs font-semibold sm:text-sm',
+                  audience === 'lifelong' ? 'text-primary-foreground' : 'text-foreground',
+                )}
+              >
+                {t('สำหรับผู้เรียนรู้ตลอดชีวิต', 'Lifelong learners')}
+              </button>
+            </fieldset>
+
+            <p className="max-w-md text-base leading-relaxed text-pretty text-muted-foreground">
+              {AUDIENCE_COPY[locale][audience]}
+            </p>
+          </div>
+          <HeroWorkflowPreview />
+        </div>
+        {/* แผง 01 — สีม่วง */}
         <Reveal
           as="article"
-          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
+          className="grid min-w-0 items-center gap-6 rounded-2xl border border-border-strong bg-[#FFFBF5] p-4 sm:gap-10 sm:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14"
         >
           <div className="flex flex-col items-start gap-4">
             <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#8a64ec] sm:text-7xl">
@@ -477,34 +477,32 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border-strong bg-card p-6 shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-transform duration-200 ease-out hover:-translate-y-0.5">
+          <div className="min-w-0 sm:rounded-2xl sm:border sm:border-border-strong sm:bg-card sm:p-5">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <span className="text-xs font-semibold tracking-wide text-muted-foreground">
-                {t('กราฟความจำ DSR', 'DSR memory curve')}
+                {t('ตัวอย่างกราฟความจำ DSR', 'Sample DSR memory curve')}
               </span>
               <span className="rounded-full bg-[#A78BFA]/20 px-2.5 py-0.5 font-mono text-xs font-semibold text-[#5B35B8]">
                 FSRS-6
               </span>
             </div>
 
-            <div className="paper-graph mt-4 rounded-2xl border border-border-strong bg-[#FFFDF9] p-5 shadow-[0_2px_0_rgba(46,10,46,0.05)]">
-              <ForgettingCurveChart className="mt-3" />
-            </div>
+            <ForgettingCurveChart className="mt-4" />
 
-            <div className="mt-4 grid grid-cols-3 gap-2.5">
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
               {dsrMetrics.map((metric) => (
                 <div
                   key={metric.label}
-                  className="rounded-xl border border-border bg-[#FAF7F2] px-3 py-2 text-center"
+                  className="flex items-center justify-between gap-2 sm:flex-col sm:justify-start"
                 >
-                  <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                  <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground">
                     <span
                       aria-hidden="true"
                       className={cn('size-1.5 rounded-full', metric.dot)}
                     />
                     <span>{metric.label}</span>
                   </div>
-                  <p className="mt-0.5 font-mono text-xs font-semibold text-foreground sm:text-sm">
+                  <p className="text-sm font-semibold whitespace-nowrap text-foreground tabular-nums">
                     {metric.value}
                   </p>
                 </div>
@@ -523,10 +521,10 @@ export function LandingPage({
         {/* Panel 02 */}
         <Reveal
           as="article"
-          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
+          className="grid min-w-0 items-center gap-6 rounded-2xl border border-border-strong bg-[#FFFBF5] p-4 sm:gap-10 sm:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14"
         >
           <div className="order-2 flex flex-col lg:order-1">
-            <div className="rounded-2xl border border-border-strong bg-card p-5 shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-transform duration-200 ease-out hover:-translate-y-0.5">
+            <div className="min-w-0 sm:rounded-2xl sm:border sm:border-border-strong sm:bg-card sm:p-5">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <span className="text-xs font-semibold tracking-wide text-muted-foreground">
                   {t('สำรับในเครื่อง', 'Local decks')}
@@ -539,12 +537,12 @@ export function LandingPage({
                 {deckQueueRows.map((row) => (
                   <li
                     key={row.name}
-                    className="flex items-center justify-between py-2.5 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-1 py-2.5 text-sm"
                   >
                     <span className="font-medium text-foreground">{row.name}</span>
                     <span
                       className={cn(
-                        'rounded-full px-2.5 py-0.5 font-mono text-xs font-medium',
+                        'rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums',
                         row.badge,
                       )}
                     >
@@ -555,7 +553,7 @@ export function LandingPage({
               </ul>
             </div>
 
-            <div className="paper-ruled relative z-10 -mt-5 ml-4 -rotate-[0.75deg] rounded-2xl border border-t-2 border-border-strong border-t-[#F06CA8]/60 bg-[#FFFDF9] p-5 shadow-[0_12px_26px_-14px_rgba(46,10,46,0.25)] transition-transform duration-200 hover:-translate-y-0.5 hover:rotate-0 sm:ml-10">
+            <div className="relative mt-4 rounded-2xl border border-border-strong bg-card p-3 sm:p-5">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-[#F06CA8]/20 px-2.5 py-0.5 text-xs font-semibold text-[#9D225C]">
                   {t('กำลังทบทวน', 'Reviewing')}
@@ -570,7 +568,7 @@ export function LandingPage({
                   'Review: Through which foramen does CN VII exit the skull?',
                 )}
               </p>
-              <div className="mt-3 grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
+              <div className="mt-3 grid grid-cols-2 gap-1.5 text-center text-xs whitespace-nowrap sm:grid-cols-4">
                 <span className="rounded-full border border-border bg-[#FAF7F2] py-1">
                   {t('ทวน · 10น.', 'Again · 10m')}
                 </span>
@@ -609,7 +607,7 @@ export function LandingPage({
         {/* Panel 03 */}
         <Reveal
           as="article"
-          className="card-tactile grid items-center gap-10 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-12 lg:grid-cols-2 lg:gap-14 lg:p-14"
+          className="grid min-w-0 items-center gap-6 rounded-2xl border border-border-strong bg-[#FFFBF5] p-4 sm:gap-10 sm:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14"
         >
           <div className="flex flex-col items-start gap-4">
             <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#b86e12] sm:text-7xl">
@@ -632,17 +630,17 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border-strong bg-card p-6 shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-transform duration-200 ease-out hover:-translate-y-0.5">
+          <div className="min-w-0 sm:rounded-2xl sm:border sm:border-border-strong sm:bg-card sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <span className="text-xs font-semibold tracking-wide text-muted-foreground">
-                {t('ตารางทบทวน · 6 วันข้างหน้า', 'Review load · next 6 days')}
+                {t('ตัวอย่างตารางทบทวน 6 วัน', 'Sample six-day review schedule')}
               </span>
               <span className="rounded-full bg-[#35C98E]/20 px-2.5 py-0.5 font-mono text-xs font-semibold text-state-review-ink">
                 {t('จำได้จริง 91%', '91% true retention')}
               </span>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {forecastDays.map((slot) => (
                 <div
                   key={slot.day}

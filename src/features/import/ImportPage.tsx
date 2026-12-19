@@ -39,25 +39,19 @@ export function ImportPage() {
         locale={locale}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
-        <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
+      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-5 sm:px-10 sm:py-10">
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">
           {t('นำเข้าและสำรองข้อมูล', 'Import & Backup')}
         </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          {t(
-            'นำการ์ดจากไฟล์สำรอง ไฟล์ CSV หรือสำรับของ Anki เข้ามาใช้ใน Ebbflow ส่งออกการ์ดเป็นไฟล์ CSV และสำรองข้อมูลทั้งหมดเก็บไว้',
-            'Import cards from a backup, a CSV file, or an Anki deck, export cards to CSV, and back up your entire collection.',
-          )}
-        </p>
 
         <nav
           aria-label={t('ทางลัดไปยังส่วนสำรองข้อมูล', 'Shortcut to backup section')}
-          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 sm:px-5"
+          className="mt-4 flex flex-col items-start gap-3 rounded-2xl bg-muted p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
         >
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <HardDriveDownload
-                className="size-4 shrink-0 text-kage-blue"
+                className="size-4 shrink-0 text-foreground"
                 aria-hidden="true"
               />
               {t(
@@ -65,10 +59,10 @@ export function ImportPage() {
                 'Need to back up or restore your whole collection?',
               )}
             </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               {t(
-                'ไฟล์สำรอง JSON เก็บครบทั้งรูปภาพ เสียง การตั้งค่า FSRS และประวัติการทบทวน (ต่างจาก CSV ที่เก็บเฉพาะข้อความและแท็ก)',
-                'JSON backups include images, audio, FSRS settings, and review history (unlike CSV, which stores text and tags only).',
+                'ไฟล์ JSON เก็บสำรับ รูปภาพ เสียง การตั้งค่า FSRS และประวัติการทบทวน ต่างจาก CSV ที่เก็บเฉพาะข้อความและแท็กพร้อมชื่อสำรับ',
+                'JSON includes decks, images, audio, FSRS settings and review history. CSV contains note text, tags and deck names.',
               )}
             </p>
           </div>
@@ -85,7 +79,7 @@ export function ImportPage() {
           </a>
         </nav>
 
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="mt-4 flex flex-col gap-4 sm:gap-6">
           <AnkiImportSection />
           <CsvImportSection />
           <CsvExportSection />

@@ -208,7 +208,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
         description={t('เซสชันทบทวนแฟลชการ์ดด้วย FSRS', 'FSRS flashcard review session')}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-5 pb-6 sm:px-10 sm:py-10">
+      <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-3 pb-2 sm:px-10 sm:py-10">
         {data === undefined ? (
           <div aria-busy="true" className="flex flex-1 flex-col gap-6">
             <span className="sr-only">
@@ -282,11 +282,11 @@ function ReviewBody({
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-1 sm:gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Link
             to="/app"
-            className={`${ghostButton} -ml-3`}
+            className={`${ghostButton} -ml-3 shrink-0 whitespace-nowrap`}
             aria-label={t('กลับ ไปที่สำรับการ์ด', 'Back to decks')}
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -294,61 +294,66 @@ function ReviewBody({
               {t('กลับ', 'Back')}
             </span>
           </Link>
-          <h1 className="truncate font-display text-2xl font-bold tracking-tight">
+          <h1 className="truncate font-display text-xl font-bold tracking-tight sm:text-2xl">
             {displayDeckName(deck.name)}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <DueCounts counts={queue.counts} />
-          {current && (
+        <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:gap-2">
+          <DueCounts
+            counts={queue.counts}
+            className="max-[360px]:gap-1 max-[360px]:[&_li]:gap-0.5 max-[360px]:[&_li]:px-1"
+          />
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            {current && (
+              <button
+                type="button"
+                className={cn(
+                  ghostButton,
+                  'max-sm:px-2',
+                  shuffled &&
+                    'bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground',
+                )}
+                aria-pressed={shuffled}
+                onClick={onToggleShuffle}
+                title={
+                  shuffled
+                    ? t(
+                        'ปิดการสุ่มคิวสำหรับรอบนี้ (การ์ดที่กำลังเรียนยังมาก่อนตาม FSRS)',
+                        'Turn off shuffle for this session (due learning cards still come first)',
+                      )
+                    : t(
+                        'สุ่มลำดับคิวสำหรับรอบนี้ (การ์ดที่กำลังเรียนยังมาก่อนตาม FSRS)',
+                        'Shuffle queue for this session (due learning cards still come first)',
+                      )
+                }
+              >
+                <Shuffle className="size-4" aria-hidden="true" />
+                <span className="max-sm:sr-only">{t('สุ่มคิว', 'Shuffle')}</span>
+              </button>
+            )}
+            {current && (
+              <button
+                type="button"
+                className={cn(ghostButton, 'max-sm:px-2')}
+                onClick={onInfo}
+                aria-keyshortcuts="I"
+                title={t('ข้อมูลการ์ด (I)', 'Card info (I)')}
+              >
+                <Info className="size-4" aria-hidden="true" />
+                <span className="max-sm:sr-only">{t('ข้อมูลการ์ด', 'Card info')}</span>
+              </button>
+            )}
             <button
               type="button"
-              className={cn(
-                ghostButton,
-                'max-sm:px-2.5',
-                shuffled &&
-                  'bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground',
-              )}
-              aria-pressed={shuffled}
-              onClick={onToggleShuffle}
-              title={
-                shuffled
-                  ? t(
-                      'ปิดการสุ่มคิวสำหรับรอบนี้ (การ์ดที่กำลังเรียนยังมาก่อนตาม FSRS)',
-                      'Turn off shuffle for this session (due learning cards still come first)',
-                    )
-                  : t(
-                      'สุ่มลำดับคิวสำหรับรอบนี้ (การ์ดที่กำลังเรียนยังมาก่อนตาม FSRS)',
-                      'Shuffle queue for this session (due learning cards still come first)',
-                    )
-              }
+              className={cn(ghostButton, 'max-sm:px-2')}
+              onClick={() => void onUndo()}
+              disabled={!canUndo}
+              title={`${t('เลิกทำ', 'Undo')} (${modKey}+Z)`}
             >
-              <Shuffle className="size-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">{t('สุ่มคิว', 'Shuffle')}</span>
+              <Undo2 className="size-4" aria-hidden="true" />
+              <span className="max-sm:sr-only">{t('เลิกทำ', 'Undo')}</span>
             </button>
-          )}
-          {current && (
-            <button
-              type="button"
-              className={cn(ghostButton, 'max-sm:px-2.5')}
-              onClick={onInfo}
-              aria-keyshortcuts="I"
-              title={t('ข้อมูลการ์ด (I)', 'Card info (I)')}
-            >
-              <Info className="size-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">{t('ข้อมูลการ์ด', 'Card info')}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            className={cn(ghostButton, 'max-sm:px-2.5')}
-            onClick={() => void onUndo()}
-            disabled={!canUndo}
-            title={`${t('เลิกทำ', 'Undo')} (${modKey}+Z)`}
-          >
-            <Undo2 className="size-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">{t('เลิกทำ', 'Undo')}</span>
-          </button>
+          </div>
         </div>
       </header>
 
@@ -384,7 +389,7 @@ function ReviewProgress({ done, remaining }: { done: number; remaining: number }
   const total = done + remaining
   if (total === 0) return null
   return (
-    <div className="mt-4 flex items-center gap-3">
+    <div className="mt-2 flex items-center gap-3 sm:mt-4">
       <progress
         aria-label={t('ความคืบหน้าวันนี้', "Today's progress")}
         aria-valuetext={t(
@@ -393,7 +398,7 @@ function ReviewProgress({ done, remaining }: { done: number; remaining: number }
         )}
         value={done}
         max={total}
-        className="h-2 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-muted [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-state-review [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-state-review [&::-webkit-progress-value]:transition-[width] [&::-webkit-progress-value]:duration-300 motion-reduce:[&::-webkit-progress-value]:transition-none"
+        className="h-2 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-muted [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-state-review [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-state-review"
       />
       <p
         aria-hidden="true"
@@ -472,7 +477,7 @@ function CardView({
   }, [hasSounds, questionSounds, answerSounds])
 
   return (
-    <div className="mt-4 flex flex-1 flex-col sm:mt-6">
+    <div className="mt-3 flex flex-1 flex-col sm:mt-6">
       <article
         aria-label={t('การ์ดปัจจุบัน', 'Current card')}
         className={`${panelClass} flex min-h-64 flex-1 flex-col sm:min-h-72 sm:p-10`}
@@ -485,18 +490,18 @@ function CardView({
           ref={promptRef}
           tabIndex={-1}
           data-testid="card-prompt"
-          className="mt-4 font-display text-2xl leading-snug break-words text-foreground focus:outline-none sm:text-3xl"
+          className="mt-3 font-display text-xl leading-normal break-words text-foreground focus:outline-none min-[360px]:text-2xl sm:text-3xl"
           html={isBlankHtml(prompt) ? emptyField : revealed ? revealedPrompt : prompt}
         />
         <div aria-live="polite">
           {revealed && showAnswer && (
             <>
-              <hr className="my-6 border-border" />
+              <hr className="my-4 border-border sm:my-6" />
               <RichContent
                 ref={answerRef}
                 tabIndex={-1}
                 data-testid="card-answer"
-                className="text-lg leading-relaxed break-words text-foreground focus:outline-none sm:text-xl"
+                className="scroll-mb-28 text-lg leading-relaxed break-words text-foreground focus:outline-none sm:text-xl"
                 html={isBlankHtml(answer) ? emptyField : answer}
               />
             </>
@@ -504,10 +509,10 @@ function CardView({
         </div>
       </article>
 
-      <div className="sticky bottom-0 z-10 -mx-4 mt-4 bg-background/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:mt-6 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-2 bg-background px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mt-6 sm:bg-transparent sm:p-0">
         {revealed ? (
           <>
-            <fieldset className="grid grid-cols-4 gap-2 sm:gap-3">
+            <fieldset className="grid grid-cols-4 gap-1.5 sm:gap-3">
               <legend className="sr-only">
                 {t('ให้คะแนนความจำ', 'Rate your recall')}
               </legend>
@@ -529,7 +534,7 @@ function CardView({
                     <span className="text-base font-bold whitespace-nowrap">
                       {button.label[locale]}
                     </span>{' '}
-                    <span className="order-first text-xs font-medium whitespace-nowrap">
+                    <span className="order-first text-xs font-medium whitespace-nowrap tabular-nums">
                       {interval}
                     </span>
                     <kbd

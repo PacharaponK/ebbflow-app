@@ -124,7 +124,18 @@ for (const viewport of [
       expect(box).not.toBeNull()
       await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2)
 
-      await expect(page.getByTestId('card-answer')).toBeVisible()
+      const answer = page.getByTestId('card-answer')
+      const ratings = page.getByRole('group', { name: 'ให้คะแนนความจำ' })
+      await expect(answer).toBeInViewport({ ratio: 1 })
+      await expect(ratings.getByRole('button')).toHaveCount(4)
+      await expect(ratings).toBeInViewport({ ratio: 1 })
+      const answerBottom = await answer.evaluate(
+        (el) => el.getBoundingClientRect().bottom,
+      )
+      const barTop = await ratings.evaluate(
+        (el) => el.parentElement!.getBoundingClientRect().top,
+      )
+      expect(answerBottom).toBeLessThanOrEqual(barTop)
       await page.getByRole('button', { name: /^ดี/ }).tap()
       await expect(
         page.getByRole('progressbar', { name: 'ความคืบหน้าวันนี้' }),
@@ -140,6 +151,75 @@ for (const viewport of [
     })
   })
 }
+
+test('small phone shows the tutorial, returning review action and daily chart', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/app')
+  const start = page.getByRole('button', { name: 'เริ่มสำรับสอนใช้งาน 5 ใบ' })
+  await expect(start).toBeEnabled()
+  await expect(start).toBeInViewport({ ratio: 1 })
+  await start.click()
+  await expect(page.getByTestId('card-prompt')).toBeVisible()
+  await page.goto('/app')
+  await expect(page.getByRole('link', { name: 'เริ่มทบทวน' })).toBeInViewport({ ratio: 1 })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/app/stats')
+  await expect(
+    page
+      .getByRole('figure', { name: /จำนวนครั้งที่ตอบต่อวัน/ })
+      .locator('svg')
+      .first(),
+  ).toBeInViewport()
+})
+
+test('long answers scroll clear of ratings and long deck names wrap in search results', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/app/decks/new')
+  await page.getByLabel('ชื่อสำรับ').fill('ภาษา::' + 'Vocabulary'.repeat(8))
+  await page.getByRole('button', { name: 'สร้างสำรับ' }).click()
+  await page.getByRole('textbox', { name: 'ด้านหน้า' }).fill('คำถาม')
+  await page.getByRole('textbox', { name: 'ด้านหลัง' }).fill('คำตอบยาว '.repeat(80))
+  await page.getByRole('button', { name: 'เพิ่มการ์ด', exact: true }).click()
+  await expect(page.getByText('เพิ่มแล้ว 1 การ์ด')).toBeVisible()
+  await page.getByRole('link', { name: 'เริ่มทบทวน' }).click()
+  await page.getByRole('button', { name: /แสดงคำตอบ/ }).click()
+  const answer = page.getByTestId('card-answer')
+  await expect(answer).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const bottom = await answer.evaluate((el) => el.getBoundingClientRect().bottom)
+  const top = await page
+    .getByRole('group', { name: 'ให้คะแนนความจำ' })
+    .evaluate((el) => el.parentElement!.getBoundingClientRect().top)
+  expect(bottom).toBeLessThanOrEqual(top)
+  await page.goto('/app/browse')
+  await expect(page.getByText(/Vocabulary/).first()).toBeAttached()
+  await expect(page.getByRole('list', { name: 'รายการการ์ด' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('the public sample supports keyboard review and manual steps with reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const demo = page.getByRole('region', { name: 'ลองทบทวนการ์ด' })
+  const reveal = demo.getByRole('button', { name: 'เฉลยคำตอบ' })
+  await reveal.press('Enter')
+  await demo.getByRole('button', { name: /^ดี/ }).press('Enter')
+  await expect(demo.getByRole('status')).toContainText('18 วัน')
+  await expect(reveal).toBeFocused()
+  await demo.getByRole('button', { name: 'รีเซ็ตตัวอย่าง' }).click()
+  await expect(demo.getByText('1 / 3')).toBeVisible()
+  await page.getByRole('button', { name: 'เล่นตัวอย่าง', exact: true }).click()
+  await page.getByRole('button', { name: '4 FSRS-7' }).press('Enter')
+  await expect(page.getByRole('button', { name: 'เล่นตัวอย่าง', exact: true })).toBeVisible()
+  await expect(page.getByText(/S 1\.0d → 6\.2d/)).toBeVisible()
+})
 
 // UX-03: Align demo, feature list, pricing and FAQ
 test('UX-03 landing page links both import examples to /app/import with consistent copy', async ({
@@ -345,7 +425,14 @@ test.describe('UX-06 and UX-07 mobile editor and deck navigation', () => {
     const moreBtn = page.getByRole('button', { name: 'เพิ่ม เครื่องมือจัดรูปแบบ' }).first()
     await expect(moreBtn).toBeVisible()
     await moreBtn.tap()
-    await expect(toolbars.first().getByRole('button', { name: 'ขีดเส้นใต้' })).toBeVisible()
+    const underline = toolbars.first().getByRole('button', { name: 'ขีดเส้นใต้' })
+    await underline.tap()
+    // TipTap restores focus on the next animation frame after a formatting command.
+    await expect(page.getByRole('textbox', { name: 'ด้านหน้า' })).toBeFocused()
+    await moreBtn.press('Enter')
+    await expect(underline).toBeHidden()
+    await page.keyboard.press('Shift+Tab')
+    await expect(toolbars.first().getByRole('button', { name: 'ตัวหนา' })).toBeFocused()
 
     // Cloze control remains accessible alongside insert tools.
     await page.getByText('เติมคำ (1 การ์ดต่อช่อง)').tap()
@@ -355,6 +442,26 @@ test.describe('UX-06 and UX-07 mobile editor and deck navigation', () => {
     ).toBeVisible()
 
     expect(errors).toEqual([])
+  })
+
+  test('keeps both toolbars fully visible in side-by-side touch editors', async ({
+    page,
+  }) => {
+    await page.goto('/app/decks/new')
+    await page.getByLabel('ชื่อสำรับ').fill('แท็บเล็ต')
+    await page.getByRole('button', { name: 'สร้างสำรับ' }).tap()
+    const toolbars = page.getByRole('toolbar')
+    await expect(toolbars).toHaveCount(2)
+
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const toolbar of await toolbars.all()) {
+        await toolbar.scrollIntoViewIfNeeded()
+        for (const name of ['แทรกสมการ', 'แทรกเสียง', 'แทรกรูปภาพ']) {
+          await expect(toolbar.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+        }
+      }
+    }
   })
 
   test('provides direct focus jumps between editor and notes while preserving drafts', async ({
@@ -370,6 +477,8 @@ test.describe('UX-06 and UX-07 mobile editor and deck navigation', () => {
     await page.goto(deckUrl)
 
     const front = page.getByRole('textbox', { name: 'ด้านหน้า' })
+    await expect(front).toBeInViewport()
+    expect(await front.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(804)
     await front.tap()
     await page.keyboard.type('โน้ตที่ยังไม่ได้บันทึก')
 
@@ -455,6 +564,12 @@ test.describe('UX-08 mobile card browser selection visibility', () => {
     await expect(page.getByRole('button', { name: /สถานะ: ใหม่/ })).toBeVisible()
     await page.getByRole('button', { name: 'ล้างตัวกรอง' }).tap()
     await expect(rows).toHaveCount(5)
+
+    const search = page.getByRole('searchbox', { name: 'ค้นหาการ์ด' })
+    await search.fill('ไม่มีการ์ดชื่อนี้')
+    await expect(page.getByText('พบ 0 การ์ด')).toBeVisible()
+    await page.getByRole('button', { name: 'ล้างคำค้น ไม่มีการ์ดชื่อนี้' }).tap()
+    await expect(page.getByText('เลือก 1 จาก 5 การ์ด')).toBeVisible()
 
     // Selecting multiple cards shows accurate note scope.
     await rows.nth(1).getByRole('checkbox').check()

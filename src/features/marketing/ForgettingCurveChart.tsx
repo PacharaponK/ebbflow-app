@@ -2,9 +2,9 @@ import { useId } from 'react'
 import { useT } from '@/lib/i18n'
 import { retrievability } from '@/lib/memory'
 
-const WIDTH = 640
-const HEIGHT = 280
-const PAD = { top: 16, right: 16, bottom: 34, left: 48 }
+const WIDTH = 380
+const HEIGHT = 220
+const PAD = { top: 16, right: 12, bottom: 34, left: 56 }
 const Y_MIN = 0.5
 const Y_MAX = 1
 
@@ -60,7 +60,7 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
         aria-labelledby={`${titleId} ${descId}`}
-        className="h-auto w-full"
+        className="mx-auto h-auto w-full max-w-lg"
       >
         <title id={titleId}>
           {t(
@@ -90,7 +90,7 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
               x={PAD.left - 8}
               y={y(r) + 4}
               textAnchor="end"
-              className="fill-muted-foreground font-mono text-[11px]"
+              className="fill-muted-foreground text-[17px] tabular-nums sm:text-xs"
               fill={r === 0.9 ? 'var(--color-brand)' : undefined}
             >
               {Math.round(r * 100)}%
@@ -103,7 +103,7 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
             x={x(d)}
             y={HEIGHT - PAD.bottom + 20}
             textAnchor="middle"
-            className="fill-muted-foreground font-mono text-[11px]"
+            className="fill-muted-foreground text-[17px] tabular-nums sm:text-xs"
           >
             {d === 0 ? t('วันที่ 0', 'Day 0') : d}
           </text>
@@ -140,7 +140,7 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
           {t('ทบทวนตามตาราง', 'Reviewed on schedule')}
         </span>
         <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-2 rounded-full bg-brand" />{' '}
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />{' '}
           {t('ทบทวนเมื่อความจำเหลือ 90%', 'Review at 90% recall')}
         </span>
         <span className="flex items-center gap-2">

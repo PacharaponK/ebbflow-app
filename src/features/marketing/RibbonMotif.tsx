@@ -97,7 +97,7 @@ const HERO_PILLS = [
  * Sweeping five-stripe ribbon arc across the top of the hero,
  * curving down behind the transparent nav with editorial spaced-repetition accents.
  */
-export function HeroRibbonArc({ className }: { className?: string }) {
+export function HeroRibbonArc() {
   const glowPrefix = useId().replace(/:/g, '')
   const violetGlowId = `${glowPrefix}-violet`
   const pinkGlowId = `${glowPrefix}-pink`
@@ -106,16 +106,13 @@ export function HeroRibbonArc({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        'pointer-events-none absolute inset-x-0 -top-20 overflow-hidden select-none',
-        className,
-      )}
+      className="pointer-events-none absolute inset-x-0 -top-3 overflow-hidden select-none sm:-top-6"
     >
       <svg
         viewBox="0 0 1920 380"
         fill="none"
-        preserveAspectRatio="xMidYMin slice"
-        className="h-[260px] w-full sm:h-[320px] lg:h-[380px]"
+        preserveAspectRatio="xMidYMid slice"
+        className="h-[100px] w-full origin-top sm:h-[160px] sm:scale-y-75 lg:h-[190px] lg:scale-y-[0.68]"
       >
         <defs>
           <radialGradient id={violetGlowId} cx="50%" cy="50%" r="50%">

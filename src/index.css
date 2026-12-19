@@ -285,6 +285,19 @@
   body {
     @apply bg-background text-foreground;
   }
+  :where(h1, h2, h3, label, button, a) {
+    overflow-wrap: anywhere;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+/* Leave space for Thai vowels and tone marks above display text. */
+#app-main :is(h1, h2, h3) {
+  line-height: 1.35;
+  letter-spacing: normal;
 }
 
 /* Note field HTML: the rich-text editor and rendered cards share these styles. */
@@ -416,13 +429,6 @@
 .paper-dot-grid-dark {
   background-image: radial-gradient(rgba(250, 241, 230, 0.13) 1px, transparent 1px);
   background-size: 22px 22px;
-}
-
-.paper-graph {
-  background-image:
-    linear-gradient(to right, rgba(46, 10, 46, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(46, 10, 46, 0.055) 1px, transparent 1px);
-  background-size: 20px 20px;
 }
 
 .paper-ruled {

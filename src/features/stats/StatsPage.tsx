@@ -237,28 +237,22 @@ export function StatsPage() {
         locale={locale}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10 sm:px-10 sm:py-14">
+      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:gap-6 sm:px-10 sm:py-10">
         <div>
-          <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
+          <h1 className="font-display text-3xl font-bold sm:text-4xl">
             {t('สถิติ', 'Statistics')}
           </h1>
-          <p className="mt-2 text-muted-foreground">
-            {t(
-              'ทบทวนไปเท่าไร จำได้แม่นแค่ไหน และมีอะไรรออยู่ข้างหน้า',
-              'How much you studied, how well you remember, and what is coming up.',
-            )}
-          </p>
         </div>
 
         {/* One row of filters; everything below follows it. */}
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="flex min-w-56 flex-col gap-1.5">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex min-w-28 flex-1 flex-col gap-1.5">
             <label htmlFor={deckFieldId} className={labelClass}>
               {t('สำรับ', 'Deck')}
             </label>
             <select
               id={deckFieldId}
-              className={cn(fieldClass, 'py-2')}
+              className={cn(fieldClass, 'px-2 py-2 sm:px-4')}
               value={deckKnown ? (deckParam ?? '') : ''}
               onChange={(event) => setParam('deck', event.target.value || null)}
             >
@@ -277,7 +271,7 @@ export function StatsPage() {
                 <label
                   key={period.days}
                   className={cn(
-                    'cursor-pointer rounded-full px-4 py-1.5 text-sm font-semibold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+                    'cursor-pointer rounded-full px-2.5 py-1.5 text-sm font-semibold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50 sm:px-4',
                     days === period.days
                       ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground',
@@ -321,11 +315,11 @@ export function StatsPage() {
                   </Link>
                 </p>
               )}
-              <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
                 <StatTile
                   label={t('วันนี้', 'Today')}
                   value={t(
-                    `${number(stats.today.total)} ครั้ง`,
+                    `${number(stats.today.total)}\u00a0ครั้ง`,
                     `${number(stats.today.total)}`,
                   )}
                   note={
@@ -340,8 +334,8 @@ export function StatsPage() {
                 <StatTile
                   label={t('เรียนต่อเนื่อง', 'Streak')}
                   value={t(
-                    `${number(stats.yearSummary.streak)} วัน`,
-                    `${number(stats.yearSummary.streak)} ${stats.yearSummary.streak === 1 ? 'day' : 'days'}`,
+                    `${number(stats.yearSummary.streak)}\u00a0วัน`,
+                    `${number(stats.yearSummary.streak)}\u00a0${stats.yearSummary.streak === 1 ? 'day' : 'days'}`,
                   )}
                   note={t(
                     `ได้เรียน ${number(stats.summary.daysStudied)} จาก ${number(days)} วันล่าสุด`,
@@ -351,7 +345,7 @@ export function StatsPage() {
                 <StatTile
                   label={t(`ทบทวนใน ${periodLabel}`, `Reviews (${periodLabel})`)}
                   value={t(
-                    `${number(stats.summary.answers)} ครั้ง`,
+                    `${number(stats.summary.answers)}\u00a0ครั้ง`,
                     `${number(stats.summary.answers)}`,
                   )}
                   note={t(
@@ -372,7 +366,7 @@ export function StatsPage() {
                   }
                 />
               </div>
-              <p className="mt-4 text-sm text-muted-foreground">
+              <p className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">
                 {t(
                   `การ์ดทั้งหมด ${number(stats.counts.total)} ใบ: ยังไม่ได้เรียน ${number(stats.counts.new)} · กำลังเรียน ${number(stats.counts.learning)} · ระยะห่างไม่ถึง ${MATURE_DAYS} วัน ${number(stats.counts.young)} · ${MATURE_DAYS} วันขึ้นไป ${number(stats.counts.mature)}${stats.counts.suspended > 0 ? ` · พักไว้ ${number(stats.counts.suspended)}` : ''}`,
                   `${number(stats.counts.total)} total cards: ${number(stats.counts.new)} new · ${number(stats.counts.learning)} learning · ${number(stats.counts.young)} young (< ${MATURE_DAYS}d) · ${number(stats.counts.mature)} mature (${MATURE_DAYS}d+)${stats.counts.suspended > 0 ? ` · ${number(stats.counts.suspended)} suspended` : ''}`,
@@ -389,7 +383,7 @@ export function StatsPage() {
                   ? t('การทบทวนรายสัปดาห์', 'Weekly reviews')
                   : t('การทบทวนรายวัน', 'Daily reviews')}
               </h2>
-              <p className="mt-1 mb-4 text-sm text-muted-foreground">
+              <p className="mt-1 mb-2 text-sm text-muted-foreground">
                 {t('แยกตามสถานะของการ์ดก่อนตอบ', 'Grouped by card state before answering')}
               </p>
               <ColumnChart
@@ -495,7 +489,7 @@ export function StatsPage() {
                   '"Passed" means anything other than "Again", counted on review cards only (not learning steps).',
                 )}
               </p>
-              <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
                 <StatTile
                   label={t(`ระยะห่างไม่ถึง ${MATURE_DAYS} วัน`, `Young (< ${MATURE_DAYS}d)`)}
                   value={percent(share(stats.retention.young))}

@@ -253,10 +253,7 @@ export function BrowsePage() {
                 className={cn(fieldClass, 'pl-11')}
                 value={query}
                 onChange={(event) => update({ q: event.target.value })}
-                placeholder={t(
-                  'ค้นหาคำในการ์ด หรือ tag:แท็ก, is:due',
-                  'Search card text, or tag:n5, is:due',
-                )}
+                placeholder={t('ค้นหาการ์ดหรือแท็ก', 'Search cards or tags')}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -281,45 +278,6 @@ export function BrowsePage() {
               )}
             </button>
           </div>
-
-          {(deck || status) && (
-            <div
-              aria-label={t('ตัวกรองที่ใช้งานอยู่', 'Active filters')}
-              className="flex flex-wrap items-center gap-1.5 text-xs"
-            >
-              {deck && (
-                <button
-                  type="button"
-                  onClick={() => update({ deck: null })}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  <span>
-                    {t('สำรับ', 'Deck')}: {displayDeckName(deck.name)}
-                  </span>
-                  <X className="size-3" aria-hidden="true" />
-                </button>
-              )}
-              {status && (
-                <button
-                  type="button"
-                  onClick={() => update({ status: null })}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  <span>
-                    {t('สถานะ', 'Status')}: {statusLabels[status]}
-                  </span>
-                  <X className="size-3" aria-hidden="true" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => update({ q: null, deck: null, status: null })}
-                className="rounded-full px-2 py-1 font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                {t('ล้างตัวกรอง', 'Clear filters')}
-              </button>
-            </div>
-          )}
 
           <div
             id={filtersPanelId}
@@ -448,12 +406,62 @@ export function BrowsePage() {
           </div>
         ) : (
           <>
-            <div className="sticky top-0 z-10 -mx-2 mt-3 flex flex-col gap-2 bg-background/95 px-2 py-2 backdrop-blur sm:mt-6 sm:gap-3 sm:py-3">
+            <div className="sticky top-0 z-10 -mx-2 mt-2 flex max-h-[55svh] flex-col gap-2 overflow-y-auto bg-background px-2 py-2 sm:mt-4 sm:py-3">
+              {hasFilters && (
+                <fieldset
+                  aria-label={t('ตัวกรองที่ใช้งานอยู่', 'Active filters')}
+                  className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs"
+                >
+                  {query && (
+                    <button
+                      type="button"
+                      aria-label={t(`ล้างคำค้น ${query}`, `Clear search ${query}`)}
+                      onClick={() => update({ q: null })}
+                      className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg border border-border bg-card px-2.5 hover:bg-secondary"
+                    >
+                      <span className="truncate">{query}</span>
+                      <X className="size-3 shrink-0" aria-hidden="true" />
+                    </button>
+                  )}
+                  {deck && (
+                    <button
+                      type="button"
+                      onClick={() => update({ deck: null })}
+                      className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      <span className="truncate">
+                        {t('สำรับ', 'Deck')}: {displayDeckName(deck.name)}
+                      </span>
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  )}
+                  {status && (
+                    <button
+                      type="button"
+                      onClick={() => update({ status: null })}
+                      className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      <span>
+                        {t('สถานะ', 'Status')}: {statusLabels[status]}
+                      </span>
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => update({ q: null, deck: null, status: null })}
+                    className="min-h-8 rounded-lg px-2 py-1 font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    {t('ล้างตัวกรอง', 'Clear filters')}
+                  </button>
+                </fieldset>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-foreground">
                   <input
                     type="checkbox"
-                    className="size-4 accent-primary"
+                    className="size-5 accent-primary pointer-coarse:size-6"
                     checked={allSelected}
                     ref={(el) => {
                       if (el) el.indeterminate = selectedRows.length > 0 && !allSelected
@@ -649,12 +657,12 @@ function CardRow({
       aria-label={question}
       className={cn(
         'flex items-start gap-3 rounded-2xl border bg-card px-3.5 py-3 sm:px-5 sm:py-4',
-        selected ? 'border-ring' : 'border-border',
+        selected ? 'border-ring bg-card' : 'border-border',
       )}
     >
       <input
         type="checkbox"
-        className="mt-1 size-4 shrink-0 accent-primary"
+        className="mt-1 size-5 shrink-0 cursor-pointer accent-primary pointer-coarse:size-6"
         checked={selected}
         onChange={onToggle}
         aria-label={t(`เลือกการ์ด ${question}`, `Select card ${question}`)}
@@ -677,7 +685,7 @@ function CardRow({
               {t('พักไว้', 'Suspended')}
             </span>
           )}
-          <span className="font-medium text-foreground">
+          <span className="font-medium wrap-anywhere text-foreground">
             {displayDeckName(deck.name)}
           </span>
           <span>{cardKind(row, locale)}</span>
@@ -872,14 +880,17 @@ function BulkActions({
       )
     })
 
-  const bulkBtn = cn(ghostButton, 'px-2.5 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm')
+  const bulkBtn = cn(
+    ghostButton,
+    'min-h-10 px-1 py-1.5 text-xs max-sm:flex-col max-sm:gap-1 sm:px-3 sm:py-2 sm:text-sm',
+  )
 
   return (
     <fieldset
       aria-label={t('จัดการการ์ดที่เลือก', 'Bulk actions for selected cards')}
       className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-border bg-card p-2 sm:gap-3 sm:p-3"
     >
-      <div className="flex flex-wrap gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-5 gap-1 sm:flex sm:flex-wrap sm:gap-1.5">
         <button
           type="button"
           className={bulkBtn}
@@ -918,7 +929,11 @@ function BulkActions({
         </button>
         <button
           type="button"
-          className={cn(bulkBtn, mode === 'delete' && 'bg-secondary text-foreground')}
+          className={cn(
+            bulkBtn,
+            'text-destructive',
+            mode === 'delete' && 'bg-secondary text-foreground',
+          )}
           aria-expanded={mode === 'delete'}
           onClick={() => setMode(mode === 'delete' ? 'idle' : 'delete')}
         >

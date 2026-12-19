@@ -306,9 +306,11 @@ export function StatTile({
   note?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-background/50 p-4">
+    <div className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold text-foreground">{value}</p>
+      <p className="text-xl font-semibold text-balance text-foreground tabular-nums sm:text-2xl">
+        {value}
+      </p>
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
   )

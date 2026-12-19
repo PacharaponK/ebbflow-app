@@ -1,10 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, ArrowUp, Check, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
 import { type Locale, setLocale, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-
-type DemoMode = 'studio' | 'review'
 
 interface SuggestionItem {
   id: string
@@ -196,19 +194,13 @@ const REVIEW_CARDS_BY_LOCALE: Record<Locale, readonly ReviewCard[]> = {
 export function ProductDemoCard() {
   const { locale, t } = useT()
   const suggestions = SUGGESTIONS_BY_LOCALE[locale]
-  const reviewCards = REVIEW_CARDS_BY_LOCALE[locale]
   const firstSuggestion = suggestions[0]!
 
-  const [mode, setMode] = useState<DemoMode>('studio')
   const [inputValue, setInputValue] = useState('')
   const [selectedSuggestionId, setSelectedSuggestionId] = useState<string>(
     firstSuggestion.id,
   )
   const [customFront, setCustomFront] = useState<string | null>(null)
-
-  const [reviewIndex, setReviewIndex] = useState(0)
-  const [revealed, setRevealed] = useState(false)
-  const [lastRated, setLastRated] = useState<string | null>(null)
 
   const activeSuggestion =
     suggestions.find((item) => item.id === selectedSuggestionId) ?? firstSuggestion
@@ -228,8 +220,6 @@ export function ProductDemoCard() {
         back: activeSuggestion.back,
         interval: activeSuggestion.interval,
       }
-
-  const currentReview = reviewCards[reviewIndex] ?? reviewCards[0]!
 
   const importLinks = [
     {
@@ -263,12 +253,6 @@ export function ProductDemoCard() {
     setSelectedSuggestionId(item.id)
   }
 
-  function handleRate(ratingLabel: string, nextInterval: string) {
-    setLastRated(`${ratingLabel} -> ${nextInterval}`)
-    setRevealed(false)
-    setReviewIndex((prev) => (prev + 1) % reviewCards.length)
-  }
-
   return (
     <div className="mx-auto w-full max-w-[960px]">
       <div className="relative">
@@ -280,274 +264,236 @@ export function ProductDemoCard() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-3 top-1.5 -bottom-1.5 rounded-[24px] border border-border-strong bg-[#F7EBDC]"
         />
-        <div className="card-tactile relative z-10 rounded-[24px] border border-border-strong bg-card p-6 transition-all duration-200 sm:p-10">
-          {mode === 'studio' ? (
-            <div className="flex flex-col items-center">
-              <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-                {t(
-                  'ตัวอย่างการใช้งานแบบโต้ตอบ · จำลองบนหน้าแรกเท่านั้น (ไม่บันทึกข้อมูลลงเครื่อง)',
-                  'Interactive preview · simulated here only (not saved to your device)',
-                )}
-              </p>
-              <h2 className="mt-2 text-center font-display text-2xl leading-snug font-bold tracking-tight text-foreground sm:text-3xl">
-                {t('คุณอยากจดจำเรื่องอะไร?', 'What do you want to remember?')}
-              </h2>
+        <div className="relative z-10 rounded-2xl border border-border-strong bg-card p-4 sm:p-8">
+          <div className="flex flex-col items-center">
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground">
+              {t(
+                'ตัวอย่างการใช้งานแบบโต้ตอบ · จำลองบนหน้าแรกเท่านั้น (ไม่บันทึกข้อมูลลงเครื่อง)',
+                'Interactive preview · simulated here only (not saved to your device)',
+              )}
+            </p>
+            <h2 className="mt-2 text-center font-display text-2xl leading-snug font-bold tracking-tight text-foreground sm:text-3xl">
+              {t('คุณอยากจดจำเรื่องอะไร?', 'What do you want to remember?')}
+            </h2>
 
-              <form onSubmit={handleSubmit} className="mt-6 w-full max-w-2xl">
-                <label htmlFor="ebbflow-demo-prompt" className="sr-only">
-                  {t('พิมพ์คำถามหรือหัวข้อแฟลชการ์ด', 'Enter a flashcard question or topic')}
-                </label>
-                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-[#FAF7F2] p-3 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 sm:flex-row sm:items-center sm:pl-5">
-                  <input
-                    id="ebbflow-demo-prompt"
-                    type="text"
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    placeholder={t(
-                      'พิมพ์คำถาม วางโน้ต หรือเลือกตัวอย่างสำรับด้านล่าง...',
-                      'Type a question, paste a note, or pick a sample deck below...',
-                    )}
-                    className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-ink-faint sm:text-base"
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    <span>{t('ดูตัวอย่างการ์ด', 'Preview card')}</span>
-                    <ArrowUp className="size-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </form>
-
-              <div className="mt-4 flex w-full max-w-2xl flex-col justify-between gap-3 rounded-2xl border border-l-4 border-border-strong border-l-kage-blue bg-[#FFFDF9] px-4 py-3.5 shadow-[0_2px_0_rgba(46,10,46,0.05)] sm:flex-row sm:items-center">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-kage-blue">
-                      {selectedCard.category}
-                    </span>
-                    <span className="text-xs text-ink-faint">·</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t(
-                        `ช่วงเวลารอบแรก (ดี): ${selectedCard.interval}`,
-                        `First interval (Good): ${selectedCard.interval}`,
-                      )}
-                    </span>
-                  </div>
-                  <p className="mt-1 truncate text-sm font-medium text-foreground">
-                    {selectedCard.front}
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {selectedCard.back}
-                  </p>
-                </div>
-                <span className="inline-flex shrink-0 items-center self-start rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground sm:self-center">
-                  {t('เป้าหมาย 90%', '90% target')}
-                </span>
-              </div>
-
-              <div className="mt-6 grid w-full gap-3 sm:grid-cols-3">
-                {suggestions.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSuggestionClick(item)}
-                    className="group flex flex-col items-start gap-2.5 rounded-2xl border border-border-strong/80 bg-[#FFFDF9] p-4 text-left shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/35 hover:shadow-[0_6px_14px_-8px_rgba(46,10,46,0.22)]"
-                  >
-                    <span
-                      className={cn(
-                        'rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                        item.badgeClass,
-                      )}
-                    >
-                      {item.category}
-                    </span>
-                    <span className="text-sm leading-relaxed font-medium text-foreground">
-                      {item.prompt}
-                    </span>
-                    <span className="mt-auto text-xs text-muted-foreground">
-                      {t(
-                        `ค่าเสถียรภาพตั้งต้น ${item.stability}`,
-                        `Initial stability ${item.stability}`,
-                      )}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-6 flex w-full flex-col items-center gap-3 border-t border-border pt-5 text-xs text-muted-foreground">
-                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-                  <span>{t('พร้อมใช้งานจริงในแอป:', 'Available now in the app:')}</span>
-                  {importLinks.map((item) => (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      onClick={() => setLocale(locale)}
-                      title={item.description}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-[#FAF7F2] px-3 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                    >
-                      <span>{item.label}</span>
-                      <ArrowRight className="size-3" aria-hidden="true" />
-                    </Link>
-                  ))}
-                </div>
-                <p className="text-center text-muted-foreground">
-                  {t(
-                    'ในแอปจริงรองรับการสร้างสำรับ เก็บข้อมูลในเครื่อง ปรับน้ำหนัก FSRS และนำเข้าไฟล์ .apkg / CSV',
-                    'In the full app you can create decks, store data locally, optimise FSRS weights, and import .apkg or CSV files.',
+            <form onSubmit={handleSubmit} className="mt-6 w-full max-w-2xl">
+              <label htmlFor="ebbflow-demo-prompt" className="sr-only">
+                {t('พิมพ์คำถามหรือหัวข้อแฟลชการ์ด', 'Enter a flashcard question or topic')}
+              </label>
+              <div className="flex flex-col gap-3 rounded-2xl border border-border bg-[#FAF7F2] p-3 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 sm:flex-row sm:items-center sm:pl-5">
+                <input
+                  id="ebbflow-demo-prompt"
+                  type="text"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  placeholder={t(
+                    'พิมพ์คำถาม วางโน้ต หรือเลือกตัวอย่างสำรับด้านล่าง...',
+                    'Type a question, paste a note, or pick a sample deck below...',
                   )}
-                </p>
+                  className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-ink-faint sm:text-base"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  <span>{t('ดูตัวอย่างการ์ด', 'Preview card')}</span>
+                  <ArrowUp className="size-4" aria-hidden="true" />
+                </button>
               </div>
-            </div>
-          ) : (
-            <div className="mx-auto flex max-w-2xl flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="rounded-full bg-[#A78BFA]/20 px-2.5 py-0.5 text-xs font-semibold text-[#5B35B8]">
-                    {currentReview.tag}
+            </form>
+
+            <div className="mt-4 flex w-full max-w-2xl flex-col justify-between gap-3 rounded-xl bg-muted px-4 py-3.5 sm:flex-row sm:items-center">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-state-new-ink">
+                    {selectedCard.category}
                   </span>
-                  <span className="text-sm font-medium text-foreground">
-                    {currentReview.deck}
-                  </span>
+                  <span className="text-xs text-muted-foreground">·</span>
                   <span className="text-xs text-muted-foreground">
                     {t(
-                      `ใบที่ ${reviewIndex + 1} จาก ${reviewCards.length}`,
-                      `Card ${reviewIndex + 1} of ${reviewCards.length}`,
+                      `ช่วงเวลารอบแรก (ดี): ${selectedCard.interval.replace(' ', '\u00a0')}`,
+                      `First interval (Good): ${selectedCard.interval.replace(' ', '\u00a0')}`,
                     )}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 font-mono text-xs">
-                  <span className="rounded-full border border-border px-2.5 py-1 text-foreground">
-                    S {currentReview.stability}
-                  </span>
-                  <span className="rounded-full bg-[#35C98E]/15 px-2.5 py-1 text-state-review-ink">
-                    R {currentReview.recall}
-                  </span>
-                </div>
-              </div>
-
-              <div className="paper-ruled my-6 rounded-2xl border border-t-2 border-border-strong border-t-[#F06CA8]/50 bg-[#FFFDF9] px-6 py-8 text-center shadow-[0_4px_12px_-6px_rgba(46,10,46,0.14)] sm:py-10">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-                  {t('คำถาม', 'Question')}
+                <p className="mt-1 text-sm font-medium wrap-anywhere text-foreground">
+                  {selectedCard.front}
                 </p>
-                <p className="mx-auto mt-3 max-w-lg font-display text-xl leading-snug font-bold tracking-tight text-foreground sm:text-2xl">
-                  {currentReview.prompt}
+                <p className="mt-0.5 text-xs wrap-anywhere text-muted-foreground">
+                  {selectedCard.back}
                 </p>
-
-                {revealed ? (
-                  <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-border bg-[#FAF7F2] px-5 py-4">
-                    <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-                      {t('คำตอบ', 'Answer')}
-                    </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-foreground sm:text-base">
-                      {currentReview.answer}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="mt-7">
-                    <button
-                      type="button"
-                      onClick={() => setRevealed(true)}
-                      className="rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-                    >
-                      {t('เฉลยคำตอบ', 'Show answer')}
-                    </button>
-                  </div>
-                )}
               </div>
-
-              <div className="border-t border-border pt-5">
-                {revealed ? (
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {currentReview.ratings.map((rating) => (
-                      <button
-                        key={rating.label}
-                        type="button"
-                        onClick={() => handleRate(rating.label, rating.next)}
-                        className="flex flex-col items-center rounded-2xl border border-border-strong/80 bg-[#FAF7F2] px-3 py-2.5 shadow-[0_2px_0_rgba(46,10,46,0.1)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-secondary active:translate-y-0.5 active:shadow-none"
-                      >
-                        <span className="text-sm font-semibold text-foreground">
-                          {rating.label}
-                        </span>
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {rating.next} · S→{rating.stabilityAfter}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>
-                      {lastRated ? (
-                        <span className="inline-flex items-center gap-1.5 font-medium text-state-review-ink">
-                          <Check className="size-3.5" aria-hidden="true" />
-                          {t(
-                            `จัดตารางใบก่อนหน้าแล้ว (${lastRated})`,
-                            `Scheduled previous card (${lastRated})`,
-                          )}
-                        </span>
-                      ) : (
-                        t(
-                          'ลองนึกคำตอบในใจ แล้วประเมินความยากง่ายของการจำ',
-                          'Recall the answer, then rate how easily you remembered it',
-                        )
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReviewIndex(0)
-                        setRevealed(false)
-                        setLastRated(null)
-                      }}
-                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-foreground transition-colors hover:bg-secondary"
-                    >
-                      <RotateCcw className="size-3" aria-hidden="true" />
-                      {t('รีเซ็ตตัวอย่าง', 'Reset demo')}
-                    </button>
-                  </div>
-                )}
-              </div>
+              <span className="inline-flex shrink-0 items-center self-start rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground sm:self-center">
+                {t('เป้าหมาย 90%', '90% target')}
+              </span>
             </div>
-          )}
+
+            <div className="mt-6 grid w-full gap-3 sm:grid-cols-3">
+              {suggestions.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSuggestionClick(item)}
+                  className="group flex flex-col items-start gap-2.5 rounded-2xl border border-border-strong/80 bg-[#FFFDF9] p-4 text-left shadow-[0_2px_0_rgba(46,10,46,0.04)] transition-colors hover:border-foreground/35 hover:bg-secondary"
+                >
+                  <span
+                    className={cn(
+                      'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                      item.badgeClass,
+                    )}
+                  >
+                    {item.category}
+                  </span>
+                  <span className="text-sm leading-relaxed font-medium text-foreground">
+                    {item.prompt}
+                  </span>
+                  <span className="mt-auto text-xs text-muted-foreground">
+                    {t(
+                      `ค่าเสถียรภาพตั้งต้น ${item.stability}`,
+                      `Initial stability ${item.stability}`,
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-6 flex w-full flex-col items-center gap-3 border-t border-border pt-5 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                <span>{t('พร้อมใช้งานจริงในแอป:', 'Available now in the app:')}</span>
+                {importLinks.map((item) => (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    onClick={() => setLocale(locale)}
+                    title={item.description}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-[#FAF7F2] px-3 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <span>{item.label}</span>
+                    <ArrowRight className="size-3" aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+              <p className="text-center text-muted-foreground">
+                {t(
+                  'ในแอปจริงรองรับการสร้างสำรับ เก็บข้อมูลในเครื่อง ปรับน้ำหนัก FSRS และนำเข้าไฟล์ .apkg / CSV',
+                  'In the full app you can create decks, store data locally, optimise FSRS weights, and import .apkg or CSV files.',
+                )}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
-
-      <div className="mt-7 flex justify-center">
-        <fieldset
-          aria-label={t('เลือกโหมดตัวอย่าง', 'Select demo mode')}
-          className="relative grid w-[336px] min-w-0 grid-cols-2 rounded-full border border-border bg-card p-1"
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-primary transition-transform duration-200 ease-out',
-              mode === 'review' && 'translate-x-full',
-            )}
-          />
-          <button
-            type="button"
-            aria-pressed={mode === 'studio'}
-            onClick={() => setMode('studio')}
-            className={cn(
-              'relative z-10 rounded-full px-3 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm',
-              mode === 'studio' ? 'text-primary-foreground' : 'text-foreground',
-            )}
-          >
-            {t('สตูดิโอสร้างการ์ด', 'Card studio')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === 'review'}
-            onClick={() => setMode('review')}
-            className={cn(
-              'relative z-10 rounded-full px-3 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm',
-              mode === 'review' ? 'text-primary-foreground' : 'text-foreground',
-            )}
-          >
-            {t('เซสชันทบทวน', 'Review session')}
-          </button>
-        </fieldset>
-      </div>
     </div>
+  )
+}
+
+export function ReviewDemo() {
+  const { locale, t } = useT()
+  const reviewCards = REVIEW_CARDS_BY_LOCALE[locale]
+  const [reviewIndex, setReviewIndex] = useState(0)
+  const [revealed, setRevealed] = useState(false)
+  const [lastRated, setLastRated] = useState<string | null>(null)
+  const reveal = useRef<HTMLButtonElement>(null)
+  const currentReview = reviewCards[reviewIndex] ?? reviewCards[0]!
+
+  return (
+    <section
+      aria-label={t('ลองทบทวนการ์ด', 'Try a review')}
+      className="relative min-w-0 rounded-2xl border border-border-strong bg-card p-4 shadow-[0_8px_0_-2px_var(--eb-bg-rail),0_9px_0_-2px_var(--eb-border-strong)] sm:p-7"
+    >
+      <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+        <span>
+          {t('การ์ดตัวอย่าง', 'Sample card')} · {currentReview.deck}
+        </span>
+        <span className="shrink-0 tabular-nums">
+          {reviewIndex + 1} / {reviewCards.length}
+        </span>
+      </div>
+      <div aria-live="polite">
+        <p className="my-5 font-display text-xl leading-relaxed font-bold text-balance sm:text-2xl">
+          {currentReview.prompt}
+        </p>
+        {revealed && (
+          <p className="mb-4 border-t border-border pt-4 leading-relaxed">
+            {currentReview.answer}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          ref={reveal}
+          type="button"
+          aria-expanded={revealed}
+          onClick={() => setRevealed(!revealed)}
+          className={cn(
+            'rounded-xl py-3 text-sm font-semibold',
+            revealed
+              ? 'text-muted-foreground underline underline-offset-4'
+              : 'w-full bg-primary text-primary-foreground hover:bg-primary/90',
+          )}
+        >
+          {revealed ? t('ซ่อนคำตอบ', 'Hide answer') : t('เฉลยคำตอบ', 'Show answer')}
+        </button>
+        {revealed && (
+          <span className="text-xs text-muted-foreground">
+            S {currentReview.stability} · R {currentReview.recall}
+          </span>
+        )}
+      </div>
+      {revealed && (
+        <fieldset className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+          <legend className="mb-2 text-sm">
+            {t(
+              'จำได้แค่ไหน? ลองเลือกเพื่อดูรอบถัดไป',
+              'Rate your recall to see the next review.',
+            )}
+          </legend>
+          {currentReview.ratings.map((rating) => (
+            <button
+              key={rating.label}
+              type="button"
+              onClick={() => {
+                setLastRated(
+                  `${rating.label} · ${t('ทบทวนอีก', 'Review in')} ${rating.next} · S ${rating.stabilityAfter}`,
+                )
+                setRevealed(false)
+                setReviewIndex((reviewIndex + 1) % reviewCards.length)
+                reveal.current?.focus()
+              }}
+              className="flex flex-col items-center rounded-xl border border-border-strong py-2 text-sm font-semibold hover:bg-secondary"
+            >
+              {rating.label}
+              <span className="text-xs font-normal text-muted-foreground">
+                {rating.next}
+              </span>
+            </button>
+          ))}
+        </fieldset>
+      )}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <output>
+          {lastRated ? (
+            <>
+              <Check className="inline size-4 text-state-review-ink" aria-hidden="true" />{' '}
+              {lastRated}
+            </>
+          ) : (
+            t('ทดลองได้โดยไม่บันทึกข้อมูล', 'Try it without saving any data')
+          )}
+        </output>
+        <button
+          type="button"
+          onClick={() => {
+            setReviewIndex(0)
+            setRevealed(false)
+            setLastRated(null)
+          }}
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 hover:bg-secondary"
+        >
+          <RotateCcw className="size-3" aria-hidden="true" />
+          {t('รีเซ็ตตัวอย่าง', 'Reset demo')}
+        </button>
+      </div>
+    </section>
   )
 }

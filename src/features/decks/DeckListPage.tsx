@@ -110,42 +110,44 @@ export function DeckListPage() {
         description={t('สำรับแฟลชการ์ด Ebbflow ของคุณ', 'Your Ebbflow flashcard decks')}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
-              {t('สำรับการ์ด', 'Decks')}
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to="/app/stats" className={secondaryButton}>
-              <ChartColumn className="size-4" aria-hidden="true" />
-              {t('สถิติ', 'Statistics')}
-            </Link>
-            <Link to="/app/import" className={secondaryButton}>
-              <ArrowDownUp className="size-4" aria-hidden="true" />
-              {t('นำเข้าและสำรองข้อมูล', 'Import & backup')}
-            </Link>
-            {totalDecks > 0 && (
-              <Link to="/app/starter-decks" className={secondaryButton}>
-                <Library className="size-4" aria-hidden="true" />
-                {t('สำรับพร้อมใช้งาน', 'Starter decks')}
-              </Link>
-            )}
-            <Link
-              to="/app/decks/new"
-              className={totalDecks > 0 ? primaryButton : secondaryButton}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              {t('สร้างสำรับใหม่', 'New deck')}
-            </Link>
-          </div>
+      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-5 sm:px-10 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-display text-3xl font-bold sm:text-4xl">
+            {t('สำรับการ์ด', 'Decks')}
+          </h1>
+          <Link to="/app/decks/new" className={cn(secondaryButton, 'max-sm:px-3')}>
+            <Plus className="size-4" aria-hidden="true" />
+            {t('สร้างสำรับใหม่', 'New deck')}
+          </Link>
         </div>
+        <nav
+          aria-label={t('เครื่องมือสำรับ', 'Deck tools')}
+          className="mt-2 flex flex-wrap gap-x-4 text-sm font-medium text-muted-foreground lg:hidden [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_a]:gap-1.5 [&_a:hover]:text-foreground"
+        >
+          {totalDecks > 0 && (
+            <Link to="/app/starter-decks">
+              <Library className="size-4" aria-hidden="true" />
+              {t('สำรับพร้อมใช้งาน', 'Starter decks')}
+            </Link>
+          )}
+          <Link to="/app/import">
+            <ArrowDownUp className="size-4" aria-hidden="true" />
+            <span>
+              {t('นำเข้า', 'Import')}
+              <span className={totalDecks ? 'max-sm:sr-only' : undefined}>
+                {t('และสำรองข้อมูล', ' & backup')}
+              </span>
+            </span>
+          </Link>
+          <Link to="/app/stats">
+            <ChartColumn className="size-4" aria-hidden="true" />
+            {t('สถิติ', 'Statistics')}
+          </Link>
+        </nav>
 
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-4 flex flex-col gap-4 sm:mt-6">
           {!overview || totalDecks === 0 ? (
-            <div className={`${panelClass} text-center`}>
+            <div className={cn(panelClass, 'py-8 text-center')}>
               <h2
                 aria-live="polite"
                 className="font-display text-2xl font-bold tracking-tight"
@@ -160,7 +162,7 @@ export function DeckListPage() {
                   'Add "Meet Ebbflow in 5 Cards" to try reviewing right away, or browse the starter decks catalogue.',
                 )}
               </p>
-              <div className="mt-6 flex flex-col items-center gap-3">
+              <div className="mt-5 flex flex-col items-center gap-2">
                 <button
                   type="button"
                   disabled={!overview || startingTutorial}
@@ -325,7 +327,7 @@ function DeckRow({
     <li aria-label={label} className="flex flex-col gap-3">
       <div
         ref={rowRef}
-        className={cn(panelClass, 'flex flex-col gap-4', node.depth > 0 && 'p-5 sm:p-6')}
+        className={cn(panelClass, 'flex min-w-0 flex-col gap-3 sm:gap-4')}
       >
         {mode === 'rename' ? (
           <form
@@ -356,7 +358,7 @@ function DeckRow({
             </div>
           </form>
         ) : (
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex min-w-0 items-start gap-1">
               {children.length > 0 && (
                 <button
@@ -385,7 +387,9 @@ function DeckRow({
                   {label}
                 </h2>
                 {deck.description && (
-                  <p className="mt-1 text-sm text-muted-foreground">{deck.description}</p>
+                  <p className="mt-1 text-sm wrap-anywhere text-muted-foreground">
+                    {deck.description}
+                  </p>
                 )}
                 <p className="mt-1 text-xs text-ink-faint">
                   {t(
@@ -447,42 +451,44 @@ function DeckRow({
                 <Plus className="size-4" aria-hidden="true" />
                 {t('เพิ่มการ์ด', 'Add cards')}
               </Link>
-              <span className="flex-1" />
-              <Link
-                to={`/app/decks/${deck.id}/options`}
-                className={ghostButton}
-                aria-label={t(`ตั้งค่า สำรับ ${label}`, `Options for deck ${label}`)}
-              >
-                <Settings className="size-3.5" aria-hidden="true" />
-                {t('ตั้งค่า', 'Options')}
-              </Link>
-              <button
-                ref={renameTriggerRef}
-                type="button"
-                className={ghostButton}
-                onClick={() => {
-                  setDraftName(label)
-                  returnFocusTargetRef.current = null
-                  setMode('rename')
-                }}
-                aria-label={t(`เปลี่ยนชื่อ สำรับ ${label}`, `Rename deck ${label}`)}
-              >
-                <Pencil className="size-3.5" aria-hidden="true" />
-                {t('เปลี่ยนชื่อ', 'Rename')}
-              </button>
-              <button
-                ref={deleteTriggerRef}
-                type="button"
-                className={ghostButton}
-                onClick={() => {
-                  returnFocusTargetRef.current = null
-                  setMode('confirm-delete')
-                }}
-                aria-label={t(`ลบ สำรับ ${label}`, `Delete deck ${label}`)}
-              >
-                <Trash2 className="size-3.5" aria-hidden="true" />
-                {t('ลบ', 'Delete')}
-              </button>
+              <span className="flex-1 max-sm:hidden" />
+              <div className="flex flex-wrap items-center max-sm:w-full max-sm:justify-between max-sm:border-t max-sm:border-border max-sm:pt-1">
+                <Link
+                  to={`/app/decks/${deck.id}/options`}
+                  className={ghostButton}
+                  aria-label={t(`ตั้งค่า สำรับ ${label}`, `Options for deck ${label}`)}
+                >
+                  <Settings className="size-3.5" aria-hidden="true" />
+                  {t('ตั้งค่า', 'Options')}
+                </Link>
+                <button
+                  ref={renameTriggerRef}
+                  type="button"
+                  className={ghostButton}
+                  onClick={() => {
+                    setDraftName(label)
+                    returnFocusTargetRef.current = null
+                    setMode('rename')
+                  }}
+                  aria-label={t(`เปลี่ยนชื่อ สำรับ ${label}`, `Rename deck ${label}`)}
+                >
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                  {t('เปลี่ยนชื่อ', 'Rename')}
+                </button>
+                <button
+                  ref={deleteTriggerRef}
+                  type="button"
+                  className={cn(ghostButton, 'text-destructive hover:text-destructive')}
+                  onClick={() => {
+                    returnFocusTargetRef.current = null
+                    setMode('confirm-delete')
+                  }}
+                  aria-label={t(`ลบ สำรับ ${label}`, `Delete deck ${label}`)}
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                  {t('ลบ', 'Delete')}
+                </button>
+              </div>
             </div>
           )
         )}
@@ -497,7 +503,10 @@ function DeckRow({
         <ul
           id={childListId}
           aria-label={t(`สำรับย่อยของ ${label}`, `Subdecks of ${label}`)}
-          className="ml-3 flex flex-col gap-3 border-l-2 border-border pl-3 sm:ml-6 sm:pl-5"
+          className={cn(
+            'flex min-w-0 flex-col gap-3 border-l-2 border-border',
+            node.depth < 3 && 'ml-1 pl-2 sm:ml-4 sm:pl-4',
+          )}
         >
           {children.map((child) => (
             <DeckRow

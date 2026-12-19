@@ -192,8 +192,8 @@ export function CsvImportSection() {
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         {t(
-          'ไฟล์ตาราง (.csv) หรือไฟล์ข้อความที่แยกคอลัมน์ด้วยแท็บ หนึ่งแถวคือหนึ่งโน้ต ส่งออกได้จาก Excel, Google Sheets, Quizlet และ Anki',
-          'A spreadsheet (.csv) or tab-separated text file — one row per note. Exportable from Excel, Google Sheets, Quizlet, and Anki.',
+          'นำข้อความและแท็กจาก CSV หรือ TSV เข้ามาทีละแถว แต่ละแถวสร้างหนึ่งโน้ต หากต้องการย้ายรูปภาพ เสียง และประวัติการทบทวนจาก Anki ให้ใช้ไฟล์ .apkg',
+          'Import text and tags from CSV or TSV, one note per row. To bring over images, audio, and review history from Anki, use an .apkg file.',
         )}
       </p>
       <div className="mt-5">

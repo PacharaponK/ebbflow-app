@@ -124,7 +124,7 @@ export function DeckDetailPage() {
         )}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-6 sm:px-10 sm:py-14">
+      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-3 sm:px-10 sm:py-10">
         <Link to="/app" className={`${ghostButton} -ml-3 self-start`}>
           <ArrowLeft className="size-4" aria-hidden="true" />
           {t('สำรับการ์ด', 'Decks')}
@@ -163,7 +163,7 @@ export function DeckDetailPage() {
           </div>
         ) : (
           <>
-            <header className="mt-4 flex flex-wrap items-end justify-between gap-4">
+            <header className="mt-2 flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0">
                 {detail.ancestors.length > 0 && (
                   <nav aria-label={t('อยู่ในสำรับ', 'Parent decks')} className="mb-1">
@@ -182,17 +182,17 @@ export function DeckDetailPage() {
                     </ol>
                   </nav>
                 )}
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground">
+                <h1 className="font-display text-2xl font-bold wrap-anywhere sm:text-4xl">
+                  {detail.label}
+                </h1>
+                <p className="mt-1 text-sm text-muted-foreground">
                   {t(
-                    `จัดการการ์ด · ทั้งหมด ${detail.summary.totalCards} การ์ด`,
-                    `Manage cards · ${detail.summary.totalCards} ${detail.summary.totalCards === 1 ? 'card' : 'cards'} total`,
+                    `ทั้งหมด ${detail.summary.totalCards} การ์ด`,
+                    `${detail.summary.totalCards} ${detail.summary.totalCards === 1 ? 'card' : 'cards'} total`,
                   )}
                   {detail.children.length > 0 &&
                     t(' (รวมสำรับย่อย)', ' (including subdecks)')}
                 </p>
-                <h1 className="mt-1 font-display text-3xl leading-[1.16] font-bold tracking-tight break-words sm:text-4xl">
-                  {detail.label}
-                </h1>
                 <DueCounts counts={detail.summary.counts} className="mt-2.5 sm:mt-3" />
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +215,7 @@ export function DeckDetailPage() {
 
             <nav
               aria-label={t('ทางลัดในสำรับ', 'Deck shortcuts')}
-              className="mt-4 flex flex-wrap items-center gap-2"
+              className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3"
             >
               <button type="button" onClick={jumpToEditor} className={secondaryButton}>
                 <Plus className="size-4" aria-hidden="true" />
@@ -239,9 +239,7 @@ export function DeckDetailPage() {
                   {t('ค้นหาโน้ต', 'Search notes')}
                 </Link>
               )}
-            </nav>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
               {detail.children.length > 0 && (
                 <>
                   <span className="font-semibold text-foreground">
@@ -263,14 +261,14 @@ export function DeckDetailPage() {
               )}
               <Link
                 to={`/app/decks/new?parent=${detail.summary.deck.id}`}
-                className={`${ghostButton} ${detail.children.length > 0 ? '' : '-ml-3'}`}
+                className={ghostButton}
               >
                 <FolderPlus className="size-3.5" aria-hidden="true" />
                 {t('เพิ่มสำรับย่อย', 'Add subdeck')}
               </Link>
-            </div>
+            </nav>
 
-            <div className="mt-5 sm:mt-6">
+            <div className="mt-3 sm:mt-6">
               <NoteEditor
                 key={editing?.id ?? 'new'}
                 deckId={detail.summary.deck.id}

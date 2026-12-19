@@ -157,8 +157,8 @@ export function BackupSection({
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         {t(
-          'ไฟล์สำรอง JSON เก็บข้อมูลทั้งหมดในเครื่องนี้ครบทุกส่วน ทั้งสำรับ การ์ด รูปภาพ เสียง การตั้งค่า FSRS และประวัติการทบทวน (ต่างจากไฟล์ CSV ที่เก็บเฉพาะข้อความและแท็กของโน้ต) ดาวน์โหลดเก็บไว้เป็นระยะเพื่อใช้กู้คืนหรือย้ายไปใช้ในเครื่องอื่นได้',
-          'A JSON backup saves everything on this device — decks, cards, images, audio, FSRS settings, and review history (unlike CSV, which stores text and tags only). Download one regularly to back up or move to another device.',
+          'ไฟล์สำรอง JSON เก็บข้อมูลทั้งหมดในเครื่องนี้ครบทุกส่วน ทั้งสำรับ การ์ด รูปภาพ เสียง การตั้งค่า FSRS และประวัติการทบทวน (ไฟล์ CSV ไม่มีสื่อและประวัติการทบทวน) ดาวน์โหลดเก็บไว้เป็นระยะเพื่อใช้กู้คืนหรือย้ายไปใช้ในเครื่องอื่นได้',
+          'A JSON backup saves everything on this device — decks, cards, images, audio, FSRS settings, and review history (CSV excludes media and review history). Download one regularly to back up or move to another device.',
         )}
       </p>
 

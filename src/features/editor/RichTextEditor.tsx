@@ -451,7 +451,7 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
           tabIndex={-1}
           aria-label={t('จัดรูปแบบข้อความ', 'Text formatting')}
           onKeyDown={handleKeyDown}
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 sm:flex-nowrap sm:gap-0"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 sm:gap-0"
         >
           {actions.map((action, index) => {
             const Icon = action.icon
@@ -493,7 +493,10 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
           type="button"
           aria-expanded={moreOpen}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setMoreOpen((open) => !open)}
+          onClick={() => {
+            if (moreOpen && actions[focusIndex]?.secondary) setFocusIndex(0)
+            setMoreOpen(!moreOpen)
+          }}
           className={cn(
             'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:hidden pointer-coarse:h-9',
             (moreOpen || hasActiveSecondary) && 'bg-secondary text-foreground',

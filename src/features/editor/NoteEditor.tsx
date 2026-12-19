@@ -219,7 +219,7 @@ export function NoteEditor({
       </h2>
 
       {typeOptions.length > 1 && (
-        <fieldset className="mt-4">
+        <fieldset className="mt-3">
           <legend className={labelClass}>{t('ประเภทโน้ต', 'Note type')}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {typeOptions.map((option) => (
@@ -247,18 +247,7 @@ export function NoteEditor({
         </fieldset>
       )}
 
-      <NoteExamples
-        type={type}
-        labels={{ first: copy.first.label, second: copy.second.label }}
-        canUse={isBlankHtml(front) && isBlankHtml(back)}
-        onUse={(first, second) => {
-          setFront(first)
-          setBack(second)
-          frontRef.current?.focus()
-        }}
-      />
-
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <span id={frontId} className={labelClass}>
             {copy.first.label}
@@ -286,6 +275,17 @@ export function NoteEditor({
           />
         </div>
       </div>
+
+      <NoteExamples
+        type={type}
+        labels={{ first: copy.first.label, second: copy.second.label }}
+        canUse={isBlankHtml(front) && isBlankHtml(back)}
+        onUse={(first, second) => {
+          setFront(first)
+          setBack(second)
+          frontRef.current?.focus()
+        }}
+      />
 
       {isCloze ? (
         <ClozePreview text={front} />
