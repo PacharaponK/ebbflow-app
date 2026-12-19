@@ -10,6 +10,7 @@ import type {
   Step,
 } from '@/db/types'
 import { sanitizeHtml, textToHtml } from '@/lib/html'
+import { t } from '@/lib/i18n'
 import { isMediaName, isSoundName } from '@/lib/media-name'
 import { DEFAULT_DECK_CONFIG } from '@/scheduler/defaults'
 import { parseSteps } from '@/scheduler/steps'
@@ -27,7 +28,8 @@ export interface BackupFile {
   bundle: ImportBundle
 }
 
-const NOT_A_BACKUP = 'ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูลของ Ebbflow'
+const notABackup = () =>
+  t('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูลของ Ebbflow', 'This file is not an Ebbflow backup file')
 
 type Raw = Record<string, unknown>
 
@@ -35,14 +37,19 @@ function isObject(value: unknown): value is Raw {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function fail(what: string, index: number): never {
-  throw new Error(`ไฟล์สำรองข้อมูลเสียหาย (${what} รายการที่ ${index + 1})`)
+function fail(whatTh: string, whatEn: string, index: number): never {
+  throw new Error(
+    t(
+      `ไฟล์สำรองข้อมูลเสียหาย (${whatTh} รายการที่ ${index + 1})`,
+      `Backup file is corrupted (${whatEn} item ${index + 1})`,
+    ),
+  )
 }
 
 function list(raw: Raw, key: string): unknown[] {
   const value = raw[key]
   if (value === undefined) return []
-  if (!Array.isArray(value)) throw new Error(NOT_A_BACKUP)
+  if (!Array.isArray(value)) throw new Error(notABackup())
   return value
 }
 
@@ -52,7 +59,7 @@ const optNum = (v: unknown) => (num(v) ? v : undefined)
 
 function deckFrom(item: unknown, i: number): Deck {
   if (!isObject(item) || !str(item.id) || !str(item.name) || !num(item.updatedAt))
-    fail('สำรับ', i)
+    fail('สำรับ', 'deck', i)
   const deck: Deck = {
     id: item.id,
     name: item.name,
@@ -71,7 +78,8 @@ function steps(value: unknown, fallback: Step[]): Step[] {
 }
 
 function configFrom(item: unknown, i: number): DeckConfig {
-  if (!isObject(item) || !str(item.id) || !num(item.updatedAt)) fail('การตั้งค่า', i)
+  if (!isObject(item) || !str(item.id) || !num(item.updatedAt))
+    fail('การตั้งค่า', 'config', i)
   const d = DEFAULT_DECK_CONFIG
   const inRange = (v: unknown, min: number, max: number, fallback: number) =>
     num(v) && v >= min && v <= max ? v : fallback
@@ -110,10 +118,10 @@ function noteFrom(item: unknown, i: number, plainText: boolean): Note {
     !isObject(item.fields) ||
     !num(item.updatedAt)
   )
-    fail('โน้ต', i)
+    fail('โน้ต', 'note', i)
   const fields: Record<string, string> = {}
   for (const [key, value] of Object.entries(item.fields)) {
-    if (typeof value !== 'string') fail('โน้ต', i)
+    if (typeof value !== 'string') fail('โน้ต', 'note', i)
     fields[key] = plainText ? textToHtml(value) : value
   }
   const note: Note = {
@@ -157,9 +165,9 @@ function memoryFrom(item: Raw): CardMemory | null {
 
 function cardFrom(item: unknown, i: number): Card {
   if (!isObject(item) || !str(item.id) || !str(item.noteId) || !str(item.deckId))
-    fail('การ์ด', i)
+    fail('การ์ด', 'card', i)
   const memory = memoryFrom(item)
-  if (!memory || !num(item.ordinal) || !num(item.updatedAt)) fail('การ์ด', i)
+  if (!memory || !num(item.ordinal) || !num(item.updatedAt)) fail('การ์ด', 'card', i)
   const card: Card = {
     ...memory,
     id: item.id,
@@ -190,9 +198,9 @@ function logFrom(item: unknown, i: number): ReviewLog {
     (item.rating !== 1 && item.rating !== 2 && item.rating !== 3 && item.rating !== 4) ||
     !isObject(item.before)
   )
-    fail('ประวัติการทบทวน', i)
+    fail('ประวัติการทบทวน', 'review log', i)
   const before = memoryFrom(item.before)
-  if (!before) fail('ประวัติการทบทวน', i)
+  if (!before) fail('ประวัติการทบทวน', 'review log', i)
   return {
     id: item.id,
     cardId: item.cardId,
@@ -223,11 +231,11 @@ function mediaFrom(item: unknown, i: number): ImportBundle['media'][number] {
     ) ||
     typeof item.data !== 'string'
   )
-    fail('รูปภาพ', i)
+    fail('รูปภาพ', 'media', i)
   try {
     return { name: item.name, mime: item.mime, blob: base64ToBlob(item.data, item.mime) }
   } catch {
-    fail('รูปภาพ', i)
+    fail('รูปภาพ', 'media', i)
   }
 }
 
@@ -244,7 +252,7 @@ export const recordReaders = {
   },
   media: mediaFrom,
   undo(item: unknown, i: number) {
-    if (!isObject(item) || !str(item.id) || !num(item.updatedAt)) fail('เลิกทำ', i)
+    if (!isObject(item) || !str(item.id) || !num(item.updatedAt)) fail('เลิกทำ', 'undo', i)
     return { id: item.id, updatedAt: item.updatedAt }
   },
 }
@@ -255,17 +263,20 @@ export function parseBackupFile(text: string): BackupFile {
   try {
     raw = JSON.parse(text)
   } catch {
-    throw new Error(NOT_A_BACKUP)
+    throw new Error(notABackup())
   }
   if (!isObject(raw) || !Array.isArray(raw.decks) || !Array.isArray(raw.cards)) {
-    throw new Error(NOT_A_BACKUP)
+    throw new Error(notABackup())
   }
   const version = raw.version
   if (version !== 1 && version !== 2 && version !== 3) {
     throw new Error(
       num(version) && version > 3
-        ? 'ไฟล์สำรองนี้มาจาก Ebbflow รุ่นที่ใหม่กว่า ลองรีเฟรชหน้าเว็บแล้วเปิดอีกครั้ง'
-        : NOT_A_BACKUP,
+        ? t(
+            'ไฟล์สำรองนี้มาจาก Ebbflow รุ่นที่ใหม่กว่า ลองรีเฟรชหน้าเว็บแล้วเปิดอีกครั้ง',
+            'This backup is from a newer version of Ebbflow. Refresh the page and try again.',
+          )
+        : notABackup(),
     )
   }
 

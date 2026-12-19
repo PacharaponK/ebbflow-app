@@ -56,41 +56,76 @@ import {
   sortRows,
 } from './card-search'
 import { buildDeckTree, displayDeckName, flattenTree } from '@/lib/deck-tree'
+import { intlLocale, type Locale, tx, useT } from '@/lib/i18n'
 import { timedAsync } from '@/lib/perf'
 
 const PAGE_SIZE = 100
 
-const STATUS_LABELS: Record<CardStatus, string> = {
-  new: 'ใหม่',
-  learn: 'กำลังเรียน',
-  review: 'ทบทวน',
-  due: 'ถึงกำหนดวันนี้',
-  suspended: 'พักไว้',
-}
-
-const SORT_LABELS: Record<SortKey, string> = {
-  created: 'วันที่สร้าง',
-  due: 'วันถึงกำหนด',
-  interval: 'ระยะห่างการทบทวน',
-  difficulty: 'ความยาก',
-  lapses: 'จำนวนครั้งที่ลืม',
-  reps: 'จำนวนครั้งที่ทบทวน',
-}
-
-const SEARCH_EXAMPLES: { term: string; meaning: string }[] = [
-  { term: 'แมว', meaning: 'การ์ดที่มีคำนี้' },
-  { term: '"ขอบคุณ มาก"', meaning: 'ทั้งวลี รวมช่องว่าง' },
-  { term: 'tag:n5', meaning: 'การ์ดที่มีแท็กนี้ (tag:none = ไม่มีแท็ก)' },
-  { term: 'deck:ภาษา*', meaning: 'สำรับที่ชื่อขึ้นต้นด้วย "ภาษา"' },
-  {
-    term: 'is:due',
-    meaning: 'ถึงกำหนดวันนี้ (หรือ is:new, is:learn, is:review, is:suspended)',
+const STATUS_LABELS_BY_LOCALE: Record<Locale, Record<CardStatus, string>> = {
+  th: {
+    new: 'ใหม่',
+    learn: 'กำลังเรียน',
+    review: 'ทบทวน',
+    due: 'ถึงกำหนดวันนี้',
+    suspended: 'พักไว้',
   },
-  { term: '-tag:verb', meaning: 'ใส่ - ข้างหน้าเพื่อไม่เอาการ์ดที่ตรงกัน' },
-]
+  en: {
+    new: 'New',
+    learn: 'Learning',
+    review: 'Review',
+    due: 'Due today',
+    suspended: 'Suspended',
+  },
+}
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'เกิดข้อผิดพลาด ลองอีกครั้ง'
+const SORT_LABELS_BY_LOCALE: Record<Locale, Record<SortKey, string>> = {
+  th: {
+    created: 'วันที่สร้าง',
+    due: 'วันถึงกำหนด',
+    interval: 'ระยะห่างการทบทวน',
+    difficulty: 'ความยาก',
+    lapses: 'จำนวนครั้งที่ลืม',
+    reps: 'จำนวนครั้งที่ทบทวน',
+  },
+  en: {
+    created: 'Date created',
+    due: 'Due date',
+    interval: 'Review interval',
+    difficulty: 'Difficulty',
+    lapses: 'Lapses',
+    reps: 'Reviews',
+  },
+}
+
+const SEARCH_EXAMPLES_BY_LOCALE: Record<Locale, { term: string; meaning: string }[]> = {
+  th: [
+    { term: 'แมว', meaning: 'การ์ดที่มีคำนี้' },
+    { term: '"ขอบคุณ มาก"', meaning: 'ทั้งวลี รวมช่องว่าง' },
+    { term: 'tag:n5', meaning: 'การ์ดที่มีแท็กนี้ (tag:none = ไม่มีแท็ก)' },
+    { term: 'deck:ภาษา*', meaning: 'สำรับที่ชื่อขึ้นต้นด้วย "ภาษา"' },
+    {
+      term: 'is:due',
+      meaning: 'ถึงกำหนดวันนี้ (หรือ is:new, is:learn, is:review, is:suspended)',
+    },
+    { term: '-tag:verb', meaning: 'ใส่ - ข้างหน้าเพื่อไม่เอาการ์ดที่ตรงกัน' },
+  ],
+  en: [
+    { term: 'cat', meaning: 'Cards containing this word' },
+    { term: '"thank you"', meaning: 'Exact phrase, including spaces' },
+    { term: 'tag:n5', meaning: 'Cards with this tag (tag:none = untagged)' },
+    { term: 'deck:Japanese*', meaning: 'Decks whose name starts with "Japanese"' },
+    {
+      term: 'is:due',
+      meaning: 'Due today (or is:new, is:learn, is:review, is:suspended)',
+    },
+    { term: '-tag:verb', meaning: 'Prefix with - to exclude matching cards' },
+  ],
+}
+
+function errorMessage(error: unknown, locale: Locale): string {
+  return error instanceof Error
+    ? error.message
+    : tx(locale, 'เกิดข้อผิดพลาด ลองอีกครั้ง', 'Something went wrong. Please try again.')
 }
 
 function isSortKey(value: string | null): value is SortKey {
@@ -99,6 +134,10 @@ function isSortKey(value: string | null): value is SortKey {
 
 /** Every card in every deck: search, filter, sort and change many at once. */
 export function BrowsePage() {
+  const { locale, t } = useT()
+  const statusLabels = STATUS_LABELS_BY_LOCALE[locale]
+  const sortLabels = SORT_LABELS_BY_LOCALE[locale]
+  const searchExamples = SEARCH_EXAMPLES_BY_LOCALE[locale]
   const now = useNow()
   const data = useLiveQuery(() => timedAsync('browse-load', loadBrowseData), [])
   const [params, setParams] = useSearchParams()
@@ -184,17 +223,25 @@ export function BrowsePage() {
 
   return (
     <>
-      <Seo title="การ์ดทั้งหมด" description="ค้นหาและจัดการการ์ดทุกใบใน Ebbflow" noindex />
+      <Seo
+        title={t('การ์ดทั้งหมด', 'All cards')}
+        description={t(
+          'ค้นหาและจัดการการ์ดทุกใบใน Ebbflow',
+          'Search and manage every card in Ebbflow',
+        )}
+        locale={locale}
+        noindex
+      />
       <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-5 sm:px-10 sm:py-14">
         <h1 className="font-display text-3xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
-          การ์ดทั้งหมด
+          {t('การ์ดทั้งหมด', 'All cards')}
         </h1>
 
         <div className="mt-4 flex flex-col gap-2.5 sm:mt-8 sm:gap-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <label htmlFor={searchId} className="sr-only">
-                ค้นหาการ์ด
+                {t('ค้นหาการ์ด', 'Search cards')}
               </label>
               <Search
                 className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
@@ -206,7 +253,10 @@ export function BrowsePage() {
                 className={cn(fieldClass, 'pl-11')}
                 value={query}
                 onChange={(event) => update({ q: event.target.value })}
-                placeholder="ค้นหาคำในการ์ด หรือ tag:แท็ก, is:due"
+                placeholder={t(
+                  'ค้นหาคำในการ์ด หรือ tag:แท็ก, is:due',
+                  'Search card text, or tag:n5, is:due',
+                )}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -223,7 +273,7 @@ export function BrowsePage() {
               )}
             >
               <SlidersHorizontal className="size-4" aria-hidden="true" />
-              <span>ตัวกรอง</span>
+              <span>{t('ตัวกรอง', 'Filters')}</span>
               {activeFilterCount > 0 && (
                 <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
                   {activeFilterCount}
@@ -234,7 +284,7 @@ export function BrowsePage() {
 
           {(deck || status) && (
             <div
-              aria-label="ตัวกรองที่ใช้งานอยู่"
+              aria-label={t('ตัวกรองที่ใช้งานอยู่', 'Active filters')}
               className="flex flex-wrap items-center gap-1.5 text-xs"
             >
               {deck && (
@@ -243,7 +293,9 @@ export function BrowsePage() {
                   onClick={() => update({ deck: null })}
                   className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
-                  <span>สำรับ: {displayDeckName(deck.name)}</span>
+                  <span>
+                    {t('สำรับ', 'Deck')}: {displayDeckName(deck.name)}
+                  </span>
                   <X className="size-3" aria-hidden="true" />
                 </button>
               )}
@@ -253,7 +305,9 @@ export function BrowsePage() {
                   onClick={() => update({ status: null })}
                   className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
-                  <span>สถานะ: {STATUS_LABELS[status]}</span>
+                  <span>
+                    {t('สถานะ', 'Status')}: {statusLabels[status]}
+                  </span>
                   <X className="size-3" aria-hidden="true" />
                 </button>
               )}
@@ -262,7 +316,7 @@ export function BrowsePage() {
                 onClick={() => update({ q: null, deck: null, status: null })}
                 className="rounded-full px-2 py-1 font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                ล้างตัวกรอง
+                {t('ล้างตัวกรอง', 'Clear filters')}
               </button>
             </div>
           )}
@@ -274,7 +328,7 @@ export function BrowsePage() {
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex min-w-40 flex-1 flex-col gap-1">
                 <label htmlFor={deckFilterId} className={labelClass}>
-                  สำรับ
+                  {t('สำรับ', 'Deck')}
                 </label>
                 <select
                   id={deckFilterId}
@@ -282,7 +336,7 @@ export function BrowsePage() {
                   value={deck ? deckId : ''}
                   onChange={(event) => update({ deck: event.target.value })}
                 >
-                  <option value="">ทุกสำรับ</option>
+                  <option value="">{t('ทุกสำรับ', 'All decks')}</option>
                   {orderedDecks.map((item) => (
                     <option key={item.id} value={item.id}>
                       {displayDeckName(item.name)}
@@ -292,7 +346,7 @@ export function BrowsePage() {
               </div>
               <div className="flex min-w-40 flex-1 flex-col gap-1">
                 <label htmlFor={statusFilterId} className={labelClass}>
-                  สถานะ
+                  {t('สถานะ', 'Status')}
                 </label>
                 <select
                   id={statusFilterId}
@@ -300,17 +354,17 @@ export function BrowsePage() {
                   value={status ?? ''}
                   onChange={(event) => update({ status: event.target.value })}
                 >
-                  <option value="">ทุกสถานะ</option>
+                  <option value="">{t('ทุกสถานะ', 'All statuses')}</option>
                   {CARD_STATUSES.map((item) => (
                     <option key={item} value={item}>
-                      {STATUS_LABELS[item]}
+                      {statusLabels[item]}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="flex min-w-40 flex-1 flex-col gap-1">
                 <label htmlFor={sortId} className={labelClass}>
-                  เรียงตาม
+                  {t('เรียงตาม', 'Sort by')}
                 </label>
                 <select
                   id={sortId}
@@ -320,7 +374,7 @@ export function BrowsePage() {
                 >
                   {SORT_KEYS.map((item) => (
                     <option key={item} value={item}>
-                      {SORT_LABELS[item]}
+                      {sortLabels[item]}
                     </option>
                   ))}
                 </select>
@@ -329,23 +383,28 @@ export function BrowsePage() {
                 type="button"
                 className={secondaryButton}
                 onClick={() => update({ dir: direction === 'asc' ? 'desc' : 'asc' })}
-                aria-label={`ลำดับการเรียง: ${direction === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'} (กดเพื่อสลับ)`}
+                aria-label={t(
+                  `ลำดับการเรียง: ${direction === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'} (กดเพื่อสลับ)`,
+                  `Sort order: ${direction === 'asc' ? 'Ascending' : 'Descending'} (click to toggle)`,
+                )}
               >
                 {direction === 'asc' ? (
                   <ArrowUpNarrowWide className="size-4" aria-hidden="true" />
                 ) : (
                   <ArrowDownWideNarrow className="size-4" aria-hidden="true" />
                 )}
-                {direction === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'}
+                {direction === 'asc'
+                  ? t('น้อยไปมาก', 'Ascending')
+                  : t('มากไปน้อย', 'Descending')}
               </button>
             </div>
 
             <details className="text-sm text-muted-foreground">
               <summary className="w-fit cursor-pointer rounded-full font-medium hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-                วิธีค้นหา
+                {t('วิธีค้นหา', 'Search tips')}
               </summary>
               <dl className="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-[auto_1fr]">
-                {SEARCH_EXAMPLES.map((example) => (
+                {searchExamples.map((example) => (
                   <div key={example.term} className="contents">
                     <dt>
                       <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
@@ -362,23 +421,28 @@ export function BrowsePage() {
 
         {data === undefined ? (
           <div aria-busy="true" className="mt-8 flex flex-col gap-3">
-            <span className="sr-only">กำลังโหลดการ์ด…</span>
+            <span className="sr-only">{t('กำลังโหลดการ์ด…', 'Loading cards…')}</span>
             {[0, 1, 2].map((item) => (
               <div key={item} className="h-24 animate-pulse rounded-2xl bg-muted" />
             ))}
           </div>
         ) : data.rows.length === 0 ? (
           <div className={`${panelClass} mt-8 text-center`}>
-            <h2 className="font-display text-2xl font-bold tracking-tight">ยังไม่มีการ์ด</h2>
+            <h2 className="font-display text-2xl font-bold tracking-tight">
+              {t('ยังไม่มีการ์ด', 'No cards yet')}
+            </h2>
             <p className="mt-2 text-muted-foreground">
-              สร้างสำรับแล้วเพิ่มการ์ด หรือเลือกจากสำรับพร้อมใช้งาน
+              {t(
+                'สร้างสำรับแล้วเพิ่มการ์ด หรือเลือกจากสำรับพร้อมใช้งาน',
+                'Create a deck and add cards, or pick from starter decks.',
+              )}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link to="/app" className={primaryButton}>
-                ไปที่สำรับการ์ด
+                {t('ไปที่สำรับการ์ด', 'Go to decks')}
               </Link>
               <Link to="/app/starter-decks" className={secondaryButton}>
-                สำรับพร้อมใช้งาน
+                {t('สำรับพร้อมใช้งาน', 'Starter decks')}
               </Link>
             </div>
           </div>
@@ -397,12 +461,18 @@ export function BrowsePage() {
                     onChange={toggleAll}
                     disabled={results.length === 0}
                   />
-                  เลือกทั้งหมด
+                  {t('เลือกทั้งหมด', 'Select all')}
                 </label>
                 <p className="text-sm text-muted-foreground" aria-live="polite">
                   {selectedRows.length > 0
-                    ? `เลือก ${selectedRows.length} จาก ${results.length} การ์ด`
-                    : `พบ ${results.length} การ์ด`}
+                    ? t(
+                        `เลือก ${selectedRows.length} จาก ${results.length} การ์ด`,
+                        `${selectedRows.length} of ${results.length} selected`,
+                      )
+                    : t(
+                        `พบ ${results.length} การ์ด`,
+                        `${results.length} ${results.length === 1 ? 'card' : 'cards'}`,
+                      )}
                 </p>
               </div>
               {selectedRows.length > 0 && (
@@ -418,7 +488,7 @@ export function BrowsePage() {
             {results.length === 0 ? (
               <div className={`${panelClass} mt-2 text-center`}>
                 <h2 className="font-display text-2xl font-bold tracking-tight">
-                  ไม่พบการ์ดที่ตรงกับการค้นหา
+                  {t('ไม่พบการ์ดที่ตรงกับการค้นหา', 'No matching cards')}
                 </h2>
                 {hasFilters && (
                   <button
@@ -427,13 +497,16 @@ export function BrowsePage() {
                     onClick={() => update({ q: null, deck: null, status: null })}
                   >
                     <X className="size-4" aria-hidden="true" />
-                    ล้างการค้นหา
+                    {t('ล้างการค้นหา', 'Clear search')}
                   </button>
                 )}
               </div>
             ) : (
               <>
-                <ul className="mt-2 flex flex-col gap-3" aria-label="รายการการ์ด">
+                <ul
+                  className="mt-2 flex flex-col gap-3"
+                  aria-label={t('รายการการ์ด', 'Card list')}
+                >
                   {results.slice(0, shownCount).map((row) => (
                     <CardRow
                       key={row.card.id}
@@ -454,7 +527,10 @@ export function BrowsePage() {
                       setShown({ key: filterKey, count: shownCount + PAGE_SIZE })
                     }
                   >
-                    แสดงเพิ่ม ({results.length - shownCount} การ์ด)
+                    {t(
+                      `แสดงเพิ่ม (${results.length - shownCount} การ์ด)`,
+                      `Show more (${results.length - shownCount} remaining)`,
+                    )}
                   </button>
                 )}
               </>
@@ -467,48 +543,84 @@ export function BrowsePage() {
   )
 }
 
-const STATE_PILLS: Record<CardState, { label: string; className: string }> = {
-  [CardState.New]: { label: 'ใหม่', className: 'bg-state-new/12 text-state-new-ink' },
-  [CardState.Learning]: {
-    label: 'กำลังเรียน',
-    className: 'bg-state-learn/15 text-state-learn-ink',
+const STATE_PILLS_BY_LOCALE: Record<
+  Locale,
+  Record<CardState, { label: string; className: string }>
+> = {
+  th: {
+    [CardState.New]: { label: 'ใหม่', className: 'bg-state-new/12 text-state-new-ink' },
+    [CardState.Learning]: {
+      label: 'กำลังเรียน',
+      className: 'bg-state-learn/15 text-state-learn-ink',
+    },
+    [CardState.Relearning]: {
+      label: 'เรียนซ้ำ',
+      className: 'bg-state-learn/15 text-state-learn-ink',
+    },
+    [CardState.Review]: {
+      label: 'ทบทวน',
+      className: 'bg-state-review/15 text-state-review-ink',
+    },
   },
-  [CardState.Relearning]: {
-    label: 'เรียนซ้ำ',
-    className: 'bg-state-learn/15 text-state-learn-ink',
-  },
-  [CardState.Review]: {
-    label: 'ทบทวน',
-    className: 'bg-state-review/15 text-state-review-ink',
+  en: {
+    [CardState.New]: { label: 'New', className: 'bg-state-new/12 text-state-new-ink' },
+    [CardState.Learning]: {
+      label: 'Learning',
+      className: 'bg-state-learn/15 text-state-learn-ink',
+    },
+    [CardState.Relearning]: {
+      label: 'Relearning',
+      className: 'bg-state-learn/15 text-state-learn-ink',
+    },
+    [CardState.Review]: {
+      label: 'Review',
+      className: 'bg-state-review/15 text-state-review-ink',
+    },
   },
 }
 
-function cardKind(row: BrowseRow): string {
+function cardKind(row: BrowseRow, locale: Locale): string {
   switch (row.note.type) {
     case 'basic':
-      return 'พื้นฐาน'
+      return tx(locale, 'พื้นฐาน', 'Basic')
     case 'basic-reversed':
-      return row.card.ordinal === 1 ? 'ไป-กลับ · ขากลับ' : 'ไป-กลับ · ขาไป'
+      return row.card.ordinal === 1
+        ? tx(locale, 'ไป-กลับ · ขากลับ', 'Reversed · Back → Front')
+        : tx(locale, 'ไป-กลับ · ขาไป', 'Reversed · Front → Back')
     case 'cloze':
-      return `เติมคำ · ช่องที่ ${row.card.ordinal}`
+      return tx(
+        locale,
+        `เติมคำ · ช่องที่ ${row.card.ordinal}`,
+        `Cloze · Blank ${row.card.ordinal}`,
+      )
   }
 }
 
-function dueLabel(card: Card, now: number): string | null {
+function dueLabel(card: Card, now: number, locale: Locale): string | null {
   if (card.state === CardState.New) return null
   const today = learningDayStart(now, DEFAULT_ROLLOVER_HOUR)
   const dueDay = learningDayStart(card.due, DEFAULT_ROLLOVER_HOUR)
   const days = Math.round((dueDay - today) / DAY_MS)
-  if (days < 0) return `เลยกำหนด ${-days} วัน`
-  if (days === 0) return card.due <= now ? 'ถึงกำหนดแล้ว' : 'ถึงกำหนดวันนี้'
-  if (days === 1) return 'ถึงกำหนดพรุ่งนี้'
-  return `ถึงกำหนดอีก ${days} วัน`
+  if (days < 0)
+    return tx(
+      locale,
+      `เลยกำหนด ${-days} วัน`,
+      `${-days} ${-days === 1 ? 'day' : 'days'} overdue`,
+    )
+  if (days === 0)
+    return card.due <= now
+      ? tx(locale, 'ถึงกำหนดแล้ว', 'Due now')
+      : tx(locale, 'ถึงกำหนดวันนี้', 'Due today')
+  if (days === 1) return tx(locale, 'ถึงกำหนดพรุ่งนี้', 'Due tomorrow')
+  return tx(locale, `ถึงกำหนดอีก ${days} วัน`, `Due in ${days} days`)
 }
 
-const dateFormat = new Intl.DateTimeFormat('th-TH', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
+function formatDueDate(timestamp: number, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(timestamp)
+}
 
 function CardRow({
   row,
@@ -525,10 +637,11 @@ function CardRow({
   onTag: (tag: string) => void
   onInfo: () => void
 }) {
+  const { locale, t } = useT()
   const { card, note, deck } = row
   const { question, answer } = useMemo(() => cardPreview(note, card), [note, card])
-  const state = STATE_PILLS[card.state]
-  const due = dueLabel(card, now)
+  const state = STATE_PILLS_BY_LOCALE[locale][card.state]
+  const due = dueLabel(card, now, locale)
   const isNew = card.state === CardState.New
 
   return (
@@ -544,7 +657,7 @@ function CardRow({
         className="mt-1 size-4 shrink-0 accent-primary"
         checked={selected}
         onChange={onToggle}
-        aria-label={`เลือกการ์ด ${question}`}
+        aria-label={t(`เลือกการ์ด ${question}`, `Select card ${question}`)}
       />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 font-medium break-words text-foreground">{question}</p>
@@ -561,26 +674,40 @@ function CardRow({
           </span>
           {card.suspended && (
             <span className="rounded-full bg-muted px-2.5 py-0.5 font-semibold text-foreground">
-              พักไว้
+              {t('พักไว้', 'Suspended')}
             </span>
           )}
           <span className="font-medium text-foreground">
             {displayDeckName(deck.name)}
           </span>
-          <span>{cardKind(row)}</span>
-          {due && <span title={dateFormat.format(card.due)}>{due}</span>}
+          <span>{cardKind(row, locale)}</span>
+          {due && <span title={formatDueDate(card.due, locale)}>{due}</span>}
           {!isNew && card.scheduledDays > 0 && (
-            <span>ระยะห่าง {formatInterval(card.scheduledDays * DAY_MS)}</span>
+            <span>
+              {t('ระยะห่าง', 'Interval')}{' '}
+              {formatInterval(card.scheduledDays * DAY_MS, locale)}
+            </span>
           )}
-          {!isNew && <span>ความยาก {card.difficulty.toFixed(1)}/10</span>}
-          {card.lapses > 0 && <span>ลืม {card.lapses} ครั้ง</span>}
+          {!isNew && (
+            <span>
+              {t('ความยาก', 'Difficulty')} {card.difficulty.toFixed(1)}/10
+            </span>
+          )}
+          {card.lapses > 0 && (
+            <span>
+              {t(
+                `ลืม ${card.lapses} ครั้ง`,
+                `${card.lapses} ${card.lapses === 1 ? 'lapse' : 'lapses'}`,
+              )}
+            </span>
+          )}
           {note.tags.map((tag) => (
             <button
               key={tag}
               type="button"
               onClick={() => onTag(tag)}
               className="rounded-full border border-border px-2 py-0.5 font-mono transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              aria-label={`ค้นหาแท็ก ${tag}`}
+              aria-label={t(`ค้นหาแท็ก ${tag}`, `Filter by tag #${tag}`)}
             >
               #{tag}
             </button>
@@ -592,18 +719,18 @@ function CardRow({
           type="button"
           className={ghostButton}
           onClick={onInfo}
-          aria-label={`ข้อมูล การ์ด ${question}`}
+          aria-label={t(`ข้อมูล การ์ด ${question}`, `Info for card ${question}`)}
         >
           <Info className="size-3.5" aria-hidden="true" />
-          <span className="max-sm:sr-only">ข้อมูล</span>
+          <span className="max-sm:sr-only">{t('ข้อมูล', 'Info')}</span>
         </button>
         <Link
           to={`/app/decks/${deck.id}?edit=${note.id}`}
           className={ghostButton}
-          aria-label={`แก้ไข โน้ต ${question}`}
+          aria-label={t(`แก้ไข โน้ต ${question}`, `Edit note ${question}`)}
         >
           <Pencil className="size-3.5" aria-hidden="true" />
-          <span className="max-sm:sr-only">แก้ไข</span>
+          <span className="max-sm:sr-only">{t('แก้ไข', 'Edit')}</span>
         </Link>
       </div>
     </li>
@@ -623,6 +750,7 @@ function BulkActions({
   decks: readonly Deck[]
   onDeleted: () => void
 }) {
+  const { locale, t } = useT()
   const [mode, setMode] = useState<BulkMode>('idle')
   const [busy, setBusy] = useState(false)
   const [targetDeckId, setTargetDeckId] = useState('')
@@ -638,8 +766,14 @@ function BulkActions({
   const canUnsuspend = selectedRows.some((row) => row.card.suspended)
   const noteScope =
     noteCardCount > noteIds.length
-      ? `${noteIds.length} โน้ต (รวม ${noteCardCount} การ์ด)`
-      : `${noteIds.length} โน้ต`
+      ? t(
+          `${noteIds.length} โน้ต (รวม ${noteCardCount} การ์ด)`,
+          `${noteIds.length} ${noteIds.length === 1 ? 'note' : 'notes'} (${noteCardCount} cards)`,
+        )
+      : t(
+          `${noteIds.length} โน้ต`,
+          `${noteIds.length} ${noteIds.length === 1 ? 'note' : 'notes'}`,
+        )
 
   async function run(action: () => Promise<void>) {
     if (busy) return
@@ -647,7 +781,7 @@ function BulkActions({
     try {
       await action()
     } catch (err) {
-      toast.error(errorMessage(err))
+      toast.error(errorMessage(err, locale))
     } finally {
       setBusy(false)
     }
@@ -657,8 +791,18 @@ function BulkActions({
     run(async () => {
       const count = await setCardsSuspended(cardIds, suspended)
       toast.success(
-        suspended ? `พักการ์ด ${count} ใบแล้ว` : `เลิกพักการ์ด ${count} ใบแล้ว`,
-        suspended ? 'การ์ดที่พักไว้จะไม่ขึ้นมาให้ทบทวน' : undefined,
+        suspended
+          ? t(
+              `พักการ์ด ${count} ใบแล้ว`,
+              `Suspended ${count} ${count === 1 ? 'card' : 'cards'}`,
+            )
+          : t(
+              `เลิกพักการ์ด ${count} ใบแล้ว`,
+              `Unsuspended ${count} ${count === 1 ? 'card' : 'cards'}`,
+            ),
+        suspended
+          ? t('การ์ดที่พักไว้จะไม่ขึ้นมาให้ทบทวน', 'Suspended cards are hidden from reviews.')
+          : undefined,
       )
     })
 
@@ -668,7 +812,12 @@ function BulkActions({
     if (!target) return
     void run(async () => {
       const count = await moveNotes(noteIds, target.id)
-      toast.success(`ย้าย ${count} โน้ตไปที่ "${target.name}" แล้ว`)
+      toast.success(
+        t(
+          `ย้าย ${count} โน้ตไปที่ "${target.name}" แล้ว`,
+          `Moved ${count} ${count === 1 ? 'note' : 'notes'} to "${target.name}"`,
+        ),
+      )
       setMode('idle')
     })
   }
@@ -680,7 +829,17 @@ function BulkActions({
       const count = remove
         ? await removeTagsFromNotes(noteIds, tags)
         : await addTagsToNotes(noteIds, tags)
-      toast.success(remove ? `ลบแท็กออกจาก ${count} โน้ตแล้ว` : `เพิ่มแท็กให้ ${count} โน้ตแล้ว`)
+      toast.success(
+        remove
+          ? t(
+              `ลบแท็กออกจาก ${count} โน้ตแล้ว`,
+              `Removed tags from ${count} ${count === 1 ? 'note' : 'notes'}`,
+            )
+          : t(
+              `เพิ่มแท็กให้ ${count} โน้ตแล้ว`,
+              `Added tags to ${count} ${count === 1 ? 'note' : 'notes'}`,
+            ),
+      )
       setTagInput('')
       setMode('idle')
     })
@@ -692,22 +851,32 @@ function BulkActions({
       const count = await deleteNotes(noteIds, deletedAt)
       onDeleted()
       setMode('idle')
-      toast.info(`ลบ ${count} โน้ตแล้ว`, undefined, {
-        action: {
-          label: 'เลิกทำ',
-          onClick: async () => {
-            const restored = await restoreNotes(noteIds, deletedAt)
-            if (restored > 0) toast.success(`กู้คืน ${restored} โน้ตแล้ว`)
+      toast.info(
+        t(`ลบ ${count} โน้ตแล้ว`, `Deleted ${count} ${count === 1 ? 'note' : 'notes'}`),
+        undefined,
+        {
+          action: {
+            label: t('เลิกทำ', 'Undo'),
+            onClick: async () => {
+              const restored = await restoreNotes(noteIds, deletedAt)
+              if (restored > 0)
+                toast.success(
+                  t(
+                    `กู้คืน ${restored} โน้ตแล้ว`,
+                    `Restored ${restored} ${restored === 1 ? 'note' : 'notes'}`,
+                  ),
+                )
+            },
           },
         },
-      })
+      )
     })
 
   const bulkBtn = cn(ghostButton, 'px-2.5 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm')
 
   return (
     <fieldset
-      aria-label="จัดการการ์ดที่เลือก"
+      aria-label={t('จัดการการ์ดที่เลือก', 'Bulk actions for selected cards')}
       className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-border bg-card p-2 sm:gap-3 sm:p-3"
     >
       <div className="flex flex-wrap gap-1 sm:gap-1.5">
@@ -718,7 +887,7 @@ function BulkActions({
           onClick={() => void suspend(true)}
         >
           <Pause className="size-3.5" aria-hidden="true" />
-          พักการ์ด
+          {t('พักการ์ด', 'Suspend')}
         </button>
         <button
           type="button"
@@ -727,7 +896,7 @@ function BulkActions({
           onClick={() => void suspend(false)}
         >
           <Play className="size-3.5" aria-hidden="true" />
-          เลิกพัก
+          {t('เลิกพัก', 'Unsuspend')}
         </button>
         <button
           type="button"
@@ -736,7 +905,7 @@ function BulkActions({
           onClick={() => setMode(mode === 'move' ? 'idle' : 'move')}
         >
           <FolderInput className="size-3.5" aria-hidden="true" />
-          ย้ายสำรับ
+          {t('ย้ายสำรับ', 'Move deck')}
         </button>
         <button
           type="button"
@@ -745,7 +914,7 @@ function BulkActions({
           onClick={() => setMode(mode === 'tags' ? 'idle' : 'tags')}
         >
           <Tags className="size-3.5" aria-hidden="true" />
-          แท็ก
+          {t('แท็ก', 'Tags')}
         </button>
         <button
           type="button"
@@ -754,7 +923,7 @@ function BulkActions({
           onClick={() => setMode(mode === 'delete' ? 'idle' : 'delete')}
         >
           <Trash2 className="size-3.5" aria-hidden="true" />
-          ลบ
+          {t('ลบ', 'Delete')}
         </button>
       </div>
 
@@ -762,7 +931,7 @@ function BulkActions({
         <form onSubmit={handleMove} className="flex flex-wrap items-end gap-2">
           <div className="flex min-w-48 flex-1 flex-col gap-1">
             <label htmlFor={moveId} className={labelClass}>
-              ย้าย {noteScope} ไปที่สำรับ
+              {t(`ย้าย ${noteScope} ไปที่สำรับ`, `Move ${noteScope} to deck`)}
             </label>
             <select
               id={moveId}
@@ -772,7 +941,7 @@ function BulkActions({
               required
             >
               <option value="" disabled>
-                เลือกสำรับ
+                {t('เลือกสำรับ', 'Choose a deck')}
               </option>
               {decks.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -786,14 +955,14 @@ function BulkActions({
             className={primaryButton}
             disabled={busy || !targetDeckId}
           >
-            ย้าย
+            {t('ย้าย', 'Move')}
           </button>
           <button
             type="button"
             className={secondaryButton}
             onClick={() => setMode('idle')}
           >
-            ยกเลิก
+            {t('ยกเลิก', 'Cancel')}
           </button>
         </form>
       )}
@@ -808,14 +977,17 @@ function BulkActions({
         >
           <div className="flex min-w-48 flex-1 flex-col gap-1">
             <label htmlFor={tagsId} className={labelClass}>
-              แท็กของ {noteScope} (คั่นด้วยช่องว่าง)
+              {t(
+                `แท็กของ ${noteScope} (คั่นด้วยช่องว่าง)`,
+                `Tags for ${noteScope} (space-separated)`,
+              )}
             </label>
             <input
               id={tagsId}
               className={fieldClass}
               value={tagInput}
               onChange={(event) => setTagInput(event.target.value)}
-              placeholder="เช่น verb n5"
+              placeholder={t('เช่น verb n5', 'e.g. verb n5')}
               autoComplete="off"
             />
           </div>
@@ -824,7 +996,7 @@ function BulkActions({
             className={primaryButton}
             disabled={busy || parseTags(tagInput).length === 0}
           >
-            เพิ่มแท็ก
+            {t('เพิ่มแท็ก', 'Add tags')}
           </button>
           <button
             type="button"
@@ -832,7 +1004,7 @@ function BulkActions({
             disabled={busy || parseTags(tagInput).length === 0}
             onClick={() => handleTags(true)}
           >
-            ลบแท็ก
+            {t('ลบแท็ก', 'Remove tags')}
           </button>
         </form>
       )}
@@ -840,7 +1012,10 @@ function BulkActions({
       {mode === 'delete' && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-2 text-sm text-foreground">
-            ลบ {noteScope}? การ์ดทุกใบของโน้ตเหล่านี้จะถูกลบด้วย
+            {t(
+              `ลบ ${noteScope}? การ์ดทุกใบของโน้ตเหล่านี้จะถูกลบด้วย`,
+              `Delete ${noteScope}? All cards from these notes will be deleted too.`,
+            )}
           </p>
           <button
             type="button"
@@ -848,14 +1023,14 @@ function BulkActions({
             disabled={busy}
             onClick={() => void handleDelete()}
           >
-            ยืนยันลบ
+            {t('ยืนยันลบ', 'Confirm delete')}
           </button>
           <button
             type="button"
             className={secondaryButton}
             onClick={() => setMode('idle')}
           >
-            ยกเลิก
+            {t('ยกเลิก', 'Cancel')}
           </button>
         </div>
       )}

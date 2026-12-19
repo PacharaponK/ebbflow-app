@@ -12,6 +12,7 @@ import {
 } from '@/features/app-shell/styles'
 import { requestPersistentStorage } from '@/lib/backup'
 import { displayDeckName } from '@/lib/deck-tree'
+import { type Locale, tx, useT } from '@/lib/i18n'
 import { writeBundle } from '@/lib/import/collection'
 import {
   type ColumnRole,
@@ -30,13 +31,31 @@ import { describeResult, errorMessage } from './import-text'
 
 const PREVIEW_ROWS = 5
 
-const NOTE_TYPES: { value: CsvNoteType; label: string }[] = [
-  { value: 'basic', label: 'พื้นฐาน' },
-  { value: 'basic-reversed', label: 'พื้นฐาน + กลับด้าน' },
-  { value: 'cloze', label: 'เติมคำ' },
-]
+const NOTE_TYPES_BY_LOCALE: Record<Locale, { value: CsvNoteType; label: string }[]> = {
+  th: [
+    { value: 'basic', label: 'พื้นฐาน' },
+    { value: 'basic-reversed', label: 'พื้นฐาน + กลับด้าน' },
+    { value: 'cloze', label: 'เติมคำ' },
+  ],
+  en: [
+    { value: 'basic', label: 'Basic' },
+    { value: 'basic-reversed', label: 'Basic + Reversed' },
+    { value: 'cloze', label: 'Cloze' },
+  ],
+}
 
-function roleLabels(noteType: CsvNoteType): Record<ColumnRole, string> {
+function roleLabels(noteType: CsvNoteType, locale: Locale): Record<ColumnRole, string> {
+  if (locale === 'en') {
+    return noteType === 'cloze'
+      ? {
+          front: 'Text',
+          back: 'Extra info',
+          tags: 'Tags',
+          deck: 'Deck',
+          skip: 'Skip',
+        }
+      : { front: 'Front', back: 'Back', tags: 'Tags', deck: 'Deck', skip: 'Skip' }
+  }
   return noteType === 'cloze'
     ? {
         front: 'ข้อความ',
@@ -53,10 +72,12 @@ interface Loaded {
   file: DelimitedFile
 }
 
-const stem = (name: string) => name.replace(/\.[^.]+$/, '').trim() || 'นำเข้า'
+const stem = (name: string, locale: Locale) =>
+  name.replace(/\.[^.]+$/, '').trim() || tx(locale, 'นำเข้า', 'Imported')
 
 /** Import notes from a CSV or tab-separated file, with a choice of what each column is. */
 export function CsvImportSection() {
+  const { locale, t } = useT()
   const headingId = useId()
   const navigate = useNavigate()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -89,9 +110,9 @@ export function CsvImportSection() {
         }),
       }
     } catch (err) {
-      return { error: errorMessage(err) }
+      return { error: errorMessage(err, locale) }
     }
-  }, [loaded, stored, roles, skipFirstRow, noteType, deckName])
+  }, [loaded, stored, roles, skipFirstRow, noteType, deckName, locale])
 
   async function handlePick(picked: File) {
     try {
@@ -104,10 +125,10 @@ export function CsvImportSection() {
       setNoteType(
         guessNoteType(file.rows.slice(header ? 1 : 0), guessed.indexOf('front')),
       )
-      setDeckName(stem(picked.name))
+      setDeckName(stem(picked.name, locale))
     } catch (err) {
       setLoaded(null)
-      toast.error(errorMessage(err))
+      toast.error(errorMessage(err, locale))
     }
   }
 
@@ -130,20 +151,31 @@ export function CsvImportSection() {
       const firstDeck = plan.ok.bundle.decks[0]
       const target = firstDeck ? result.deckIds.get(firstDeck.id) : undefined
       setLoaded(null)
-      toast.success(`นำเข้า ${plan.ok.noteCount} โน้ตแล้ว`, describeResult(result), {
-        durationMs: 10_000,
-        ...(target && {
-          action: { label: 'เปิดสำรับ', onClick: () => navigate(`/app/decks/${target}`) },
-        }),
-      })
+      toast.success(
+        t(
+          `นำเข้า ${plan.ok.noteCount} โน้ตแล้ว`,
+          `Imported ${plan.ok.noteCount} ${plan.ok.noteCount === 1 ? 'note' : 'notes'}`,
+        ),
+        describeResult(result, locale),
+        {
+          durationMs: 10_000,
+          ...(target && {
+            action: {
+              label: t('เปิดสำรับ', 'Open deck'),
+              onClick: () => navigate(`/app/decks/${target}`),
+            },
+          }),
+        },
+      )
     } catch (err) {
-      toast.error(errorMessage(err))
+      toast.error(errorMessage(err, locale))
     } finally {
       setBusy(false)
     }
   }
 
-  const labels = roleLabels(noteType)
+  const labels = roleLabels(noteType, locale)
+  const noteTypes = NOTE_TYPES_BY_LOCALE[locale]
   const rows = loaded ? loaded.file.rows : []
   const width = Math.max(0, ...rows.map((row) => row.length))
   const previewRows = rows.slice(
@@ -151,19 +183,22 @@ export function CsvImportSection() {
     (skipFirstRow ? 1 : 0) + PREVIEW_ROWS,
   )
   const ok = plan && 'ok' in plan ? plan.ok : null
+  const dataRowCount = rows.length - (skipFirstRow ? 1 : 0)
 
   return (
     <section aria-labelledby={headingId} className={panelClass}>
       <h2 id={headingId} className="font-display text-2xl font-bold tracking-tight">
-        นำเข้าจากไฟล์ CSV
+        {t('นำเข้าจากไฟล์ CSV', 'Import from CSV')}
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        ไฟล์ตาราง (.csv) หรือไฟล์ข้อความที่แยกคอลัมน์ด้วยแท็บ หนึ่งแถวคือหนึ่งโน้ต ส่งออกได้จาก Excel,
-        Google Sheets, Quizlet และ Anki
+        {t(
+          'ไฟล์ตาราง (.csv) หรือไฟล์ข้อความที่แยกคอลัมน์ด้วยแท็บ หนึ่งแถวคือหนึ่งโน้ต ส่งออกได้จาก Excel, Google Sheets, Quizlet และ Anki',
+          'A spreadsheet (.csv) or tab-separated text file — one row per note. Exportable from Excel, Google Sheets, Quizlet, and Anki.',
+        )}
       </p>
       <div className="mt-5">
         <FilePicker
-          label="เลือกไฟล์ CSV"
+          label={t('เลือกไฟล์ CSV', 'Choose CSV file')}
           accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values"
           disabled={busy}
           onPick={(picked) => void handlePick(picked)}
@@ -175,19 +210,22 @@ export function CsvImportSection() {
           <p className="font-semibold break-all">
             {loaded.fileName}
             <span className="ml-2 text-sm font-normal text-muted-foreground">
-              {rows.length - (skipFirstRow ? 1 : 0)} แถว
+              {t(
+                `${dataRowCount} แถว`,
+                `${dataRowCount} ${dataRowCount === 1 ? 'row' : 'rows'}`,
+              )}
             </span>
           </p>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <span className={labelClass}>ชนิดโน้ต</span>
+              <span className={labelClass}>{t('ชนิดโน้ต', 'Note type')}</span>
               <select
                 className={fieldClass}
                 value={noteType}
                 onChange={(event) => setNoteType(event.target.value as CsvNoteType)}
               >
-                {NOTE_TYPES.map((option) => (
+                {noteTypes.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
@@ -196,7 +234,7 @@ export function CsvImportSection() {
             </label>
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${headingId}-deck`} className={labelClass}>
-                เพิ่มลงในสำรับ
+                {t('เพิ่มลงในสำรับ', 'Add to deck')}
               </label>
               <input
                 id={`${headingId}-deck`}
@@ -217,7 +255,10 @@ export function CsvImportSection() {
                 id={`${headingId}-deck-hint`}
                 className="text-xs text-muted-foreground"
               >
-                ถ้ามีสำรับชื่อนี้อยู่แล้ว การ์ดจะถูกเพิ่มเข้าไปในสำรับนั้น ใช้ :: เพื่อสร้างสำรับย่อย
+                {t(
+                  'ถ้ามีสำรับชื่อนี้อยู่แล้ว การ์ดจะถูกเพิ่มเข้าไปในสำรับนั้น ใช้ :: เพื่อสร้างสำรับย่อย',
+                  'Cards are added into any existing deck with this name. Use :: for subdecks.',
+                )}
               </span>
             </div>
           </div>
@@ -229,12 +270,12 @@ export function CsvImportSection() {
               onChange={(event) => setSkipFirstRow(event.target.checked)}
               className="size-4 accent-primary"
             />
-            แถวแรกเป็นชื่อคอลัมน์ (ไม่นำเข้า)
+            {t('แถวแรกเป็นชื่อคอลัมน์ (ไม่นำเข้า)', 'First row is column headers (skip it)')}
           </label>
 
           <div>
             <p className={labelClass} id={`${headingId}-columns`}>
-              แต่ละคอลัมน์คืออะไร
+              {t('แต่ละคอลัมน์คืออะไร', 'Map each column')}
             </p>
             <div className="mt-2 overflow-x-auto rounded-2xl border border-border">
               <table
@@ -246,7 +287,7 @@ export function CsvImportSection() {
                     {Array.from({ length: width }, (_, index) => (
                       <th key={index} scope="col" className="p-2 font-normal">
                         <label className="sr-only" htmlFor={`${headingId}-col-${index}`}>
-                          คอลัมน์ที่ {index + 1}
+                          {t(`คอลัมน์ที่ ${index + 1}`, `Column ${index + 1}`)}
                         </label>
                         <select
                           id={`${headingId}-col-${index}`}
@@ -294,19 +335,25 @@ export function CsvImportSection() {
             ) : ok ? (
               <ul className="flex flex-col gap-1">
                 <li className="font-semibold">
-                  จะเพิ่ม {ok.noteCount} โน้ต ({ok.cardCount} การ์ด)
+                  {t(
+                    `จะเพิ่ม ${ok.noteCount} โน้ต (${ok.cardCount} การ์ด)`,
+                    `Will add ${ok.noteCount} ${ok.noteCount === 1 ? 'note' : 'notes'} (${ok.cardCount} ${ok.cardCount === 1 ? 'card' : 'cards'})`,
+                  )}
                 </li>
                 {ok.duplicates > 0 && (
                   <li className="text-muted-foreground">
-                    ข้าม {ok.duplicates} แถวที่มีด้านหน้าซ้ำกับโน้ตที่มีอยู่แล้ว
+                    {t(
+                      `ข้าม ${ok.duplicates} แถวที่มีด้านหน้าซ้ำกับโน้ตที่มีอยู่แล้ว`,
+                      `Skipping ${ok.duplicates} duplicate ${ok.duplicates === 1 ? 'row' : 'rows'} matching existing notes`,
+                    )}
                   </li>
                 )}
                 {ok.incomplete.length > 0 && (
                   <li className="text-muted-foreground">
-                    ข้าม {ok.incomplete.length} แถวที่ข้อมูลไม่ครบ (แถวที่{' '}
-                    {ok.incomplete.slice(0, 5).join(', ')}
-                    {ok.incomplete.length > 5 ? ' …' : ''})
-                    {noteType === 'cloze' ? ' ข้อความต้องมีคำที่ซ่อนด้วย {{c1::…}}' : ''}
+                    {t(
+                      `ข้าม ${ok.incomplete.length} แถวที่ข้อมูลไม่ครบ (แถวที่ ${ok.incomplete.slice(0, 5).join(', ')}${ok.incomplete.length > 5 ? ' …' : ''})${noteType === 'cloze' ? ' ข้อความต้องมีคำที่ซ่อนด้วย {{c1::…}}' : ''}`,
+                      `Skipping ${ok.incomplete.length} incomplete ${ok.incomplete.length === 1 ? 'row' : 'rows'} (rows ${ok.incomplete.slice(0, 5).join(', ')}${ok.incomplete.length > 5 ? ' …' : ''})${noteType === 'cloze' ? ' — text must contain {{c1::…}}' : ''}`,
+                    )}
                   </li>
                 )}
               </ul>
@@ -321,10 +368,15 @@ export function CsvImportSection() {
               disabled={busy || !ok || ok.noteCount === 0}
             >
               <Upload className="size-4" aria-hidden="true" />
-              {busy ? 'กำลังนำเข้า…' : `นำเข้า ${ok?.noteCount ?? 0} โน้ต`}
+              {busy
+                ? t('กำลังนำเข้า…', 'Importing…')
+                : t(
+                    `นำเข้า ${ok?.noteCount ?? 0} โน้ต`,
+                    `Import ${ok?.noteCount ?? 0} ${ok?.noteCount === 1 ? 'note' : 'notes'}`,
+                  )}
             </button>
             <button type="button" className={ghostButton} onClick={() => setLoaded(null)}>
-              ยกเลิก
+              {t('ยกเลิก', 'Cancel')}
             </button>
           </div>
         </div>

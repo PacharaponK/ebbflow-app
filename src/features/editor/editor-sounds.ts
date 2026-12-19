@@ -1,4 +1,5 @@
 import { Node, type Editor } from '@tiptap/react'
+import { t } from '@/lib/i18n'
 import { isSoundName, playSounds, SOUND_REF, storeSound } from '@/lib/media'
 import { toast } from '@/lib/toast'
 import { pickFiles } from './pick-files'
@@ -52,7 +53,7 @@ export const StoredSound = Node.create({
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'rounded-full bg-secondary px-2 text-sm'
-      button.textContent = '▶ เล่นเสียง'
+      button.textContent = `▶ ${t('เล่นเสียง', 'Play audio')}`
       button.addEventListener('click', () => playSounds([node.attrs.name]))
       return { dom: button }
     },
@@ -69,7 +70,11 @@ export function pickSound(editor: Editor) {
       if (!editor.isDestroyed)
         editor.chain().focus().insertContent({ type: 'sound', attrs: { name } }).run()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'เพิ่มเสียงไม่สำเร็จ')
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t('เพิ่มเสียงไม่สำเร็จ', 'Could not add audio'),
+      )
     }
   })
 }

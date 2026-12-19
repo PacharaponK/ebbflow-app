@@ -1,19 +1,6 @@
-import type { QueueCounts } from '@/scheduler/queue'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-
-const ITEMS = [
-  { key: 'new', label: 'ใหม่', className: 'bg-state-new/12 text-state-new-ink' },
-  {
-    key: 'learning',
-    label: 'กำลังเรียน',
-    className: 'bg-state-learn/15 text-state-learn-ink',
-  },
-  {
-    key: 'review',
-    label: 'ทบทวน',
-    className: 'bg-state-review/15 text-state-review-ink',
-  },
-] as const
+import type { QueueCounts } from '@/scheduler/queue'
 
 /** Today's new / learning / review counts as coloured pills. */
 export function DueCounts({
@@ -23,9 +10,31 @@ export function DueCounts({
   counts: QueueCounts
   className?: string
 }) {
+  const { t } = useT()
+  const items = [
+    {
+      key: 'new',
+      label: t('ใหม่', 'New'),
+      className: 'bg-state-new/12 text-state-new-ink',
+    },
+    {
+      key: 'learning',
+      label: t('กำลังเรียน', 'Learning'),
+      className: 'bg-state-learn/15 text-state-learn-ink',
+    },
+    {
+      key: 'review',
+      label: t('ทบทวน', 'Review'),
+      className: 'bg-state-review/15 text-state-review-ink',
+    },
+  ] as const
+
   return (
-    <ul className={cn('flex flex-wrap gap-2', className)} aria-label="การ์ดที่ต้องทบทวนวันนี้">
-      {ITEMS.map((item) => (
+    <ul
+      className={cn('flex flex-wrap gap-2', className)}
+      aria-label={t('การ์ดที่ต้องทบทวนวันนี้', 'Cards due today')}
+    >
+      {items.map((item) => (
         <li
           key={item.key}
           className={cn(

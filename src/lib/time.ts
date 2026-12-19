@@ -1,3 +1,5 @@
+import { getLocale, type Locale } from './i18n'
+
 export const MINUTE_MS = 60_000
 export const HOUR_MS = 60 * MINUTE_MS
 export const DAY_MS = 24 * HOUR_MS
@@ -20,25 +22,34 @@ export function nextLearningDayStart(dayStart: number): number {
   return next.getTime()
 }
 
-/** Short Thai label for an interval, as shown on the answer buttons: "10 นาที", "3 วัน". */
-export function formatInterval(ms: number): string {
+/** Short label for an interval, as shown on the answer buttons: "10 นาที" / "10m", "3 วัน" / "3d". */
+export function formatInterval(ms: number, locale: Locale = getLocale()): string {
   const minutes = Math.max(1, Math.round(ms / MINUTE_MS))
-  if (minutes < 60) return `${minutes} นาที`
+  if (minutes < 60) return locale === 'en' ? `${minutes}m` : `${minutes} นาที`
   const hours = Math.round(ms / HOUR_MS)
-  if (hours < 24) return `${hours} ชม.`
+  if (hours < 24) return locale === 'en' ? `${hours}h` : `${hours} ชม.`
   const days = Math.round(ms / DAY_MS)
-  if (days < 30) return `${days} วัน`
-  if (days < 365) return `${trimmed(days / 30)} เดือน`
-  return `${trimmed(days / 365)} ปี`
+  if (days < 30) return locale === 'en' ? `${days}d` : `${days} วัน`
+  if (days < 365) {
+    const months = trimmed(days / 30)
+    return locale === 'en' ? `${months}mo` : `${months} เดือน`
+  }
+  const years = trimmed(days / 365)
+  return locale === 'en' ? `${years}y` : `${years} ปี`
 }
 
-/** How long something took: "1 ชม. 5 นาที", "45 วินาที". */
-export function formatDuration(ms: number): string {
+/** How long something took: "1 ชม. 5 นาที" / "1h 5m", "45 วินาที" / "45s". */
+export function formatDuration(ms: number, locale: Locale = getLocale()): string {
   const minutes = Math.round(ms / MINUTE_MS)
-  if (ms < MINUTE_MS) return `${Math.round(ms / 1000)} วินาที`
-  if (minutes < 60) return `${minutes} นาที`
+  if (ms < MINUTE_MS) {
+    const secs = Math.round(ms / 1000)
+    return locale === 'en' ? `${secs}s` : `${secs} วินาที`
+  }
+  if (minutes < 60) return locale === 'en' ? `${minutes}m` : `${minutes} นาที`
+  const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  return `${Math.floor(minutes / 60)} ชม.${rest ? ` ${rest} นาที` : ''}`
+  if (locale === 'en') return `${hours}h${rest ? ` ${rest}m` : ''}`
+  return `${hours} ชม.${rest ? ` ${rest} นาที` : ''}`
 }
 
 function trimmed(value: number): string {

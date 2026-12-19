@@ -1,6 +1,7 @@
 import { decompress } from 'fzstd'
 import { unzipSync } from 'fflate'
 import type { Database, SqlJsStatic, SqlValue } from 'sql.js'
+import { t } from '@/lib/i18n'
 import {
   type Card,
   type CardMemory,
@@ -201,7 +202,12 @@ async function openPackage(data: Uint8Array) {
     // Media can be hundreds of MB of sound: unpack only what is needed, when it is needed.
     zip = unzipSync(data, { filter: (file) => PACKAGE_FILES.has(file.name) })
   } catch {
-    throw new AnkiImportError('ไฟล์นี้ไม่ใช่สำรับของ Anki (.apkg) หรือไฟล์เสียหาย')
+    throw new AnkiImportError(
+      t(
+        'ไฟล์นี้ไม่ใช่สำรับของ Anki (.apkg) หรือไฟล์เสียหาย',
+        'This file is not a valid Anki package (.apkg) or is corrupted.',
+      ),
+    )
   }
   const metaFile = zip.meta
   // meta.version: 1 and 2 are the older layouts, 3 compresses everything with zstd.
@@ -240,8 +246,14 @@ async function openPackage(data: Uint8Array) {
   if (!collection) {
     throw new AnkiImportError(
       zip['collection.anki21b']
-        ? 'สำรับนี้มาจาก Anki รุ่นที่ใหม่เกินกว่าจะอ่านได้ ลองส่งออกใหม่โดยเลือก "รองรับ Anki รุ่นเก่า"'
-        : 'ไฟล์นี้ไม่ใช่สำรับของ Anki (.apkg) หรือไฟล์เสียหาย',
+        ? t(
+            'สำรับนี้มาจาก Anki รุ่นที่ใหม่เกินกว่าจะอ่านได้ ลองส่งออกใหม่โดยเลือก "รองรับ Anki รุ่นเก่า"',
+            'This deck is from a newer Anki format that cannot be read yet. Try exporting again with "Support older Anki versions".',
+          )
+        : t(
+            'ไฟล์นี้ไม่ใช่สำรับของ Anki (.apkg) หรือไฟล์เสียหาย',
+            'This file is not a valid Anki package (.apkg) or is corrupted.',
+          ),
     )
   }
 
@@ -579,7 +591,12 @@ export async function readAnkiPackage(
     replaceAnkiCollation(database)
     database.exec('select count(*) from notes')
   } catch {
-    throw new AnkiImportError('อ่านข้อมูลในสำรับนี้ไม่ได้ ไฟล์อาจเสียหาย')
+    throw new AnkiImportError(
+      t(
+        'อ่านข้อมูลในสำรับนี้ไม่ได้ ไฟล์อาจเสียหาย',
+        'Could not read the data in this deck. The file may be corrupted.',
+      ),
+    )
   }
 
   try {
@@ -659,7 +676,7 @@ export async function readAnkiPackage(
       : {
           id: ANKI_CONFIG_ID,
           ...DEFAULT_DECK_CONFIG,
-          name: 'นำเข้าจาก Anki',
+          name: t('นำเข้าจาก Anki', 'Imported from Anki'),
           fsrsVersion: 'FSRS-6',
           updatedAt: 0,
         }

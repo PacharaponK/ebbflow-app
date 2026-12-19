@@ -14,38 +14,39 @@ import {
 import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
 import { DueCounts } from '@/features/decks/DueCounts'
 import { renderCloze } from '@/lib/cloze'
+import { displayDeckName } from '@/lib/deck-tree'
 import { isBlankHtml } from '@/lib/html'
+import { type Locale, useT } from '@/lib/i18n'
 import { playSounds, soundNamesIn, stopSounds } from '@/lib/media'
 import { modKeyLabel } from '@/lib/platform'
 import { formatInterval } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
 import { type ReviewSession, useReviewSession } from './use-review-session'
-import { displayDeckName } from '@/lib/deck-tree'
 
 const RATING_BUTTONS = [
   {
     rating: Rating.Again,
     key: '1',
-    label: 'อีกครั้ง',
+    label: { th: 'อีกครั้ง', en: 'Again' },
     className: 'border-state-relearn/40 hover:bg-state-relearn/10 text-state-relearn-ink',
   },
   {
     rating: Rating.Hard,
     key: '2',
-    label: 'ยาก',
+    label: { th: 'ยาก', en: 'Hard' },
     className: 'border-state-learn/50 hover:bg-state-learn/10 text-state-learn-ink',
   },
   {
     rating: Rating.Good,
     key: '3',
-    label: 'ดี',
+    label: { th: 'ดี', en: 'Good' },
     className: 'border-state-review/50 hover:bg-state-review/10 text-state-review-ink',
   },
   {
     rating: Rating.Easy,
     key: '4',
-    label: 'ง่าย',
+    label: { th: 'ง่าย', en: 'Easy' },
     className: 'border-state-new/40 hover:bg-state-new/10 text-state-new-ink',
   },
 ] as const
@@ -57,11 +58,19 @@ const KEY_TO_RATING: Record<string, Rating> = {
   '4': Rating.Easy,
 }
 
-const STATE_LABELS: Record<CardState, string> = {
-  [CardState.New]: 'การ์ดใหม่',
-  [CardState.Learning]: 'กำลังเรียน',
-  [CardState.Review]: 'ทบทวน',
-  [CardState.Relearning]: 'เรียนซ้ำ',
+const STATE_LABELS_BY_LOCALE: Record<Locale, Record<CardState, string>> = {
+  th: {
+    [CardState.New]: 'การ์ดใหม่',
+    [CardState.Learning]: 'กำลังเรียน',
+    [CardState.Review]: 'ทบทวน',
+    [CardState.Relearning]: 'เรียนซ้ำ',
+  },
+  en: {
+    [CardState.New]: 'New',
+    [CardState.Learning]: 'Learning',
+    [CardState.Review]: 'Review',
+    [CardState.Relearning]: 'Relearning',
+  },
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -74,8 +83,6 @@ function isTypingTarget(target: EventTarget | null): boolean {
     target.isContentEditable
   )
 }
-
-const EMPTY_FIELD = '<p>(ไม่มีเนื้อหา)</p>'
 
 interface CardSides {
   /** Shown before the answer is revealed. */
@@ -93,7 +100,7 @@ interface CardSides {
  * A card's sides. Basic: ordinal 0 asks Front, ordinal 1 (reverse) asks Back. Cloze:
  * ordinal n blanks cloze n, and the answer is the note's extra text.
  */
-function cardSides(card: Card, note: Note | undefined): CardSides {
+function cardSides(card: Card, note: Note | undefined, locale: Locale): CardSides {
   if (note?.type === 'cloze') {
     const text = note.fields.Text ?? ''
     return {
@@ -101,7 +108,7 @@ function cardSides(card: Card, note: Note | undefined): CardSides {
       revealedPrompt: renderCloze(text, card.ordinal, 'back'),
       answer: note.fields.Extra ?? '',
       answerOptional: true,
-      sideLabel: `ช่องที่ ${card.ordinal}`,
+      sideLabel: locale === 'en' ? `Cloze ${card.ordinal}` : `ช่องที่ ${card.ordinal}`,
     }
   }
   const front = note?.fields.Front ?? ''
@@ -113,7 +120,7 @@ function cardSides(card: Card, note: Note | undefined): CardSides {
     revealedPrompt: prompt,
     answer: reverse ? front : back,
     answerOptional: false,
-    sideLabel: reverse ? 'ด้านกลับ' : null,
+    sideLabel: reverse ? (locale === 'en' ? 'Reversed' : 'ด้านกลับ') : null,
   }
 }
 
@@ -123,6 +130,7 @@ export function ReviewPage() {
 }
 
 function ReviewScreen({ deckId }: { deckId: string }) {
+  const { t } = useT()
   const session = useReviewSession(deckId)
   const { data, current, revealed, reveal, rate, undo, canUndo } = session
   const hasInteractedRef = useRef(false)
@@ -150,7 +158,6 @@ function ReviewScreen({ deckId }: { deckId: string }) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (isTypingTarget(event.target)) return
-      // The card info dialog has the keyboard while it is open.
       if (document.querySelector('dialog[open]')) return
       const mod = event.ctrlKey || event.metaKey
 
@@ -171,7 +178,6 @@ function ReviewScreen({ deckId }: { deckId: string }) {
       if (event.key === ' ' || event.code === 'Space') {
         if (!current) return
         event.preventDefault()
-        // Stop a focused button from also being clicked when Space is released.
         if (event.target instanceof HTMLButtonElement) event.target.blur()
         if (event.repeat) return
         if (revealed) void handleRate(Rating.Good)
@@ -194,14 +200,20 @@ function ReviewScreen({ deckId }: { deckId: string }) {
   return (
     <>
       <Seo
-        title={deck ? `ทบทวน · ${displayDeckName(deck.name)}` : 'ทบทวน'}
-        description="เซสชันทบทวนแฟลชการ์ดด้วย FSRS"
+        title={
+          deck
+            ? `${t('ทบทวน', 'Review')} · ${displayDeckName(deck.name)}`
+            : t('ทบทวน', 'Review')
+        }
+        description={t('เซสชันทบทวนแฟลชการ์ดด้วย FSRS', 'FSRS flashcard review session')}
         noindex
       />
       <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-5 pb-6 sm:px-10 sm:py-10">
         {data === undefined ? (
           <div aria-busy="true" className="flex flex-1 flex-col gap-6">
-            <span className="sr-only">กำลังเตรียมเซสชันทบทวน…</span>
+            <span className="sr-only">
+              {t('กำลังเตรียมเซสชันทบทวน…', 'Preparing review session…')}
+            </span>
             <div className="flex items-center justify-between gap-3">
               <div className="h-8 w-44 animate-pulse rounded-full bg-muted" />
               <div className="h-7 w-40 animate-pulse rounded-full bg-muted" />
@@ -215,12 +227,14 @@ function ReviewScreen({ deckId }: { deckId: string }) {
           </div>
         ) : data === null ? (
           <div className={panelClass}>
-            <h1 className="font-display text-3xl font-bold tracking-tight">ไม่พบสำรับนี้</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight">
+              {t('ไม่พบสำรับนี้', 'Deck not found')}
+            </h1>
             <p className="mt-2 text-muted-foreground">
-              {session.error ?? 'สำรับอาจถูกลบไปแล้ว'}
+              {session.error ?? t('สำรับอาจถูกลบไปแล้ว', 'This deck may have been deleted.')}
             </p>
             <Link to="/app" className={`${primaryButton} mt-6`}>
-              กลับไปที่สำรับการ์ด
+              {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
             </Link>
           </div>
         ) : (
@@ -257,6 +271,7 @@ function ReviewBody({
   onUndo: () => Promise<void>
   onInfo: () => void
 }) {
+  const { t } = useT()
   const { data, queue, current, previews, revealed, canUndo, error } = session
   if (!data || !queue) return null
   const { deck } = data
@@ -266,10 +281,14 @@ function ReviewBody({
     <>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Link to="/app" className={`${ghostButton} -ml-3`} aria-label="กลับ ไปที่สำรับการ์ด">
+          <Link
+            to="/app"
+            className={`${ghostButton} -ml-3`}
+            aria-label={t('กลับ ไปที่สำรับการ์ด', 'Back to decks')}
+          >
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span className="text-xs sm:hidden" aria-hidden="true">
-              กลับ
+              {t('กลับ', 'Back')}
             </span>
           </Link>
           <h1 className="truncate font-display text-2xl font-bold tracking-tight">
@@ -284,10 +303,10 @@ function ReviewBody({
               className={cn(ghostButton, 'max-sm:px-2.5')}
               onClick={onInfo}
               aria-keyshortcuts="I"
-              title="ข้อมูลการ์ด (I)"
+              title={t('ข้อมูลการ์ด (I)', 'Card info (I)')}
             >
               <Info className="size-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">ข้อมูลการ์ด</span>
+              <span className="max-sm:sr-only">{t('ข้อมูลการ์ด', 'Card info')}</span>
             </button>
           )}
           <button
@@ -295,10 +314,10 @@ function ReviewBody({
             className={cn(ghostButton, 'max-sm:px-2.5')}
             onClick={() => void onUndo()}
             disabled={!canUndo}
-            title={`เลิกทำ (${modKey}+Z)`}
+            title={`${t('เลิกทำ', 'Undo')} (${modKey}+Z)`}
           >
             <Undo2 className="size-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">เลิกทำ</span>
+            <span className="max-sm:sr-only">{t('เลิกทำ', 'Undo')}</span>
           </button>
         </div>
       </header>
@@ -330,18 +349,18 @@ function ReviewBody({
   )
 }
 
-/**
- * Today's progress in this deck: answers given out of answers given plus cards left. A card
- * answered Again stays in the queue, but its answer still counts, so the bar only moves on.
- */
 function ReviewProgress({ done, remaining }: { done: number; remaining: number }) {
+  const { t } = useT()
   const total = done + remaining
   if (total === 0) return null
   return (
     <div className="mt-4 flex items-center gap-3">
       <progress
-        aria-label="ความคืบหน้าวันนี้"
-        aria-valuetext={`ตอบแล้ว ${done} ครั้ง เหลือ ${remaining} การ์ด`}
+        aria-label={t('ความคืบหน้าวันนี้', "Today's progress")}
+        aria-valuetext={t(
+          `ตอบแล้ว ${done} ครั้ง เหลือ ${remaining} การ์ด`,
+          `${done} answered, ${remaining} remaining`,
+        )}
         value={done}
         max={total}
         className="h-2 flex-1 appearance-none overflow-hidden rounded-full border-0 bg-muted [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-state-review [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-state-review [&::-webkit-progress-value]:transition-[width] [&::-webkit-progress-value]:duration-300 motion-reduce:[&::-webkit-progress-value]:transition-none"
@@ -350,7 +369,7 @@ function ReviewProgress({ done, remaining }: { done: number; remaining: number }
         aria-hidden="true"
         className="shrink-0 text-xs text-muted-foreground tabular-nums"
       >
-        ตอบแล้ว {done} · เหลือ {remaining}
+        {t(`ตอบแล้ว ${done} · เหลือ ${remaining}`, `Done ${done} · Left ${remaining}`)}
       </p>
     </div>
   )
@@ -375,9 +394,12 @@ function CardView({
   onReveal: () => void
   onRate: (rating: Rating) => void
 }) {
+  const { locale, t } = useT()
+  const emptyField = `<p>(${t('ไม่มีเนื้อหา', 'empty')})</p>`
   const { prompt, revealedPrompt, answer, answerOptional, sideLabel } = cardSides(
     card,
     note,
+    locale,
   )
   const showAnswer = !(answerOptional && isBlankHtml(answer))
   const promptRef = useRef<HTMLDivElement>(null)
@@ -387,7 +409,6 @@ function CardView({
 
   useEffect(() => {
     if (revealed) {
-      // A cloze with no extra text has no answer block: focus the filled-in prompt.
       const target = answerRef.current ?? promptRef.current
       target?.focus()
     } else if (hasInteractedRef.current) {
@@ -395,8 +416,6 @@ function CardView({
     }
   }, [revealed, hasInteractedRef])
 
-  // Sounds play by themselves like in Anki: the question's when the card shows, the
-  // answer's when it is revealed. R plays the side again.
   const questionSounds = soundNamesIn(prompt).join('\n')
   const answerSounds = revealed && showAnswer ? soundNamesIn(answer).join('\n') : ''
   const hasSounds = questionSounds !== '' || answerSounds !== ''
@@ -425,11 +444,11 @@ function CardView({
   return (
     <div className="mt-4 flex flex-1 flex-col sm:mt-6">
       <article
-        aria-label="การ์ดปัจจุบัน"
+        aria-label={t('การ์ดปัจจุบัน', 'Current card')}
         className={`${panelClass} flex min-h-64 flex-1 flex-col sm:min-h-72 sm:p-10`}
       >
         <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-          {STATE_LABELS[card.state]}
+          {STATE_LABELS_BY_LOCALE[locale][card.state]}
           {sideLabel && ` · ${sideLabel}`}
         </p>
         <RichContent
@@ -437,7 +456,7 @@ function CardView({
           tabIndex={-1}
           data-testid="card-prompt"
           className="mt-4 font-display text-2xl leading-snug break-words text-foreground focus:outline-none sm:text-3xl"
-          html={isBlankHtml(prompt) ? EMPTY_FIELD : revealed ? revealedPrompt : prompt}
+          html={isBlankHtml(prompt) ? emptyField : revealed ? revealedPrompt : prompt}
         />
         <div aria-live="polite">
           {revealed && showAnswer && (
@@ -448,7 +467,7 @@ function CardView({
                 tabIndex={-1}
                 data-testid="card-answer"
                 className="text-lg leading-relaxed break-words text-foreground focus:outline-none sm:text-xl"
-                html={isBlankHtml(answer) ? EMPTY_FIELD : answer}
+                html={isBlankHtml(answer) ? emptyField : answer}
               />
             </>
           )}
@@ -459,10 +478,12 @@ function CardView({
         {revealed ? (
           <>
             <fieldset className="grid grid-cols-4 gap-2 sm:gap-3">
-              <legend className="sr-only">ให้คะแนนความจำ</legend>
+              <legend className="sr-only">
+                {t('ให้คะแนนความจำ', 'Rate your recall')}
+              </legend>
               {RATING_BUTTONS.map((button) => {
                 const interval = previews
-                  ? formatInterval(previews[button.rating].intervalMs)
+                  ? formatInterval(previews[button.rating].intervalMs, locale)
                   : ''
                 return (
                   <button
@@ -475,9 +496,8 @@ function CardView({
                       button.className,
                     )}
                   >
-                    {/* Read as "word, interval": the interval only sits on top visually. */}
                     <span className="text-base font-bold whitespace-nowrap">
-                      {button.label}
+                      {button.label[locale]}
                     </span>{' '}
                     <span className="order-first text-xs font-medium whitespace-nowrap">
                       {interval}
@@ -492,10 +512,12 @@ function CardView({
                 )
               })}
             </fieldset>
-            {/* Keyboard help only where there is likely a keyboard: not on phones or tablets. */}
             <p className="mt-2.5 text-center text-xs text-ink-faint pointer-coarse:hidden">
-              กด 1–4 เพื่อให้คะแนน · Space แทน &quot;ดี&quot; · {modKey}+Z เลิกทำ
-              {hasSounds && ' · R เล่นเสียงอีกครั้ง'}
+              {t(
+                `กด 1–4 เพื่อให้คะแนน · Space แทน "ดี" · ${modKey}+Z เลิกทำ`,
+                `Press 1–4 to rate · Space for "Good" · ${modKey}+Z undo`,
+              )}
+              {hasSounds && t(' · R เล่นเสียงอีกครั้ง', ' · R replay audio')}
             </p>
           </>
         ) : (
@@ -506,7 +528,7 @@ function CardView({
             aria-keyshortcuts="Space"
             className={`${primaryButton} w-full py-3.5 text-base`}
           >
-            แสดงคำตอบ
+            {t('แสดงคำตอบ', 'Show answer')}
             <kbd className="rounded-md bg-primary-foreground/15 px-1.5 font-mono text-xs pointer-coarse:hidden">
               Space
             </kbd>
@@ -524,27 +546,35 @@ function DoneView({
   session: ReviewSession
   onUndo: () => Promise<void>
 }) {
+  const { locale, t } = useT()
   const { data, queue, canUndo, sessionNow } = session
   if (!data || !queue) return null
   const { deck } = data
   const addCardsLink = (
     <Link to={`/app/decks/${deck.id}`} className={secondaryButton}>
       <Plus className="size-4" aria-hidden="true" />
-      เพิ่มการ์ด
+      {t('เพิ่มการ์ด', 'Add cards')}
     </Link>
   )
   const undoButton = canUndo && (
     <button type="button" className={secondaryButton} onClick={() => void onUndo()}>
       <Undo2 className="size-4" aria-hidden="true" />
-      เลิกทำ
+      {t('เลิกทำ', 'Undo')}
     </button>
   )
 
   if (data.cards.length === 0) {
     return (
       <div className={`${panelClass} mt-6 text-center`}>
-        <h2 className="font-display text-2xl font-bold tracking-tight">สำรับนี้ยังไม่มีการ์ด</h2>
-        <p className="mt-2 text-muted-foreground">เพิ่มการ์ดก่อน แล้วกลับมาทบทวนที่นี่</p>
+        <h2 className="font-display text-2xl font-bold tracking-tight">
+          {t('สำรับนี้ยังไม่มีการ์ด', 'This deck has no cards yet')}
+        </h2>
+        <p className="mt-2 text-muted-foreground">
+          {t(
+            'เพิ่มการ์ดก่อน แล้วกลับมาทบทวนที่นี่',
+            'Add some cards first, then come back to review.',
+          )}
+        </p>
         <div className="mt-6 flex justify-center">{addCardsLink}</div>
       </div>
     )
@@ -554,14 +584,19 @@ function DoneView({
     const wait = Math.max(0, queue.nextLearningDue - LEARN_AHEAD_MS - sessionNow)
     return (
       <div className={`${panelClass} mt-6 text-center`}>
-        <h2 className="font-display text-2xl font-bold tracking-tight">ทบทวนครบชุดนี้แล้ว</h2>
+        <h2 className="font-display text-2xl font-bold tracking-tight">
+          {t('ทบทวนครบชุดนี้แล้ว', 'Done with this batch')}
+        </h2>
         <p className="mt-2 text-muted-foreground">
-          การ์ดที่กำลังเรียนจะกลับมาในอีก {formatInterval(wait)}
+          {t(
+            `การ์ดที่กำลังเรียนจะกลับมาในอีก ${formatInterval(wait, locale)}`,
+            `Learning cards will be ready again in ${formatInterval(wait, locale)}.`,
+          )}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {undoButton}
           <Link to="/app" className={primaryButton}>
-            กลับไปที่สำรับการ์ด
+            {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
           </Link>
           {addCardsLink}
         </div>
@@ -573,15 +608,18 @@ function DoneView({
     return (
       <div className={`${panelClass} mt-6 text-center`}>
         <h2 className="font-display text-2xl font-bold tracking-tight">
-          ยังไม่มีการ์ดที่ถึงกำหนดทบทวน
+          {t('ยังไม่มีการ์ดที่ถึงกำหนดทบทวน', 'No cards due right now')}
         </h2>
         <p className="mt-2 text-muted-foreground">
-          การ์ดในสำรับนี้ยังไม่ถึงเวลาทบทวนรอบถัดไป กลับมาใหม่เมื่อถึงกำหนด หรือเพิ่มการ์ดใหม่ได้
+          {t(
+            'การ์ดในสำรับนี้ยังไม่ถึงเวลาทบทวนรอบถัดไป กลับมาใหม่เมื่อถึงกำหนด หรือเพิ่มการ์ดใหม่ได้',
+            'None of the cards in this deck are due yet. Come back later or add new cards.',
+          )}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {undoButton}
           <Link to="/app" className={primaryButton}>
-            กลับไปที่สำรับการ์ด
+            {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
           </Link>
           {addCardsLink}
         </div>
@@ -593,15 +631,18 @@ function DoneView({
     <div className={`${panelClass} mt-6 text-center`}>
       <PartyPopper className="mx-auto size-10 text-kage-pink" aria-hidden="true" />
       <h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
-        ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว
+        {t('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว', "Congratulations! You're done for today")}
       </h2>
       <p className="mt-2 text-muted-foreground">
-        วันนี้คุณตอบไปแล้ว {data.todayLogs.length} ครั้ง กลับมาพรุ่งนี้เพื่อทบทวนการ์ดที่ถึงกำหนด
+        {t(
+          `วันนี้คุณตอบไปแล้ว ${data.todayLogs.length} ครั้ง กลับมาพรุ่งนี้เพื่อทบทวนการ์ดที่ถึงกำหนด`,
+          `You completed ${data.todayLogs.length} ${data.todayLogs.length === 1 ? 'review' : 'reviews'} today. Come back tomorrow for due cards.`,
+        )}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         {undoButton}
         <Link to="/app" className={primaryButton}>
-          กลับไปที่สำรับการ์ด
+          {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
         </Link>
         {addCardsLink}
       </div>

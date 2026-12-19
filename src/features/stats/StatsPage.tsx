@@ -5,8 +5,9 @@ import { ScrollBox } from '@/components/ScrollBox'
 import { Seo } from '@/components/Seo'
 import { RATINGS } from '@/db/types'
 import { fieldClass, labelClass, panelClass } from '@/features/app-shell/styles'
-import { RATING_NAMES } from '@/features/cards/labels'
+import { RATING_NAMES_BY_LOCALE } from '@/features/cards/labels'
 import { buildDeckTree, flattenTree, leafName } from '@/lib/deck-tree'
+import { intlLocale, type Locale, tx, useT } from '@/lib/i18n'
 import {
   type Bucket,
   type ButtonGroup,
@@ -32,39 +33,65 @@ import { loadStatsData, useRecall } from './stats-data'
 import { timed, timedAsync } from '@/lib/perf'
 
 const ROLLOVER = DEFAULT_ROLLOVER_HOUR
-const PERIODS = [
-  { days: 30, label: '30 วัน' },
-  { days: 90, label: '3 เดือน' },
-  { days: 365, label: '1 ปี' },
-] as const
+const PERIODS_BY_LOCALE = {
+  th: [
+    { days: 30, label: '30 วัน' },
+    { days: 90, label: '3 เดือน' },
+    { days: 365, label: '1 ปี' },
+  ],
+  en: [
+    { days: 30, label: '30 days' },
+    { days: 90, label: '3 months' },
+    { days: 365, label: '1 year' },
+  ],
+} as const
 
-const REVIEW_SERIES: Series[] = [
-  { key: 'new', name: 'ใหม่', color: 'var(--viz-new)' },
-  { key: 'learning', name: 'กำลังเรียน', color: 'var(--viz-learning)' },
-  { key: 'review', name: 'ทบทวน', color: 'var(--viz-review)' },
-  { key: 'relearning', name: 'เรียนซ้ำ', color: 'var(--viz-relearning)' },
-]
-const FORECAST_SERIES: Series[] = [
-  { key: 'learning', name: 'กำลังเรียน', color: 'var(--viz-learning)' },
-  { key: 'young', name: `ระยะห่างไม่ถึง ${MATURE_DAYS} วัน`, color: 'var(--viz-review)' },
-  { key: 'mature', name: `ระยะห่าง ${MATURE_DAYS} วันขึ้นไป`, color: 'var(--viz-mature)' },
-]
-const BAR: Series[] = [{ key: 'count', name: 'การ์ด', color: 'var(--viz-bar)' }]
-
-const GROUP_NAMES: Record<ButtonGroup, string> = {
-  learning: 'ระหว่างเรียน',
-  young: `ระยะห่างไม่ถึง ${MATURE_DAYS} วัน`,
-  mature: `ระยะห่าง ${MATURE_DAYS} วันขึ้นไป`,
+const REVIEW_SERIES_BY_LOCALE: Record<Locale, Series[]> = {
+  th: [
+    { key: 'new', name: 'ใหม่', color: 'var(--viz-new)' },
+    { key: 'learning', name: 'กำลังเรียน', color: 'var(--viz-learning)' },
+    { key: 'review', name: 'ทบทวน', color: 'var(--viz-review)' },
+    { key: 'relearning', name: 'เรียนซ้ำ', color: 'var(--viz-relearning)' },
+  ],
+  en: [
+    { key: 'new', name: 'New', color: 'var(--viz-new)' },
+    { key: 'learning', name: 'Learning', color: 'var(--viz-learning)' },
+    { key: 'review', name: 'Review', color: 'var(--viz-review)' },
+    { key: 'relearning', name: 'Relearning', color: 'var(--viz-relearning)' },
+  ],
 }
 
-const shortDate = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short' })
-const longDate = new Intl.DateTimeFormat('th-TH', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
-const monthName = new Intl.DateTimeFormat('th-TH', { month: 'short' })
-const number = (value: number) => value.toLocaleString('th-TH')
+const FORECAST_SERIES_BY_LOCALE: Record<Locale, Series[]> = {
+  th: [
+    { key: 'learning', name: 'กำลังเรียน', color: 'var(--viz-learning)' },
+    { key: 'young', name: `ระยะห่างไม่ถึง ${MATURE_DAYS} วัน`, color: 'var(--viz-review)' },
+    { key: 'mature', name: `ระยะห่าง ${MATURE_DAYS} วันขึ้นไป`, color: 'var(--viz-mature)' },
+  ],
+  en: [
+    { key: 'learning', name: 'Learning', color: 'var(--viz-learning)' },
+    { key: 'young', name: `Young (< ${MATURE_DAYS}d)`, color: 'var(--viz-review)' },
+    { key: 'mature', name: `Mature (${MATURE_DAYS}d+)`, color: 'var(--viz-mature)' },
+  ],
+}
+
+const BAR_BY_LOCALE: Record<Locale, Series[]> = {
+  th: [{ key: 'count', name: 'การ์ด', color: 'var(--viz-bar)' }],
+  en: [{ key: 'count', name: 'Cards', color: 'var(--viz-bar)' }],
+}
+
+const GROUP_NAMES_BY_LOCALE: Record<Locale, Record<ButtonGroup, string>> = {
+  th: {
+    learning: 'ระหว่างเรียน',
+    young: `ระยะห่างไม่ถึง ${MATURE_DAYS} วัน`,
+    mature: `ระยะห่าง ${MATURE_DAYS} วันขึ้นไป`,
+  },
+  en: {
+    learning: 'Learning',
+    young: `Young (< ${MATURE_DAYS} days)`,
+    mature: `Mature (${MATURE_DAYS}+ days)`,
+  },
+}
+
 const percent = (value: number | null, digits = 1) =>
   value === null ? '–' : `${(value * 100).toFixed(digits).replace(/\.0$/, '')}%`
 
@@ -76,20 +103,52 @@ function dayDate(now: number, offset: number): Date {
   return date
 }
 
-function bucketLabel(bucket: Bucket, unit: string): string {
-  return bucket.to === null
-    ? `${number(bucket.from)}${unit} ขึ้นไป`
-    : `${number(bucket.from)}–${number(bucket.to)}${unit}`
+function formatNumber(value: number, locale: Locale): string {
+  return value.toLocaleString(intlLocale(locale))
 }
 
-const stabilityLabel = (bucket: Bucket) =>
-  bucket.from >= 365 ? '1 ปีขึ้นไป' : bucketLabel(bucket, ' วัน')
+function bucketLabel(bucket: Bucket, unit: string, locale: Locale): string {
+  return bucket.to === null
+    ? tx(
+        locale,
+        `${formatNumber(bucket.from, locale)}${unit} ขึ้นไป`,
+        `${formatNumber(bucket.from, locale)}${unit}+`,
+      )
+    : `${formatNumber(bucket.from, locale)}–${formatNumber(bucket.to, locale)}${unit}`
+}
+
+const stabilityLabel = (bucket: Bucket, locale: Locale) =>
+  bucket.from >= 365
+    ? tx(locale, '1 ปีขึ้นไป', '1+ year')
+    : bucketLabel(bucket, tx(locale, ' วัน', ' days'), locale)
 
 /** How you study and how your memory stands: for every deck, or one deck and its children. */
 export function StatsPage() {
+  const { locale, t } = useT()
+  const periods = PERIODS_BY_LOCALE[locale]
+  const reviewSeries = REVIEW_SERIES_BY_LOCALE[locale]
+  const forecastSeries = FORECAST_SERIES_BY_LOCALE[locale]
+  const groupNames = GROUP_NAMES_BY_LOCALE[locale]
+  const ratingNames = RATING_NAMES_BY_LOCALE[locale]
+  const number = (value: number) => formatNumber(value, locale)
+
+  const formatters = useMemo(() => {
+    const tag = intlLocale(locale)
+    return {
+      shortDate: new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short' }),
+      longDate: new Intl.DateTimeFormat(tag, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+      monthName: new Intl.DateTimeFormat(tag, { month: 'short' }),
+    }
+  }, [locale])
+
   const [params, setParams] = useSearchParams()
   const deckParam = params.get('deck')
-  const days = PERIODS.find((p) => String(p.days) === params.get('days'))?.days ?? 30
+  const days = periods.find((p) => String(p.days) === params.get('days'))?.days ?? 30
+  const periodLabel = periods.find((p) => p.days === days)!.label
   const now = useNow(60_000)
   // The longest period shown is a year; a day more absorbs a daylight-saving hour. Fixed
   // for the whole learning day, so the answers are not read again every minute.
@@ -147,30 +206,47 @@ export function StatsPage() {
       const slice = stats.activity.slice(Math.max(0, end - step), end)
       const first = dayDate(now, slice[0]!.offset)
       const values = Object.fromEntries(
-        REVIEW_SERIES.map((s) => [
+        reviewSeries.map((s) => [
           s.key,
           slice.reduce((sum, day) => sum + day[s.key as keyof typeof day], 0),
         ]),
       )
       rows.unshift({
-        label: shortDate.format(first),
-        title: week ? `สัปดาห์ที่เริ่ม ${longDate.format(first)}` : longDate.format(first),
+        label: formatters.shortDate.format(first),
+        title: week
+          ? tx(
+              locale,
+              `สัปดาห์ที่เริ่ม ${formatters.longDate.format(first)}`,
+              `Week of ${formatters.longDate.format(first)}`,
+            )
+          : formatters.longDate.format(first),
         values,
       })
     }
     return rows
-  }, [stats, days, now])
+  }, [stats, days, now, reviewSeries, formatters, locale])
 
   return (
     <>
-      <Seo title="สถิติ" description="สถิติการทบทวนของคุณใน Ebbflow" noindex />
+      <Seo
+        title={t('สถิติ', 'Statistics')}
+        description={t(
+          'สถิติการทบทวนของคุณใน Ebbflow',
+          'Your review and memory statistics in Ebbflow',
+        )}
+        locale={locale}
+        noindex
+      />
       <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10 sm:px-10 sm:py-14">
         <div>
           <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
-            สถิติ
+            {t('สถิติ', 'Statistics')}
           </h1>
           <p className="mt-2 text-muted-foreground">
-            ทบทวนไปเท่าไร จำได้แม่นแค่ไหน และมีอะไรรออยู่ข้างหน้า
+            {t(
+              'ทบทวนไปเท่าไร จำได้แม่นแค่ไหน และมีอะไรรออยู่ข้างหน้า',
+              'How much you studied, how well you remember, and what is coming up.',
+            )}
           </p>
         </div>
 
@@ -178,7 +254,7 @@ export function StatsPage() {
         <div className="flex flex-wrap items-end gap-4">
           <div className="flex min-w-56 flex-col gap-1.5">
             <label htmlFor={deckFieldId} className={labelClass}>
-              สำรับ
+              {t('สำรับ', 'Deck')}
             </label>
             <select
               id={deckFieldId}
@@ -186,7 +262,7 @@ export function StatsPage() {
               value={deckKnown ? (deckParam ?? '') : ''}
               onChange={(event) => setParam('deck', event.target.value || null)}
             >
-              <option value="">ทุกสำรับ</option>
+              <option value="">{t('ทุกสำรับ', 'All decks')}</option>
               {options.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
@@ -195,9 +271,9 @@ export function StatsPage() {
             </select>
           </div>
           <fieldset className="flex flex-col gap-1.5">
-            <legend className={`${labelClass} mb-1.5`}>ช่วงเวลา</legend>
+            <legend className={`${labelClass} mb-1.5`}>{t('ช่วงเวลา', 'Range')}</legend>
             <div className="inline-flex rounded-full bg-secondary p-1">
-              {PERIODS.map((period) => (
+              {periods.map((period) => (
                 <label
                   key={period.days}
                   className={cn(
@@ -223,7 +299,7 @@ export function StatsPage() {
 
         {!stats || !data ? (
           <div aria-busy="true" className="h-96 animate-pulse rounded-[24px] bg-muted">
-            <span className="sr-only">กำลังโหลด…</span>
+            <span className="sr-only">{t('กำลังโหลด…', 'Loading…')}</span>
           </div>
         ) : (
           <>
@@ -232,56 +308,75 @@ export function StatsPage() {
                 id="stats-overview"
                 className="font-display text-2xl font-bold tracking-tight"
               >
-                ภาพรวม
+                {t('ภาพรวม', 'Overview')}
               </h2>
               {data.cards.length === 0 && (
                 <p className="mt-3">
-                  ยังไม่มีการ์ดในสำรับนี้{' '}
+                  {t('ยังไม่มีการ์ดในสำรับนี้', 'No cards in this deck yet.')}{' '}
                   <Link
                     className="text-primary underline"
                     to={deckParam && deckKnown ? `/app/decks/${deckParam}` : '/app'}
                   >
-                    ไปที่สำรับเพื่อเพิ่มการ์ด
+                    {t('ไปที่สำรับเพื่อเพิ่มการ์ด', 'Open deck to add cards')}
                   </Link>
                 </p>
               )}
               <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile
-                  label="วันนี้"
-                  value={`${number(stats.today.total)} ครั้ง`}
+                  label={t('วันนี้', 'Today')}
+                  value={t(
+                    `${number(stats.today.total)} ครั้ง`,
+                    `${number(stats.today.total)}`,
+                  )}
                   note={
                     stats.today.total > 0
-                      ? `ใช้เวลา ${formatDuration(stats.today.durationMs)}`
-                      : 'ยังไม่ได้ทบทวน'
+                      ? t(
+                          `ใช้เวลา ${formatDuration(stats.today.durationMs, locale)}`,
+                          `Time spent: ${formatDuration(stats.today.durationMs, locale)}`,
+                        )
+                      : t('ยังไม่ได้ทบทวน', 'No reviews yet')
                   }
                 />
                 <StatTile
-                  label="เรียนต่อเนื่อง"
-                  value={`${number(stats.yearSummary.streak)} วัน`}
-                  note={`ได้เรียน ${number(stats.summary.daysStudied)} จาก ${number(days)} วันล่าสุด`}
+                  label={t('เรียนต่อเนื่อง', 'Streak')}
+                  value={t(
+                    `${number(stats.yearSummary.streak)} วัน`,
+                    `${number(stats.yearSummary.streak)} ${stats.yearSummary.streak === 1 ? 'day' : 'days'}`,
+                  )}
+                  note={t(
+                    `ได้เรียน ${number(stats.summary.daysStudied)} จาก ${number(days)} วันล่าสุด`,
+                    `Studied ${number(stats.summary.daysStudied)} of last ${number(days)} days`,
+                  )}
                 />
                 <StatTile
-                  label={`ทบทวนใน ${PERIODS.find((p) => p.days === days)!.label}`}
-                  value={`${number(stats.summary.answers)} ครั้ง`}
-                  note={`ใช้เวลารวม ${formatDuration(stats.summary.durationMs)}`}
+                  label={t(`ทบทวนใน ${periodLabel}`, `Reviews (${periodLabel})`)}
+                  value={t(
+                    `${number(stats.summary.answers)} ครั้ง`,
+                    `${number(stats.summary.answers)}`,
+                  )}
+                  note={t(
+                    `ใช้เวลารวม ${formatDuration(stats.summary.durationMs, locale)}`,
+                    `Total time: ${formatDuration(stats.summary.durationMs, locale)}`,
+                  )}
                 />
                 <StatTile
-                  label="ตอบถูกเมื่อถึงกำหนด"
+                  label={t('ตอบถูกเมื่อถึงกำหนด', 'True retention')}
                   value={percent(share(stats.retention.all))}
                   note={
                     stats.retention.all.total > 0
-                      ? `${number(stats.retention.all.passed)} จาก ${number(stats.retention.all.total)} ครั้ง`
-                      : 'ยังไม่มีการ์ดที่ถึงรอบทบทวน'
+                      ? t(
+                          `${number(stats.retention.all.passed)} จาก ${number(stats.retention.all.total)} ครั้ง`,
+                          `${number(stats.retention.all.passed)} of ${number(stats.retention.all.total)} reviews`,
+                        )
+                      : t('ยังไม่มีการ์ดที่ถึงรอบทบทวน', 'No scheduled reviews yet')
                   }
                 />
               </div>
               <p className="mt-4 text-sm text-muted-foreground">
-                การ์ดทั้งหมด {number(stats.counts.total)} ใบ: ยังไม่ได้เรียน{' '}
-                {number(stats.counts.new)} · กำลังเรียน {number(stats.counts.learning)} ·
-                ระยะห่างไม่ถึง {MATURE_DAYS} วัน {number(stats.counts.young)} · {MATURE_DAYS}{' '}
-                วันขึ้นไป {number(stats.counts.mature)}
-                {stats.counts.suspended > 0 &&
-                  ` · พักไว้ ${number(stats.counts.suspended)}`}
+                {t(
+                  `การ์ดทั้งหมด ${number(stats.counts.total)} ใบ: ยังไม่ได้เรียน ${number(stats.counts.new)} · กำลังเรียน ${number(stats.counts.learning)} · ระยะห่างไม่ถึง ${MATURE_DAYS} วัน ${number(stats.counts.young)} · ${MATURE_DAYS} วันขึ้นไป ${number(stats.counts.mature)}${stats.counts.suspended > 0 ? ` · พักไว้ ${number(stats.counts.suspended)}` : ''}`,
+                  `${number(stats.counts.total)} total cards: ${number(stats.counts.new)} new · ${number(stats.counts.learning)} learning · ${number(stats.counts.young)} young (< ${MATURE_DAYS}d) · ${number(stats.counts.mature)} mature (${MATURE_DAYS}d+)${stats.counts.suspended > 0 ? ` · ${number(stats.counts.suspended)} suspended` : ''}`,
+                )}
               </p>
             </section>
 
@@ -290,17 +385,22 @@ export function StatsPage() {
                 id="stats-activity"
                 className="font-display text-2xl font-bold tracking-tight"
               >
-                การทบทวน{days > 90 ? 'รายสัปดาห์' : 'รายวัน'}
+                {days > 90
+                  ? t('การทบทวนรายสัปดาห์', 'Weekly reviews')
+                  : t('การทบทวนรายวัน', 'Daily reviews')}
               </h2>
               <p className="mt-1 mb-4 text-sm text-muted-foreground">
-                แยกตามสถานะของการ์ดก่อนตอบ
+                {t('แยกตามสถานะของการ์ดก่อนตอบ', 'Grouped by card state before answering')}
               </p>
               <ColumnChart
-                label={`จำนวนครั้งที่ตอบ${days > 90 ? 'ต่อสัปดาห์' : 'ต่อวัน'} ใน ${PERIODS.find((p) => p.days === days)!.label}`}
-                rowHeading={days > 90 ? 'สัปดาห์ที่เริ่ม' : 'วัน'}
+                label={t(
+                  `จำนวนครั้งที่ตอบ${days > 90 ? 'ต่อสัปดาห์' : 'ต่อวัน'} ใน ${periodLabel}`,
+                  `${days > 90 ? 'Weekly' : 'Daily'} reviews over ${periodLabel}`,
+                )}
+                rowHeading={days > 90 ? t('สัปดาห์ที่เริ่ม', 'Week of') : t('วัน', 'Day')}
                 rows={activityRows}
-                series={REVIEW_SERIES}
-                unit="ครั้ง"
+                series={reviewSeries}
+                unit={t('ครั้ง', 'reviews')}
               />
             </section>
 
@@ -309,24 +409,34 @@ export function StatsPage() {
                 id="stats-calendar"
                 className="font-display text-2xl font-bold tracking-tight"
               >
-                ปฏิทินการเรียน
+                {t('ปฏิทินการเรียน', 'Study calendar')}
               </h2>
               <p className="mt-1 mb-4 text-sm text-muted-foreground">
-                ได้เรียน {number(stats.yearSummary.daysStudied)} จาก 365 วันที่ผ่านมา
+                {t(
+                  `ได้เรียน ${number(stats.yearSummary.daysStudied)} จาก 365 วันที่ผ่านมา`,
+                  `Studied ${number(stats.yearSummary.daysStudied)} of the past 365 days`,
+                )}
               </p>
               <CalendarHeatmap
-                label={`ได้เรียน ${stats.yearSummary.daysStudied} จาก 365 วันที่ผ่านมา`}
+                label={t(
+                  `ได้เรียน ${stats.yearSummary.daysStudied} จาก 365 วันที่ผ่านมา`,
+                  `Studied ${stats.yearSummary.daysStudied} of the past 365 days`,
+                )}
                 days={stats.year.map((day) => ({
                   date: dayDate(now, day.offset),
                   count: day.total,
                 }))}
-                formatDay={(date) => longDate.format(date)}
-                formatMonth={(date) => monthName.format(date)}
+                formatDay={(date) => formatters.longDate.format(date)}
+                formatMonth={(date) => formatters.monthName.format(date)}
               />
               <TableView
-                caption="จำนวนครั้งที่ตอบในแต่ละเดือน"
-                head={['เดือน', 'วันที่ได้เรียน', 'ครั้ง']}
-                rows={monthRows(stats.year, now)}
+                caption={t('จำนวนครั้งที่ตอบในแต่ละเดือน', 'Reviews per month')}
+                head={
+                  locale === 'en'
+                    ? ['Month', 'Days studied', 'Reviews']
+                    : ['เดือน', 'วันที่ได้เรียน', 'ครั้ง']
+                }
+                rows={monthRows(stats.year, now, locale)}
               />
             </section>
 
@@ -335,19 +445,31 @@ export function StatsPage() {
                 id="stats-forecast"
                 className="font-display text-2xl font-bold tracking-tight"
               >
-                การ์ดที่จะถึงกำหนดใน 30 วัน
+                {t('การ์ดที่จะถึงกำหนดใน 30 วัน', '30-day review forecast')}
               </h2>
               <p className="mt-1 mb-4 text-sm text-muted-foreground">
-                วันนี้รวมการ์ดที่เลยกำหนดมาแล้ว ไม่นับการ์ดที่ยังไม่ได้เรียน
+                {t(
+                  'วันนี้รวมการ์ดที่เลยกำหนดมาแล้ว ไม่นับการ์ดที่ยังไม่ได้เรียน',
+                  'Today includes overdue cards. New cards are excluded.',
+                )}
               </p>
               <ColumnChart
-                label="จำนวนการ์ดที่จะถึงกำหนดในแต่ละวัน 30 วันข้างหน้า"
-                rowHeading="วัน"
+                label={t(
+                  'จำนวนการ์ดที่จะถึงกำหนดในแต่ละวัน 30 วันข้างหน้า',
+                  'Cards due per day over the next 30 days',
+                )}
+                rowHeading={t('วัน', 'Day')}
                 rows={stats.forecast.map((day) => {
                   const date = dayDate(now, day.offset)
                   return {
-                    label: day.offset === 0 ? 'วันนี้' : shortDate.format(date),
-                    title: day.offset === 0 ? 'วันนี้' : longDate.format(date),
+                    label:
+                      day.offset === 0
+                        ? t('วันนี้', 'Today')
+                        : formatters.shortDate.format(date),
+                    title:
+                      day.offset === 0
+                        ? t('วันนี้', 'Today')
+                        : formatters.longDate.format(date),
                     values: {
                       learning: day.learning,
                       young: day.young,
@@ -355,8 +477,8 @@ export function StatsPage() {
                     },
                   }
                 })}
-                series={FORECAST_SERIES}
-                unit="ใบ"
+                series={forecastSeries}
+                unit={t('ใบ', 'cards')}
               />
             </section>
 
@@ -365,45 +487,68 @@ export function StatsPage() {
                 id="stats-answers"
                 className="font-display text-2xl font-bold tracking-tight"
               >
-                การตอบ
+                {t('การตอบ', 'Answer buttons')}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                &quot;ตอบถูก&quot; คือไม่ได้กด &quot;อีกครั้ง&quot; นับเฉพาะการ์ดที่ถึงรอบทบทวนแล้ว
-                ไม่นับระหว่างเรียน
+                {t(
+                  '"ตอบถูก" คือไม่ได้กด "อีกครั้ง" นับเฉพาะการ์ดที่ถึงรอบทบทวนแล้ว ไม่นับระหว่างเรียน',
+                  '"Passed" means anything other than "Again", counted on review cards only (not learning steps).',
+                )}
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile
-                  label={`ระยะห่างไม่ถึง ${MATURE_DAYS} วัน`}
+                  label={t(`ระยะห่างไม่ถึง ${MATURE_DAYS} วัน`, `Young (< ${MATURE_DAYS}d)`)}
                   value={percent(share(stats.retention.young))}
-                  note={`ตอบถูก ${number(stats.retention.young.passed)} จาก ${number(stats.retention.young.total)} ครั้ง`}
+                  note={t(
+                    `ตอบถูก ${number(stats.retention.young.passed)} จาก ${number(stats.retention.young.total)} ครั้ง`,
+                    `Passed ${number(stats.retention.young.passed)} of ${number(stats.retention.young.total)}`,
+                  )}
                 />
                 <StatTile
-                  label={`ระยะห่าง ${MATURE_DAYS} วันขึ้นไป`}
+                  label={t(`ระยะห่าง ${MATURE_DAYS} วันขึ้นไป`, `Mature (${MATURE_DAYS}d+)`)}
                   value={percent(share(stats.retention.mature))}
-                  note={`ตอบถูก ${number(stats.retention.mature.passed)} จาก ${number(stats.retention.mature.total)} ครั้ง`}
+                  note={t(
+                    `ตอบถูก ${number(stats.retention.mature.passed)} จาก ${number(stats.retention.mature.total)} ครั้ง`,
+                    `Passed ${number(stats.retention.mature.passed)} of ${number(stats.retention.mature.total)}`,
+                  )}
                 />
                 <StatTile
-                  label="เวลาตอบเฉลี่ย"
+                  label={t('เวลาตอบเฉลี่ย', 'Average answer time')}
                   value={
-                    stats.times.mean === null ? '–' : formatDuration(stats.times.mean)
+                    stats.times.mean === null
+                      ? '–'
+                      : formatDuration(stats.times.mean, locale)
                   }
-                  note="คำตอบที่นานเกิน 1 นาทีนับเป็น 1 นาที"
+                  note={t(
+                    'คำตอบที่นานเกิน 1 นาทีนับเป็น 1 นาที',
+                    'Answers over 1 minute are capped at 1 minute',
+                  )}
                 />
                 <StatTile
-                  label="เวลาตอบตรงกลาง"
+                  label={t('เวลาตอบตรงกลาง', 'Median answer time')}
                   value={
-                    stats.times.median === null ? '–' : formatDuration(stats.times.median)
+                    stats.times.median === null
+                      ? '–'
+                      : formatDuration(stats.times.median, locale)
                   }
-                  note="ครึ่งหนึ่งของคำตอบเร็วกว่านี้"
+                  note={t(
+                    'ครึ่งหนึ่งของคำตอบเร็วกว่านี้',
+                    'Half of your answers are faster than this',
+                  )}
                 />
               </div>
               <ScrollBox className="mt-5">
                 <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                  <caption className="sr-only">จำนวนครั้งที่กดปุ่มคำตอบแต่ละปุ่ม</caption>
+                  <caption className="sr-only">
+                    {t(
+                      'จำนวนครั้งที่กดปุ่มคำตอบแต่ละปุ่ม',
+                      'Answer button presses by card maturity',
+                    )}
+                  </caption>
                   <thead>
                     <tr className="border-b border-border">
                       <th scope="col" className="px-2 py-2 font-semibold sm:px-3">
-                        ปุ่มที่กด
+                        {t('ปุ่มที่กด', 'Button')}
                       </th>
                       {RATINGS.map((rating) => (
                         <th
@@ -411,19 +556,19 @@ export function StatsPage() {
                           scope="col"
                           className="px-2 py-2 text-right font-semibold sm:px-3"
                         >
-                          {RATING_NAMES[rating]}
+                          {ratingNames[rating]}
                         </th>
                       ))}
                       <th
                         scope="col"
                         className="px-2 py-2 text-right font-semibold sm:px-3"
                       >
-                        ตอบถูก
+                        {t('ตอบถูก', 'Passed')}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {(Object.keys(GROUP_NAMES) as ButtonGroup[]).map((group) => {
+                    {(Object.keys(groupNames) as ButtonGroup[]).map((group) => {
                       const counts = stats.buttons[group]
                       const total = RATINGS.reduce((sum, r) => sum + counts[r], 0)
                       return (
@@ -432,7 +577,7 @@ export function StatsPage() {
                             scope="row"
                             className="min-w-24 px-2 py-2 font-normal sm:px-3"
                           >
-                            {GROUP_NAMES[group]}
+                            {groupNames[group]}
                           </th>
                           {RATINGS.map((rating) => (
                             <td
@@ -458,57 +603,73 @@ export function StatsPage() {
                 id="stats-memory"
                 className="font-display text-2xl font-bold tracking-tight"
               >
-                ความจำของการ์ด
+                {t('ความจำของการ์ด', 'Card memory')}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                ค่าที่ FSRS ใช้จัดตาราง สำหรับการ์ดที่เคยตอบแล้ว{' '}
-                {spread ? `${number(spread.cards)} ใบ` : ''} ไม่นับการ์ดที่พักไว้
+                {t(
+                  `ค่าที่ FSRS ใช้จัดตาราง สำหรับการ์ดที่เคยตอบแล้ว${spread ? ` ${number(spread.cards)} ใบ` : ''} ไม่นับการ์ดที่พักไว้`,
+                  `FSRS scheduling state across${spread ? ` ${number(spread.cards)}` : ''} reviewed cards, excluding suspended cards.`,
+                )}
               </p>
               {!spread ? (
                 <div
                   aria-busy="true"
                   className="mt-4 h-48 animate-pulse rounded-2xl bg-muted"
                 >
-                  <span className="sr-only">กำลังคำนวณ…</span>
+                  <span className="sr-only">{t('กำลังคำนวณ…', 'Calculating…')}</span>
                 </div>
               ) : spread.cards === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">
-                  ยังไม่มีการ์ดที่เคยตอบ ลองทบทวนสักสองสามใบแล้วกลับมาดูอีกครั้ง
+                  {t(
+                    'ยังไม่มีการ์ดที่เคยตอบ ลองทบทวนสักสองสามใบแล้วกลับมาดูอีกครั้ง',
+                    'No reviewed cards yet. Review a few cards and check back.',
+                  )}
                 </p>
               ) : (
                 <>
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
                     <StatTile
-                      label="ความเสถียรเฉลี่ย (S)"
-                      value={`${number(Math.round(spread.averages!.stability))} วัน`}
-                      note="จำนวนวันที่โอกาสจำได้ลดลงเหลือ 90%"
+                      label={t('ความเสถียรเฉลี่ย (S)', 'Average stability (S)')}
+                      value={t(
+                        `${number(Math.round(spread.averages!.stability))} วัน`,
+                        `${number(Math.round(spread.averages!.stability))} days`,
+                      )}
+                      note={t(
+                        'จำนวนวันที่โอกาสจำได้ลดลงเหลือ 90%',
+                        'Days until recall drops to 90%',
+                      )}
                     />
                     <StatTile
-                      label="ความยากเฉลี่ย (D)"
+                      label={t('ความยากเฉลี่ย (D)', 'Average difficulty (D)')}
                       value={`${Math.round(spread.averages!.difficulty)}%`}
-                      note="ยิ่งสูง ความเสถียรยิ่งเพิ่มช้า"
+                      note={t(
+                        'ยิ่งสูง ความเสถียรยิ่งเพิ่มช้า',
+                        'Higher means stability grows more slowly',
+                      )}
                     />
                     <StatTile
-                      label="โอกาสจำได้ตอนนี้ (R)"
+                      label={t('โอกาสจำได้ตอนนี้ (R)', 'Average recall now (R)')}
                       value={`${Math.round(spread.averages!.retrievability)}%`}
-                      note="เฉลี่ยของทุกการ์ดที่เคยตอบ"
+                      note={t('เฉลี่ยของทุกการ์ดที่เคยตอบ', 'Mean across all reviewed cards')}
                     />
                   </div>
                   <div className="mt-6 grid gap-8 lg:grid-cols-3">
                     <Histogram
-                      title="ความเสถียร"
+                      title={t('ความเสถียร', 'Stability')}
                       buckets={spread.stability}
-                      labelOf={stabilityLabel}
-                      shortLabel={(b) => (b.from >= 365 ? '1ปี+' : number(b.from))}
+                      labelOf={(b) => stabilityLabel(b, locale)}
+                      shortLabel={(b) =>
+                        b.from >= 365 ? t('1ปี+', '1y+') : number(b.from)
+                      }
                     />
                     <Histogram
-                      title="ความยาก"
+                      title={t('ความยาก', 'Difficulty')}
                       buckets={spread.difficulty}
                       labelOf={(b) => `${b.from}–${b.from + 10}%`}
                       shortLabel={(b) => `${b.from}`}
                     />
                     <Histogram
-                      title="โอกาสจำได้ตอนนี้"
+                      title={t('โอกาสจำได้ตอนนี้', 'Recall now')}
                       buckets={spread.retrievability}
                       labelOf={(b) => `${b.from}–${b.from + 10}%`}
                       shortLabel={(b) => `${b.from}`}
@@ -535,19 +696,20 @@ function Histogram({
   labelOf: (bucket: Bucket) => string
   shortLabel: (bucket: Bucket) => string
 }) {
+  const { locale, t } = useT()
   return (
     <div>
       <h3 className="mb-2 font-semibold">{title}</h3>
       <ColumnChart
-        label={`จำนวนการ์ดตาม${title}`}
-        rowHeading="ช่วง"
+        label={t(`จำนวนการ์ดตาม${title}`, `Cards by ${title.toLowerCase()}`)}
+        rowHeading={t('ช่วง', 'Range')}
         rows={buckets.map((bucket) => ({
           label: shortLabel(bucket),
           title: labelOf(bucket),
           values: { count: bucket.count },
         }))}
-        series={BAR}
-        unit="ใบ"
+        series={BAR_BY_LOCALE[locale]}
+        unit={t('ใบ', 'cards')}
         height={180}
         tickEvery={0}
       />
@@ -559,15 +721,18 @@ function Histogram({
 function monthRows(
   year: { offset: number; total: number }[],
   now: number,
+  locale: Locale,
 ): [string, number, number][] {
+  const formatter = new Intl.DateTimeFormat(intlLocale(locale), {
+    month: 'long',
+    year: 'numeric',
+  })
   const months = new Map<string, { label: string; days: number; answers: number }>()
   for (const day of year) {
     const date = dayDate(now, day.offset)
     const key = `${date.getFullYear()}-${date.getMonth()}`
     const month = months.get(key) ?? {
-      label: new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric' }).format(
-        date,
-      ),
+      label: formatter.format(date),
       days: 0,
       answers: 0,
     }

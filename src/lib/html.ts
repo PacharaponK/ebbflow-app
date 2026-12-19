@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify'
+import { t } from './i18n'
 import { isMediaName } from './media-name'
 
 /**
@@ -128,13 +129,13 @@ export function isBlankHtml(html: string): boolean {
 export const stripSounds = (html: string): string =>
   html.replace(/\[sound:[^\]]*\]/g, ' ')
 
-/** One-line text for lists and labels; an image shows as "(รูปภาพ)", a sound as "(เสียง)". */
+/** One-line text for lists and labels; an image shows as "(รูปภาพ)" / "(image)", a sound as "(เสียง)" / "(audio)". */
 export function previewText(html: string): string {
   const withoutSounds = stripSounds(html)
   const text = htmlToText(withoutSounds).replace(/[ \t]{2,}/g, ' ')
   const marks = [
-    ...(/<img\b/i.test(sanitizeHtml(html)) ? ['(รูปภาพ)'] : []),
-    ...(withoutSounds === html ? [] : ['(เสียง)']),
+    ...(/<img\b/i.test(sanitizeHtml(html)) ? [t('(รูปภาพ)', '(image)')] : []),
+    ...(withoutSounds === html ? [] : [t('(เสียง)', '(audio)')]),
   ]
   return [text, ...marks].filter(Boolean).join(' ')
 }

@@ -5,6 +5,7 @@ import type { Note } from '@/db/types'
 import { secondaryButton } from '@/features/app-shell/styles'
 import { clozeNumbers, renderCloze } from '@/lib/cloze'
 import { isBlankHtml, textToHtml } from '@/lib/html'
+import { type Locale, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /** An example note: plain text for the two fields (Front/Back, or a cloze's Text/Extra). */
@@ -17,81 +18,160 @@ interface NoteExample {
   second?: string
 }
 
-const EXAMPLES: Record<Note['type'], NoteExample[]> = {
-  basic: [
-    {
-      title: 'คำศัพท์',
-      tip: 'ด้านหน้าเป็นคำ ด้านหลังเป็นความหมาย',
-      first: 'ephemeral',
-      second: 'อยู่ได้ไม่นาน ชั่วครู่',
-    },
-    {
-      title: 'มีสมการ',
-      tip: 'ครอบสมการด้วย \\( \\) แล้วจะแสดงเป็นสูตรบนการ์ด',
-      first: 'อนุพันธ์ของ \\(x^2\\) คืออะไร',
-      second: '\\(2x\\)',
-    },
-  ],
-  'basic-reversed': [
-    {
-      title: 'คำศัพท์',
-      tip: 'ได้ทั้งการ์ดไทย → อังกฤษ และอังกฤษ → ไทย',
-      first: 'แมว',
-      second: 'cat',
-    },
-    {
-      title: 'ตัวย่อ',
-      tip: 'ทวนได้ทั้งจากตัวย่อ และจากชื่อเต็ม',
-      first: 'DNA',
-      second: 'กรดดีออกซีไรโบนิวคลีอิก',
-    },
-  ],
-  cloze: [
-    {
-      title: 'ซ่อน 1 คำ',
-      tip: 'คำใน {{c1::…}} จะกลายเป็นช่องว่าง [...]',
-      first: 'เมืองหลวงของญี่ปุ่นคือ {{c1::โตเกียว}}',
-    },
-    {
-      title: 'มีคำใบ้',
-      tip: 'ใส่คำใบ้ต่อท้ายด้วย :: แล้วคำใบ้จะแสดงในช่องว่าง',
-      first: 'น้ำเดือดที่ {{c1::100::ตัวเลข}} องศาเซลเซียส',
-      second: 'ที่ความดัน 1 บรรยากาศ',
-    },
-    {
-      title: 'หลายการ์ด',
-      tip: 'ใช้เลขต่างกัน (c1, c2) ได้การ์ดละช่อง',
-      first: '{{c1::ไมโทคอนเดรีย}} เป็นแหล่งผลิต {{c2::ATP}} ของเซลล์',
-    },
-    {
-      title: 'ซ่อนหลายคำพร้อมกัน',
-      tip: 'ใช้เลขเดียวกัน ทุกคำจะถูกซ่อนในการ์ดใบเดียว',
-      first: 'ธงชาติไทยมีสี {{c1::แดง}} {{c1::ขาว}} และ {{c1::น้ำเงิน}}',
-    },
-    {
-      title: 'ในสมการ',
-      tip: 'ซ่อนบางส่วนของสูตรได้ด้วย',
-      first: 'พื้นที่วงกลมคือ \\(A = {{c1::\\pi r^2}}\\)',
-    },
-  ],
+const EXAMPLES_BY_LOCALE: Record<Locale, Record<Note['type'], NoteExample[]>> = {
+  th: {
+    basic: [
+      {
+        title: 'คำศัพท์',
+        tip: 'ด้านหน้าเป็นคำ ด้านหลังเป็นความหมาย',
+        first: 'ephemeral',
+        second: 'อยู่ได้ไม่นาน ชั่วครู่',
+      },
+      {
+        title: 'มีสมการ',
+        tip: 'ครอบสมการด้วย \\( \\) แล้วจะแสดงเป็นสูตรบนการ์ด',
+        first: 'อนุพันธ์ของ \\(x^2\\) คืออะไร',
+        second: '\\(2x\\)',
+      },
+    ],
+    'basic-reversed': [
+      {
+        title: 'คำศัพท์',
+        tip: 'ได้ทั้งการ์ดไทย → อังกฤษ และอังกฤษ → ไทย',
+        first: 'แมว',
+        second: 'cat',
+      },
+      {
+        title: 'ตัวย่อ',
+        tip: 'ทวนได้ทั้งจากตัวย่อ และจากชื่อเต็ม',
+        first: 'DNA',
+        second: 'กรดดีออกซีไรโบนิวคลีอิก',
+      },
+    ],
+    cloze: [
+      {
+        title: 'ซ่อน 1 คำ',
+        tip: 'คำใน {{c1::…}} จะกลายเป็นช่องว่าง [...]',
+        first: 'เมืองหลวงของญี่ปุ่นคือ {{c1::โตเกียว}}',
+      },
+      {
+        title: 'มีคำใบ้',
+        tip: 'ใส่คำใบ้ต่อท้ายด้วย :: แล้วคำใบ้จะแสดงในช่องว่าง',
+        first: 'น้ำเดือดที่ {{c1::100::ตัวเลข}} องศาเซลเซียส',
+        second: 'ที่ความดัน 1 บรรยากาศ',
+      },
+      {
+        title: 'หลายการ์ด',
+        tip: 'ใช้เลขต่างกัน (c1, c2) ได้การ์ดละช่อง',
+        first: '{{c1::ไมโทคอนเดรีย}} เป็นแหล่งผลิต {{c2::ATP}} ของเซลล์',
+      },
+      {
+        title: 'ซ่อนหลายคำพร้อมกัน',
+        tip: 'ใช้เลขเดียวกัน ทุกคำจะถูกซ่อนในการ์ดใบเดียว',
+        first: 'ธงชาติไทยมีสี {{c1::แดง}} {{c1::ขาว}} และ {{c1::น้ำเงิน}}',
+      },
+      {
+        title: 'ในสมการ',
+        tip: 'ซ่อนบางส่วนของสูตรได้ด้วย',
+        first: 'พื้นที่วงกลมคือ \\(A = {{c1::\\pi r^2}}\\)',
+      },
+    ],
+  },
+  en: {
+    basic: [
+      {
+        title: 'Vocabulary',
+        tip: 'Put the word on the front and its meaning on the back',
+        first: 'ephemeral',
+        second: 'lasting for a very short time',
+      },
+      {
+        title: 'With math',
+        tip: 'Wrap formulas in \\( \\) to render them with KaTeX',
+        first: 'What is the derivative of \\(x^2\\)?',
+        second: '\\(2x\\)',
+      },
+    ],
+    'basic-reversed': [
+      {
+        title: 'Vocabulary',
+        tip: 'Creates both Front → Back and Back → Front cards',
+        first: '猫 (ねこ)',
+        second: 'cat',
+      },
+      {
+        title: 'Acronym',
+        tip: 'Practise recalling from both the acronym and the full name',
+        first: 'DNA',
+        second: 'Deoxyribonucleic acid',
+      },
+    ],
+    cloze: [
+      {
+        title: 'Single blank',
+        tip: 'Text inside {{c1::…}} becomes a [...] blank',
+        first: 'The capital of Japan is {{c1::Tokyo}}.',
+      },
+      {
+        title: 'With hint',
+        tip: 'Append ::hint to show a prompt inside the blank',
+        first: 'Water boils at {{c1::100::number}} degrees Celsius.',
+        second: 'At 1 atm pressure',
+      },
+      {
+        title: 'Multiple cards',
+        tip: 'Use different numbers (c1, c2) to create one card per blank',
+        first: '{{c1::Mitochondria}} generate {{c2::ATP}} for the cell.',
+      },
+      {
+        title: 'Grouped blanks',
+        tip: 'Reuse the same number to hide multiple words on one card',
+        first: 'Primary light colours are {{c1::red}}, {{c1::green}}, and {{c1::blue}}.',
+      },
+      {
+        title: 'Inside math',
+        tip: 'You can blank part of a LaTeX equation too',
+        first: 'The area of a circle is \\(A = {{c1::\\pi r^2}}\\).',
+      },
+    ],
+  },
 }
 
-/** Common maths, shown as typed and as drawn. */
-const MATH_SNIPPETS = [
-  { tex: '\\(x^2\\)', label: 'ยกกำลัง' },
-  { tex: '\\(x_1\\)', label: 'ตัวห้อย' },
-  { tex: '\\(\\frac{a}{b}\\)', label: 'เศษส่วน' },
-  { tex: '\\(\\sqrt{x}\\)', label: 'รากที่สอง' },
-  { tex: '\\(\\pi, \\alpha, \\beta\\)', label: 'อักษรกรีก' },
-  { tex: '\\(\\le \\ge \\ne\\)', label: 'เปรียบเทียบ' },
-  { tex: '\\[\\sum_{i=1}^{n} i\\]', label: 'บรรทัดเดี่ยว' },
-] as const
+const MATH_SNIPPETS_BY_LOCALE: Record<Locale, readonly { tex: string; label: string }[]> =
+  {
+    th: [
+      { tex: '\\(x^2\\)', label: 'ยกกำลัง' },
+      { tex: '\\(x_1\\)', label: 'ตัวห้อย' },
+      { tex: '\\(\\frac{a}{b}\\)', label: 'เศษส่วน' },
+      { tex: '\\(\\sqrt{x}\\)', label: 'รากที่สอง' },
+      { tex: '\\(\\pi, \\alpha, \\beta\\)', label: 'อักษรกรีก' },
+      { tex: '\\(\\le \\ge \\ne\\)', label: 'เปรียบเทียบ' },
+      { tex: '\\[\\sum_{i=1}^{n} i\\]', label: 'บรรทัดเดี่ยว' },
+    ],
+    en: [
+      { tex: '\\(x^2\\)', label: 'Power' },
+      { tex: '\\(x_1\\)', label: 'Subscript' },
+      { tex: '\\(\\frac{a}{b}\\)', label: 'Fraction' },
+      { tex: '\\(\\sqrt{x}\\)', label: 'Square root' },
+      { tex: '\\(\\pi, \\alpha, \\beta\\)', label: 'Greek letters' },
+      { tex: '\\(\\le \\ge \\ne\\)', label: 'Comparison' },
+      { tex: '\\[\\sum_{i=1}^{n} i\\]', label: 'Display block' },
+    ],
+  }
 
-/** What each note type makes, shown under the type picker. */
-const TYPE_INTROS: Record<Note['type'], string> = {
-  basic: 'เห็นด้านหน้า แล้วนึกคำตอบที่อยู่ด้านหลัง ได้ 1 การ์ด',
-  'basic-reversed': 'ได้ 2 การ์ด: หน้าไปหลัง และหลังไปหน้า เหมาะกับคำศัพท์',
-  cloze: 'ซ่อนคำในประโยคให้ทายทีละคำ เลือกคำแล้วกด "ซ่อนคำ" ได้เลย',
+const TYPE_INTROS_BY_LOCALE: Record<Locale, Record<Note['type'], string>> = {
+  th: {
+    basic: 'เห็นด้านหน้า แล้วนึกคำตอบที่อยู่ด้านหลัง ได้ 1 การ์ด',
+    'basic-reversed': 'ได้ 2 การ์ด: หน้าไปหลัง และหลังไปหน้า เหมาะกับคำศัพท์',
+    cloze: 'ซ่อนคำในประโยคให้ทายทีละคำ เลือกคำแล้วกด "ซ่อนคำ" ได้เลย',
+  },
+  en: {
+    basic: 'See the front, recall the back. Creates 1 card.',
+    'basic-reversed':
+      'Creates 2 cards: front to back and back to front. Great for vocabulary.',
+    cloze:
+      'Hide words in a sentence as fill-in-the-blank cards. Select text and click "Cloze".',
+  },
 }
 
 type Panel = 'examples' | 'math'
@@ -113,12 +193,13 @@ export function NoteExamples({
   onUse,
 }: {
   type: Note['type']
-  /** The editor's names for its two fields, e.g. ด้านหน้า and ด้านหลัง. */
+  /** The editor's names for its two fields, e.g. Front and Back. */
   labels: { first: string; second: string }
   /** False when a field already has text; using an example never overwrites. */
   canUse: boolean
   onUse: (first: string, second: string) => void
 }) {
+  const { locale, t } = useT()
   const [panel, setPanel] = useState<Panel | null>(null)
   const examplesId = useId()
   const mathId = useId()
@@ -129,7 +210,9 @@ export function NoteExamples({
 
   return (
     <div className="mt-3">
-      <p className="text-sm text-muted-foreground">{TYPE_INTROS[type]}</p>
+      <p className="text-sm text-muted-foreground">
+        {TYPE_INTROS_BY_LOCALE[locale][type]}
+      </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
@@ -144,7 +227,7 @@ export function NoteExamples({
           )}
         >
           <Lightbulb className="size-3.5" aria-hidden="true" />
-          ดูตัวอย่าง
+          {t('ดูตัวอย่าง', 'See examples')}
         </button>
         <button
           type="button"
@@ -159,7 +242,7 @@ export function NoteExamples({
           )}
         >
           <Sigma className="size-3.5" aria-hidden="true" />
-          วิธีเขียนสมการ
+          {t('วิธีเขียนสมการ', 'How to write math')}
         </button>
       </div>
 
@@ -193,7 +276,8 @@ function ExamplesPanel({
   canUse: boolean
   onUse: (first: string, second: string) => void
 }) {
-  const examples = EXAMPLES[type]
+  const { locale, t } = useT()
+  const examples = EXAMPLES_BY_LOCALE[locale][type]
   const [index, setIndex] = useState(0)
   const example = examples[index] ?? examples[0]!
   const tipId = useId()
@@ -201,12 +285,12 @@ function ExamplesPanel({
   return (
     <section
       id={id}
-      aria-label="ตัวอย่างโน้ต"
+      aria-label={t('ตัวอย่างโน้ต', 'Note examples')}
       className="mt-3 rounded-2xl border border-border bg-muted/20 p-4"
     >
       {examples.length > 1 && (
         <fieldset className="flex flex-wrap gap-1.5">
-          <legend className="sr-only">เลือกตัวอย่าง</legend>
+          <legend className="sr-only">{t('เลือกตัวอย่าง', 'Choose example')}</legend>
           {examples.map((item, i) => (
             <button
               key={item.title}
@@ -235,7 +319,9 @@ function ExamplesPanel({
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="min-w-0">
-          <h4 className="text-xs font-semibold text-muted-foreground">พิมพ์แบบนี้</h4>
+          <h4 className="text-xs font-semibold text-muted-foreground">
+            {t('พิมพ์แบบนี้', 'Type this')}
+          </h4>
           <dl className="mt-1.5 grid gap-2">
             <div>
               <dt className="text-xs text-muted-foreground">{labels.first}</dt>
@@ -254,7 +340,9 @@ function ExamplesPanel({
           </dl>
         </div>
         <div className="min-w-0">
-          <h4 className="text-xs font-semibold text-muted-foreground">ได้การ์ดแบบนี้</h4>
+          <h4 className="text-xs font-semibold text-muted-foreground">
+            {t('ได้การ์ดแบบนี้', 'Creates these cards')}
+          </h4>
           <ExampleCards type={type} example={example} />
         </div>
       </div>
@@ -269,11 +357,14 @@ function ExamplesPanel({
             onUse(textToHtml(example.first), textToHtml(example.second ?? ''))
           }
         >
-          ใช้ตัวอย่างนี้
+          {t('ใช้ตัวอย่างนี้', 'Use this example')}
         </button>
         {!canUse && (
           <p className="text-xs text-muted-foreground">
-            ใช้ได้เมื่อช่องยังว่าง จะได้ไม่ทับข้อความที่พิมพ์ไว้
+            {t(
+              'ใช้ได้เมื่อช่องยังว่าง จะได้ไม่ทับข้อความที่พิมพ์ไว้',
+              'Only available when fields are empty so your text is never overwritten.',
+            )}
           </p>
         )}
       </div>
@@ -283,6 +374,7 @@ function ExamplesPanel({
 
 /** What one example looks like as cards: question above the line, answer below. */
 function ExampleCards({ type, example }: { type: Note['type']; example: NoteExample }) {
+  const { t } = useT()
   const first = textToHtml(example.first)
   const second = textToHtml(example.second ?? '')
   const cards =
@@ -305,12 +397,12 @@ function ExampleCards({ type, example }: { type: Note['type']; example: NoteExam
         }))
 
   return (
-    <ol aria-label="การ์ดที่จะได้" className="mt-1.5 grid gap-2">
+    <ol aria-label={t('การ์ดที่จะได้', 'Generated cards')} className="mt-1.5 grid gap-2">
       {cards.map((card, i) => (
         <li key={i} className="rounded-xl border border-border bg-card px-3 py-2.5">
           {cards.length > 1 && (
             <p className="text-[11px] font-semibold text-muted-foreground">
-              การ์ด {i + 1}
+              {t(`การ์ด ${i + 1}`, `Card ${i + 1}`)}
             </p>
           )}
           <RichContent html={card.prompt} className="text-sm text-foreground" />
@@ -329,26 +421,29 @@ function ExampleCards({ type, example }: { type: Note['type']; example: NoteExam
 }
 
 function MathPanel({ id }: { id: string }) {
+  const { locale, t } = useT()
+  const snippets = MATH_SNIPPETS_BY_LOCALE[locale]
   return (
     <section
       id={id}
-      aria-label="วิธีเขียนสมการ"
+      aria-label={t('วิธีเขียนสมการ', 'How to write math')}
       className="mt-3 rounded-2xl border border-border bg-muted/20 p-4"
     >
       <p className="text-sm text-foreground">
-        ใช้ได้ในทุกช่อง ครอบสมการด้วย <code className="font-mono">\( \)</code> หรือกดปุ่ม Σ
-        บนแถบเครื่องมือ
+        {t('ใช้ได้ในทุกช่อง ครอบสมการด้วย ', 'Works in any field. Wrap math in ')}
+        <code className="font-mono">\( \)</code>
+        {t(' หรือกดปุ่ม Σ บนแถบเครื่องมือ', ' or click the Σ button on the toolbar.')}
       </p>
       <table className="mt-3 w-full text-sm">
         <thead className="sr-only">
           <tr>
-            <th scope="col">ชนิด</th>
-            <th scope="col">พิมพ์</th>
-            <th scope="col">แสดงเป็น</th>
+            <th scope="col">{t('ชนิด', 'Kind')}</th>
+            <th scope="col">{t('พิมพ์', 'Input')}</th>
+            <th scope="col">{t('แสดงเป็น', 'Output')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {MATH_SNIPPETS.map((snippet) => (
+          {snippets.map((snippet) => (
             <tr key={snippet.label}>
               <th
                 scope="row"

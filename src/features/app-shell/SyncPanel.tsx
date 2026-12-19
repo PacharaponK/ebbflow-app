@@ -1,6 +1,7 @@
 import { useEffectEvent, useEffect, useState, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
+import { intlLocale, t as tr, useT } from '@/lib/i18n'
 import { enableSync, synchronize } from '@/lib/sync'
 import { fieldClass, secondaryButton, primaryButton } from './styles'
 
@@ -23,15 +24,16 @@ async function request(path: string, body?: object) {
   if (!response.ok)
     throw new Error(
       response.status === 413
-        ? 'ไฟล์ใหญ่เกินขนาดที่ซิงก์ได้'
+        ? tr('ไฟล์ใหญ่เกินขนาดที่ซิงก์ได้', 'File exceeds the sync size limit')
         : response.status === 401
-          ? 'กรุณาเข้าสู่ระบบอีกครั้ง'
-          : 'ทำรายการไม่สำเร็จ กรุณาลองใหม่',
+          ? tr('กรุณาเข้าสู่ระบบอีกครั้ง', 'Please sign in again')
+          : tr('ทำรายการไม่สำเร็จ กรุณาลองใหม่', 'Request failed. Please try again.'),
     )
   return response.json()
 }
 
 export default function SyncPanel() {
+  const { locale, t } = useT()
   const [account, setAccount] = useState<Account>()
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -50,12 +52,12 @@ export default function SyncPanel() {
       } catch (error) {
         setStatus(
           !navigator.onLine
-            ? 'ออฟไลน์ รอเชื่อมต่อใหม่'
+            ? tr('ออฟไลน์ รอเชื่อมต่อใหม่', 'Offline · waiting to reconnect')
             : error instanceof TypeError
-              ? 'เชื่อมต่อไม่ได้ ลองอีกครั้ง'
+              ? tr('เชื่อมต่อไม่ได้ ลองอีกครั้ง', 'Could not connect. Try again.')
               : error instanceof Error
                 ? error.message
-                : 'เกิดข้อผิดพลาด',
+                : tr('เกิดข้อผิดพลาด', 'Something went wrong'),
         )
       } finally {
         setBusy(false)
@@ -69,14 +71,17 @@ export default function SyncPanel() {
     const local = await db.syncState.get('local')
     if (!local?.enabled) return
     const owner = info.user?.id
-    if (local.owner !== owner || !owner) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชีเดิม')
-    setStatus('กำลังซิงก์…')
+    if (local.owner !== owner || !owner)
+      throw new Error(tr('กรุณาเข้าสู่ระบบด้วยบัญชีเดิม', 'Please sign in with the same account'))
+    setStatus(tr('กำลังซิงก์…', 'Syncing…'))
     await navigator.locks.request('ebbflow-sync', () =>
       synchronize(db, owner, (cursor, changes) =>
         request('sync', { account: owner, cursor, changes }),
       ),
     )
-    setStatus('ซิงก์แล้ว ' + new Date().toLocaleTimeString('th-TH'))
+    setStatus(
+      `${tr('ซิงก์แล้ว ', 'Synced ')}${new Date().toLocaleTimeString(intlLocale(locale))}`,
+    )
   }
 
   const update = useEffectEvent(() => run(refresh))
@@ -99,22 +104,27 @@ export default function SyncPanel() {
       className="mx-auto w-full max-w-4xl px-6 pt-3 text-sm sm:px-10"
     >
       <summary className="cursor-pointer text-right font-medium">
-        บัญชีและซิงก์ <output>{status}</output>
+        {t('บัญชีและซิงก์', 'Account & sync')} <output>{status}</output>
       </summary>
       <fieldset
-        aria-label="จัดการบัญชีและซิงก์"
+        aria-label={t('จัดการบัญชีและซิงก์', 'Manage account and sync')}
         disabled={busy}
         className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4"
       >
         {user ? (
           <>
             <p className="w-full break-all">
-              {user.email} · {active ? 'เปิดซิงก์แล้ว' : 'ยังไม่ได้ซิงก์'}
+              {user.email} ·{' '}
+              {active
+                ? t('เปิดซิงก์แล้ว', 'Sync enabled')
+                : t('ยังไม่ได้ซิงก์', 'Not syncing yet')}
             </p>
             {!active && (
               <p>
-                เปิดซิงก์เพื่อรวมการ์ด ไฟล์ และประวัติในเครื่องกับบัญชีนี้ สำรองข้อมูลก่อน
-                ซิงก์ได้หนึ่งบัญชีต่อโปรไฟล์เบราว์เซอร์ ออกจากระบบแล้วข้อมูลยังอยู่ในเครื่อง
+                {t(
+                  'เปิดซิงก์เพื่อรวมการ์ด ไฟล์ และประวัติในเครื่องกับบัญชีนี้ สำรองข้อมูลก่อน ซิงก์ได้หนึ่งบัญชีต่อโปรไฟล์เบราว์เซอร์ ออกจากระบบแล้วข้อมูลยังอยู่ในเครื่อง',
+                  'Enable sync to merge your local cards, media, and review history with this account. Export a backup first. Sync supports one account per browser profile; signing out keeps local data on this device.',
+                )}
               </p>
             )}
             <button
@@ -126,7 +136,9 @@ export default function SyncPanel() {
                 })
               }
             >
-              {active ? 'ซิงก์ตอนนี้' : 'เปิดซิงก์และรวมข้อมูล'}
+              {active
+                ? t('ซิงก์ตอนนี้', 'Sync now')
+                : t('เปิดซิงก์และรวมข้อมูล', 'Enable sync & merge')}
             </button>
             <button
               className={secondaryButton}
@@ -138,31 +150,41 @@ export default function SyncPanel() {
                 })
               }
             >
-              ออกจากระบบ
+              {t('ออกจากระบบ', 'Sign out')}
             </button>
           </>
         ) : account ? (
           <>
-            {account.providers.length === 0 && <p>ยังไม่ได้ตั้งค่าการเข้าสู่ระบบบนเซิร์ฟเวอร์</p>}
+            {account.providers.length === 0 && (
+              <p>
+                {t(
+                  'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบบนเซิร์ฟเวอร์',
+                  'No sign-in methods are configured on this server.',
+                )}
+              </p>
+            )}
             {account.providers
               .filter((p) => p !== 'email')
-              .map((provider) => (
-                <button
-                  key={provider}
-                  className={secondaryButton}
-                  onClick={() =>
-                    run(async () => {
-                      const result = await request('auth/sign-in/social', {
-                        provider,
-                        callbackURL,
+              .map((provider) => {
+                const name = provider === 'google' ? 'Google' : 'GitHub'
+                return (
+                  <button
+                    key={provider}
+                    className={secondaryButton}
+                    onClick={() =>
+                      run(async () => {
+                        const result = await request('auth/sign-in/social', {
+                          provider,
+                          callbackURL,
+                        })
+                        location.assign(result.url)
                       })
-                      location.assign(result.url)
-                    })
-                  }
-                >
-                  เข้าสู่ระบบด้วย {provider === 'google' ? 'Google' : 'GitHub'}
-                </button>
-              ))}
+                    }
+                  >
+                    {t(`เข้าสู่ระบบด้วย ${name}`, `Sign in with ${name}`)}
+                  </button>
+                )
+              })}
             {account.providers.includes('email') && (
               <form
                 className="flex w-full flex-wrap gap-2"
@@ -171,7 +193,9 @@ export default function SyncPanel() {
                   const email = new FormData(event.currentTarget).get('email')
                   run(async () => {
                     await request('auth/sign-in/magic-link', { email, callbackURL })
-                    setStatus('ตรวจสอบลิงก์ในอีเมล')
+                    setStatus(
+                      tr('ตรวจสอบลิงก์ในอีเมล', 'Check your email for the sign-in link'),
+                    )
                   })
                 }}
               >
@@ -180,17 +204,19 @@ export default function SyncPanel() {
                   type="email"
                   autoComplete="email"
                   name="email"
-                  placeholder="อีเมล"
-                  aria-label="อีเมล"
+                  placeholder={t('อีเมล', 'Email')}
+                  aria-label={t('อีเมล', 'Email')}
                   required
                 />
-                <button className={secondaryButton}>ส่งลิงก์เข้าสู่ระบบ</button>
+                <button className={secondaryButton}>
+                  {t('ส่งลิงก์เข้าสู่ระบบ', 'Send sign-in link')}
+                </button>
               </form>
             )}
           </>
         ) : (
           <button className={secondaryButton} onClick={() => run(refresh)}>
-            ลองอีกครั้ง
+            {t('ลองอีกครั้ง', 'Try again')}
           </button>
         )}
       </fieldset>

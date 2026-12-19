@@ -16,6 +16,7 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { subtreeIds } from '@/lib/deck-tree'
+import { intlLocale, useT } from '@/lib/i18n'
 import { learningDayStart, nextLearningDayStart } from '@/lib/time'
 import { toast } from '@/lib/toast'
 import { DEFAULT_ROLLOVER_HOUR } from '@/scheduler/defaults'
@@ -60,7 +61,6 @@ async function loadDeckHistory(deck: Deck): Promise<{
   return { logs, scheduled: cards.filter((card) => sameSettings.has(card.deckId)) }
 }
 
-const number = (value: number) => value.toLocaleString('th-TH')
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`
 
 type Status =
@@ -71,6 +71,8 @@ type Status =
 
 /** Trains FSRS weights on the deck's answers and lets the user switch to them. */
 export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConfig }) {
+  const { locale, t } = useT()
+  const number = (value: number) => value.toLocaleString(intlLocale(locale))
   const titleId = useId()
   const history = useLiveQuery(() => loadDeckHistory(deck), [deck])
   const logs = history?.logs
@@ -102,7 +104,10 @@ export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConf
       else
         setStatus({
           kind: 'error',
-          message: error instanceof Error ? error.message : 'คำนวณไม่สำเร็จ ลองอีกครั้ง',
+          message:
+            error instanceof Error
+              ? error.message
+              : t('คำนวณไม่สำเร็จ ลองอีกครั้ง', 'Optimisation failed. Please try again.'),
         })
     } finally {
       abortRef.current = null
@@ -119,7 +124,10 @@ export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConf
     } catch (error) {
       setStatus({
         kind: 'error',
-        message: error instanceof Error ? error.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง',
+        message:
+          error instanceof Error
+            ? error.message
+            : t('บันทึกไม่สำเร็จ ลองอีกครั้ง', 'Could not save weights. Please try again.'),
       })
     } finally {
       setBusy(false)
@@ -135,36 +143,52 @@ export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConf
       className={`${panelClass} mt-8 flex flex-col gap-4`}
     >
       <h2 id={titleId} className="font-display text-xl font-bold tracking-tight">
-        ปรับ FSRS ให้เข้ากับความจำของคุณ
+        {t('ปรับ FSRS ให้เข้ากับความจำของคุณ', 'Optimise FSRS for your memory')}
       </h2>
       <p className="text-sm text-muted-foreground">
-        ค่าตั้งต้นของ FSRS มาจากคำตอบของผู้คนจำนวนมาก เมื่อคุณตอบการ์ดไปมากพอ FSRS
-        เรียนรู้จากคำตอบของคุณเองได้ เพื่อทำนายให้แม่นขึ้นว่าคุณจะลืมเมื่อไร ทุกอย่างคำนวณในเครื่องนี้
+        {t(
+          'ค่าตั้งต้นของ FSRS มาจากคำตอบของผู้คนจำนวนมาก เมื่อคุณตอบการ์ดไปมากพอ FSRS เรียนรู้จากคำตอบของคุณเองได้ เพื่อทำนายให้แม่นขึ้นว่าคุณจะลืมเมื่อไร ทุกอย่างคำนวณในเครื่องนี้',
+          'FSRS defaults are trained on millions of reviews. Once you have enough history, FSRS can learn from your own answers to predict forgetting more accurately — everything runs locally in your browser.',
+        )}
       </p>
       {config.fsrsVersion === 'FSRS-7' && (
         <p className="text-sm">
-          การใช้ค่าที่ฝึกใหม่จะเปลี่ยนสำรับนี้เป็น FSRS-6 เพราะตัวฝึกยังไม่รองรับ FSRS-7
+          {t(
+            'การใช้ค่าที่ฝึกใหม่จะเปลี่ยนสำรับนี้เป็น FSRS-6 เพราะตัวฝึกยังไม่รองรับ FSRS-7',
+            'Applying trained weights switches this deck to FSRS-6 because the in-browser trainer does not yet support FSRS-7.',
+          )}
         </p>
       )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-        <dt className="text-muted-foreground">ตอนนี้ใช้</dt>
-        <dd>{tuned ? 'ค่าที่ปรับจากคำตอบของคุณ' : `ค่าตั้งต้นของ ${config.fsrsVersion}`}</dd>
-        <dt className="text-muted-foreground">คำตอบที่ใช้ได้</dt>
+        <dt className="text-muted-foreground">{t('ตอนนี้ใช้', 'Currently using')}</dt>
         <dd>
-          {logs === undefined ? '…' : `${number(usable)} ครั้ง`}{' '}
-          <span className="text-muted-foreground">จากสำรับนี้และสำรับย่อย</span>
+          {tuned
+            ? t('ค่าที่ปรับจากคำตอบของคุณ', 'Trained from your reviews')
+            : t(`ค่าตั้งต้นของ ${config.fsrsVersion}`, `${config.fsrsVersion} defaults`)}
+        </dd>
+        <dt className="text-muted-foreground">{t('คำตอบที่ใช้ได้', 'Usable reviews')}</dt>
+        <dd>
+          {logs === undefined ? '…' : t(`${number(usable)} ครั้ง`, number(usable))}{' '}
+          <span className="text-muted-foreground">
+            {t('จากสำรับนี้และสำรับย่อย', 'from this deck and subdecks')}
+          </span>
         </dd>
       </dl>
 
       {logs !== undefined && !enough && (
         <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-          ต้องมีอย่างน้อย {number(MIN_REVIEWS)} ครั้ง ตอบอีก {number(MIN_REVIEWS - usable)}{' '}
-          ครั้งแล้วกลับมาลองใหม่
+          {t(
+            `ต้องมีอย่างน้อย ${number(MIN_REVIEWS)} ครั้ง ตอบอีก ${number(MIN_REVIEWS - usable)} ครั้งแล้วกลับมาลองใหม่`,
+            `Needs at least ${number(MIN_REVIEWS)} reviews. Complete ${number(MIN_REVIEWS - usable)} more and come back.`,
+          )}
         </p>
       )}
       {enough && !canOptimize() && (
         <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-          เบราว์เซอร์ยังไม่พร้อมคำนวณ รีเฟรชหน้าเว็บแล้วลองอีกครั้ง
+          {t(
+            'เบราว์เซอร์ยังไม่พร้อมคำนวณ รีเฟรชหน้าเว็บแล้วลองอีกครั้ง',
+            'Browser is not ready to optimise yet. Refresh the page and try again.',
+          )}
         </p>
       )}
 
@@ -181,7 +205,9 @@ export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConf
             onClick={() => void run()}
           >
             <Sparkles className="size-4" aria-hidden="true" />
-            {status.kind === 'result' ? 'คำนวณอีกครั้ง' : 'คำนวณจากคำตอบของฉัน'}
+            {status.kind === 'result'
+              ? t('คำนวณอีกครั้ง', 'Optimise again')
+              : t('คำนวณจากคำตอบของฉัน', 'Optimise from my reviews')}
           </button>
           <span className="flex-1" />
           {tuned && (
@@ -189,10 +215,12 @@ export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConf
               type="button"
               className={ghostButton}
               disabled={busy}
-              onClick={() => void save(null, 'กลับไปใช้ค่าตั้งต้นแล้ว')}
+              onClick={() =>
+                void save(null, t('กลับไปใช้ค่าตั้งต้นแล้ว', 'Restored default weights'))
+              }
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
-              กลับไปใช้ค่าตั้งต้น
+              {t('กลับไปใช้ค่าตั้งต้น', 'Restore defaults')}
             </button>
           )}
         </div>
@@ -208,7 +236,9 @@ export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConf
         <Result
           result={status.result}
           busy={busy}
-          onApply={() => void save(status.result.weights, 'ใช้ค่าใหม่แล้ว')}
+          onApply={() =>
+            void save(status.result.weights, t('ใช้ค่าใหม่แล้ว', 'Applied trained weights'))
+          }
           onDismiss={() => setStatus({ kind: 'idle' })}
         />
       )}
@@ -226,26 +256,30 @@ export function OptimizeSection({ deck, config }: { deck: Deck; config: DeckConf
 }
 
 function Progress({ stage, onStop }: { stage: OptimizeStage; onStop: () => void }) {
+  const { t } = useT()
   const fraction = stage.stage === 'training' ? stage.done / stage.total : null
   const label =
     stage.stage === 'checking'
-      ? 'กำลังเทียบกับค่าที่ใช้อยู่…'
+      ? t('กำลังเทียบกับค่าที่ใช้อยู่…', 'Comparing with current weights…')
       : fraction === null
-        ? 'กำลังเตรียม…'
-        : `กำลังเรียนรู้จากคำตอบ… ${Math.round(fraction * 100)}%`
+        ? t('กำลังเตรียม…', 'Preparing…')
+        : t(
+            `กำลังเรียนรู้จากคำตอบ… ${Math.round(fraction * 100)}%`,
+            `Learning from reviews… ${Math.round(fraction * 100)}%`,
+          )
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex min-w-48 flex-1 flex-col gap-1.5">
         <output className="block text-sm">{label}</output>
         <progress
           className="h-2 w-full overflow-hidden rounded-full accent-primary"
-          aria-label="ความคืบหน้า"
+          aria-label={t('ความคืบหน้า', 'Progress')}
           max={1}
           value={fraction ?? undefined}
         />
       </div>
       <button type="button" className={ghostButton} onClick={onStop}>
-        หยุด
+        {t('หยุด', 'Stop')}
       </button>
     </div>
   )
@@ -262,18 +296,23 @@ function Result({
   onApply: () => void
   onDismiss: () => void
 }) {
+  const { locale, t } = useT()
+  const number = (value: number) => value.toLocaleString(intlLocale(locale))
   const { current, trained } = result
   const better = trained.count > 0 && trained.logLoss < current.logLoss
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-border bg-background/50 p-4">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="mb-2 text-left text-sm text-muted-foreground">
-          ความแม่นในการทำนาย จาก {number(trained.count)} คำตอบ ยิ่งสูงยิ่งดี
+          {t(
+            `ความแม่นในการทำนาย จาก ${number(trained.count)} คำตอบ ยิ่งสูงยิ่งดี`,
+            `Prediction score across ${number(trained.count)} reviews (higher is better)`,
+          )}
         </caption>
         <tbody>
           <tr className="border-b border-border">
             <th scope="row" className="py-2 pr-4 font-normal">
-              ค่าที่ใช้อยู่
+              {t('ค่าที่ใช้อยู่', 'Current weights')}
             </th>
             <td className="py-2 text-right font-semibold tabular-nums">
               {percent(predictionScore(current))}
@@ -281,7 +320,7 @@ function Result({
           </tr>
           <tr>
             <th scope="row" className="py-2 pr-4 font-normal">
-              ค่าใหม่
+              {t('ค่าใหม่', 'New weights')}
             </th>
             <td className="py-2 text-right font-semibold tabular-nums">
               {percent(predictionScore(trained))}
@@ -291,7 +330,12 @@ function Result({
       </table>
       {better ? (
         <>
-          <p className="text-sm font-medium">ค่าใหม่ทำนายความจำของคุณได้แม่นกว่า</p>
+          <p className="text-sm font-medium">
+            {t(
+              'ค่าใหม่ทำนายความจำของคุณได้แม่นกว่า',
+              'The new weights predict your memory more accurately.',
+            )}
+          </p>
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
@@ -299,19 +343,27 @@ function Result({
               disabled={busy}
               onClick={onApply}
             >
-              ใช้ค่าใหม่
+              {t('ใช้ค่าใหม่', 'Apply new weights')}
             </button>
             <button type="button" className={secondaryButton} onClick={onDismiss}>
-              ไม่ใช้
+              {t('ไม่ใช้', 'Dismiss')}
             </button>
           </div>
         </>
       ) : (
-        <p className="text-sm font-medium">ค่าที่ใช้อยู่ทำนายได้ดีอยู่แล้ว ไม่ต้องเปลี่ยน</p>
+        <p className="text-sm font-medium">
+          {t(
+            'ค่าที่ใช้อยู่ทำนายได้ดีอยู่แล้ว ไม่ต้องเปลี่ยน',
+            'Your current weights already predict just as well — no change needed.',
+          )}
+        </p>
       )}
       <details className="text-sm">
         <summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">
-          ดูค่าทั้ง {result.weights.length} ตัว
+          {t(
+            `ดูค่าทั้ง ${result.weights.length} ตัว`,
+            `Show all ${result.weights.length} weights`,
+          )}
         </summary>
         <p className="mt-2 font-mono text-xs break-words text-muted-foreground">
           {result.weights.join(', ')}
@@ -341,6 +393,8 @@ function RescheduleBlock({
   config: DeckConfig
   justApplied: boolean
 }) {
+  const { locale, t } = useT()
+  const number = (value: number) => value.toLocaleString(intlLocale(locale))
   const titleId = useId()
   const [status, setStatus] = useState<RescheduleStatus>({ kind: 'idle' })
   const studied = cards.some((card) => card.lastReview !== null)
@@ -356,7 +410,10 @@ function RescheduleBlock({
     } catch (error) {
       setStatus({
         kind: 'error',
-        message: error instanceof Error ? error.message : 'คำนวณไม่สำเร็จ ลองอีกครั้ง',
+        message:
+          error instanceof Error
+            ? error.message
+            : t('คำนวณไม่สำเร็จ ลองอีกครั้ง', 'Calculation failed. Please try again.'),
       })
     }
   }
@@ -365,9 +422,14 @@ function RescheduleBlock({
     try {
       const restored = await undoReschedule(changes, appliedAt)
       setStatus({ kind: 'idle' })
-      toast.success(`เลิกทำแล้ว คืนวันทบทวนเดิม ${number(restored)} ใบ`)
+      toast.success(
+        t(
+          `เลิกทำแล้ว คืนวันทบทวนเดิม ${number(restored)} ใบ`,
+          `Undone — restored ${number(restored)} cards`,
+        ),
+      )
     } catch {
-      toast.error('เลิกทำไม่สำเร็จ ลองอีกครั้ง')
+      toast.error(t('เลิกทำไม่สำเร็จ ลองอีกครั้ง', 'Could not undo. Please try again.'))
     }
   }
 
@@ -376,13 +438,26 @@ function RescheduleBlock({
     try {
       const appliedAt = await applyReschedule(plan.changes)
       setStatus({ kind: 'done', changes: plan.changes, appliedAt })
-      toast.success(`จัดตารางใหม่แล้ว ${number(plan.changes.length)} ใบ`, undefined, {
-        action: { label: 'เลิกทำ', onClick: () => undo(plan.changes, appliedAt) },
-      })
+      toast.success(
+        t(
+          `จัดตารางใหม่แล้ว ${number(plan.changes.length)} ใบ`,
+          `Rescheduled ${number(plan.changes.length)} cards`,
+        ),
+        undefined,
+        {
+          action: {
+            label: t('เลิกทำ', 'Undo'),
+            onClick: () => undo(plan.changes, appliedAt),
+          },
+        },
+      )
     } catch (error) {
       setStatus({
         kind: 'error',
-        message: error instanceof Error ? error.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง',
+        message:
+          error instanceof Error
+            ? error.message
+            : t('บันทึกไม่สำเร็จ ลองอีกครั้ง', 'Could not save changes. Please try again.'),
       })
     }
   }
@@ -393,36 +468,55 @@ function RescheduleBlock({
       className="mt-2 flex flex-col gap-3 border-t border-border pt-6"
     >
       <h3 id={titleId} className="font-semibold">
-        จัดตารางการ์ดใหม่
+        {t('จัดตารางการ์ดใหม่', 'Reschedule cards')}
       </h3>
       <p className="text-sm text-muted-foreground">
         {justApplied
-          ? 'ใช้ค่าใหม่แล้ว การ์ดที่เรียนไปแล้วจะใช้ค่าใหม่ตั้งแต่ครั้งถัดไปที่ตอบ หรือจัดวันทบทวนใหม่ทั้งหมดตอนนี้เลยก็ได้'
-          : 'คำนวณวันทบทวนของการ์ดที่เรียนไปแล้วใหม่ตามการตั้งค่าตอนนี้ เหมือนใช้ค่านี้มาตั้งแต่แรก เหมาะหลังเปลี่ยนค่า FSRS หรือเป้าหมายการจำ'}
+          ? t(
+              'ใช้ค่าใหม่แล้ว การ์ดที่เรียนไปแล้วจะใช้ค่าใหม่ตั้งแต่ครั้งถัดไปที่ตอบ หรือจัดวันทบทวนใหม่ทั้งหมดตอนนี้เลยก็ได้',
+              'New weights are active. Studied cards will use them on their next review, or you can reschedule all cards right now.',
+            )
+          : t(
+              'คำนวณวันทบทวนของการ์ดที่เรียนไปแล้วใหม่ตามการตั้งค่าตอนนี้ เหมือนใช้ค่านี้มาตั้งแต่แรก เหมาะหลังเปลี่ยนค่า FSRS หรือเป้าหมายการจำ',
+              'Recompute due dates for studied cards using the current settings, as if they had been used from the start. Useful after changing FSRS weights or desired retention.',
+            )}
       </p>
 
       {status.kind === 'preview' ? (
         status.plan.changes.length === 0 ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm font-medium">การ์ดทุกใบตรงกับการตั้งค่าตอนนี้แล้ว</p>
+            <p className="text-sm font-medium">
+              {t(
+                'การ์ดทุกใบตรงกับการตั้งค่าตอนนี้แล้ว',
+                'All cards already match the current settings.',
+              )}
+            </p>
             <button
               type="button"
               className={ghostButton}
               onClick={() => setStatus({ kind: 'idle' })}
             >
-              ปิด
+              {t('ปิด', 'Close')}
             </button>
           </div>
         ) : (
           <div className="flex flex-col gap-3 rounded-2xl border border-border bg-background/50 p-4">
             <p className="text-sm font-medium">
-              การ์ด {number(status.plan.changes.length)} ใบจะได้วันทบทวนใหม่
+              {t(
+                `การ์ด ${number(status.plan.changes.length)} ใบจะได้วันทบทวนใหม่`,
+                `${number(status.plan.changes.length)} cards will receive updated due dates`,
+              )}
             </p>
             <p className="text-sm text-muted-foreground">
-              ถึงกำหนดภายในวันนี้ {number(status.due.after)} ใบ (ตอนนี้{' '}
-              {number(status.due.before)} ใบ)
+              {t(
+                `ถึงกำหนดภายในวันนี้ ${number(status.due.after)} ใบ (ตอนนี้ ${number(status.due.before)} ใบ)`,
+                `${number(status.due.after)} due today (currently ${number(status.due.before)})`,
+              )}
               {status.plan.skipped > 0 &&
-                ` · ${number(status.plan.skipped)} ใบคงเดิม เพราะไม่มีประวัติการตอบตั้งแต่เริ่มเรียน`}
+                t(
+                  ` · ${number(status.plan.skipped)} ใบคงเดิม เพราะไม่มีประวัติการตอบตั้งแต่เริ่มเรียน`,
+                  ` · ${number(status.plan.skipped)} unchanged due to incomplete history`,
+                )}
             </p>
             <div className="flex flex-wrap gap-3">
               <button
@@ -430,14 +524,14 @@ function RescheduleBlock({
                 className={primaryButton}
                 onClick={() => void apply(status.plan)}
               >
-                จัดตารางใหม่
+                {t('จัดตารางใหม่', 'Reschedule')}
               </button>
               <button
                 type="button"
                 className={secondaryButton}
                 onClick={() => setStatus({ kind: 'idle' })}
               >
-                ยกเลิก
+                {t('ยกเลิก', 'Cancel')}
               </button>
             </div>
           </div>
@@ -445,7 +539,10 @@ function RescheduleBlock({
       ) : status.kind === 'done' ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-medium">
-            จัดตารางใหม่แล้ว {number(status.changes.length)} ใบ
+            {t(
+              `จัดตารางใหม่แล้ว ${number(status.changes.length)} ใบ`,
+              `Rescheduled ${number(status.changes.length)} cards`,
+            )}
           </p>
           <button
             type="button"
@@ -453,7 +550,7 @@ function RescheduleBlock({
             onClick={() => void undo(status.changes, status.appliedAt)}
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
-            เลิกทำ
+            {t('เลิกทำ', 'Undo')}
           </button>
         </div>
       ) : (
@@ -467,10 +564,10 @@ function RescheduleBlock({
             onClick={() => void preview()}
           >
             {status.kind === 'planning'
-              ? 'กำลังคำนวณ…'
+              ? t('กำลังคำนวณ…', 'Calculating…')
               : status.kind === 'applying'
-                ? 'กำลังบันทึก…'
-                : 'ดูผลก่อนจัด'}
+                ? t('กำลังบันทึก…', 'Saving…')
+                : t('ดูผลก่อนจัด', 'Preview reschedule')}
           </button>
         </div>
       )}

@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { intlLocale, type Locale, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /**
@@ -35,7 +36,7 @@ export interface ColumnRow {
 
 const GAP = 2
 const RADIUS = 4
-const format = (value: number) => value.toLocaleString('th-TH')
+const format = (value: number, locale: Locale) => value.toLocaleString(intlLocale(locale))
 
 interface ShapeProps {
   x?: number
@@ -100,6 +101,7 @@ function ColumnTooltip({
   series: readonly Series[]
   unit: string
 }) {
+  const { locale } = useT()
   const row = payload?.[0]?.payload as ColumnRow | undefined
   if (!active || !row) return null
   const total = series.reduce((sum, s) => sum + (row.values[s.key] ?? 0), 0)
@@ -108,7 +110,8 @@ function ColumnTooltip({
       <p className="font-semibold text-foreground">{row.title}</p>
       {series.length > 1 && (
         <p className="text-muted-foreground">
-          <span className="font-semibold text-foreground">{format(total)}</span> {unit}
+          <span className="font-semibold text-foreground">{format(total, locale)}</span>{' '}
+          {unit}
         </p>
       )}
       <ul className="mt-1 flex flex-col gap-0.5">
@@ -120,7 +123,7 @@ function ColumnTooltip({
               aria-hidden="true"
             />
             <span className="font-semibold text-foreground tabular-nums">
-              {format(row.values[s.key] ?? 0)}
+              {format(row.values[s.key] ?? 0, locale)}
             </span>
             <span className="text-muted-foreground">{s.name}</span>
           </li>
@@ -130,7 +133,7 @@ function ColumnTooltip({
   )
 }
 
-/** A data table with every value of a chart, folded away under "ดูเป็นตาราง". */
+/** A data table with every value of a chart, folded away under "ดูเป็นตาราง" / "View as table". */
 export function TableView({
   caption,
   head,
@@ -140,10 +143,11 @@ export function TableView({
   head: readonly string[]
   rows: readonly (readonly (string | number)[])[]
 }) {
+  const { locale, t } = useT()
   return (
     <details className="group mt-3 text-sm">
       <summary className="inline-flex cursor-pointer rounded-full px-1 py-0.5 font-medium text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-        ดูเป็นตาราง
+        {t('ดูเป็นตาราง', 'View as table')}
       </summary>
       <ScrollBox className="mt-2 max-h-80">
         <table className="w-full border-collapse text-left">
@@ -174,7 +178,7 @@ export function TableView({
                     </th>
                   ) : (
                     <td key={i} className="px-3 py-1.5 text-right tabular-nums">
-                      {typeof cell === 'number' ? format(cell) : cell}
+                      {typeof cell === 'number' ? format(cell, locale) : cell}
                     </td>
                   ),
                 )}
@@ -209,6 +213,7 @@ export function ColumnChart({
   /** Label every nth column; by default as many as fit. */
   tickEvery?: number
 }) {
+  const { locale, t } = useT()
   const data = rows.map((row) => ({ ...row, ...prefixed(row.values) }))
   // Without a fixed step, labels that would touch are dropped, so narrow screens get fewer.
   const interval = tickEvery ?? 'preserveStart'
@@ -239,7 +244,7 @@ export function ColumnChart({
               axisLine={false}
               width={44}
               tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
-              tickFormatter={(value: number) => compact(value)}
+              tickFormatter={(value: number) => compact(value, locale)}
             />
             <Tooltip
               cursor={{ fill: 'var(--viz-grid)', opacity: 0.6 }}
@@ -266,7 +271,7 @@ export function ColumnChart({
         head={[
           rowHeading,
           ...series.map((s) => s.name),
-          ...(series.length > 1 ? ['รวม'] : []),
+          ...(series.length > 1 ? [t('รวม', 'Total')] : []),
         ]}
         rows={rows.map((row) => {
           const cells = series.map((s) => row.values[s.key] ?? 0)
@@ -286,8 +291,8 @@ function prefixed(values: Record<string, number>): Record<string, number> {
 }
 
 /** Axis ticks: in full under 10,000, compact above ("12K"). */
-function compact(value: number): string {
-  return value >= 10_000 ? `${Math.round(value / 1000)}K` : format(value)
+function compact(value: number, locale: Locale): string {
+  return value >= 10_000 ? `${Math.round(value / 1000)}K` : format(value, locale)
 }
 
 /** A figure with a label and an optional note: the form for a single number. */
@@ -343,6 +348,7 @@ export function CalendarHeatmap({
   formatDay: (date: Date) => string
   formatMonth: (date: Date) => string
 }) {
+  const { locale, t } = useT()
   const level = heatLevels(days.map((day) => day.count))
   const lead = days[0]?.date.getDay() ?? 0
   const cells: (HeatDay | null)[] = [...Array.from({ length: lead }, () => null), ...days]
@@ -390,7 +396,7 @@ export function CalendarHeatmap({
               ) : (
                 <span
                   key={cell.date.getTime()}
-                  title={`${formatDay(cell.date)}: ${cell.count.toLocaleString('th-TH')} ครั้ง`}
+                  title={`${formatDay(cell.date)}: ${format(cell.count, locale)} ${t('ครั้ง', cell.count === 1 ? 'review' : 'reviews')}`}
                   className="size-[11px] rounded-[3px]"
                   style={{
                     backgroundColor:
@@ -408,7 +414,7 @@ export function CalendarHeatmap({
         className="flex items-center gap-1.5 text-xs text-muted-foreground"
         aria-hidden="true"
       >
-        น้อย
+        {t('น้อย', 'Less')}
         <span className="size-[11px] rounded-[3px] bg-muted" />
         {HEAT.map((color) => (
           <span
@@ -417,7 +423,7 @@ export function CalendarHeatmap({
             style={{ backgroundColor: color }}
           />
         ))}
-        มาก
+        {t('มาก', 'More')}
       </div>
     </div>
   )

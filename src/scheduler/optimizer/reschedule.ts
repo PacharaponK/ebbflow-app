@@ -1,4 +1,5 @@
 import { type Card, CardState, type ReviewLog } from '@/db/types'
+import { t } from '@/lib/i18n'
 import { newCardMemory } from '@/scheduler/defaults'
 import type { SchedulerConfig } from '@/scheduler/fsrs'
 import type { Scheduler } from '@/scheduler/types'
@@ -114,11 +115,21 @@ export function planRescheduleInWorker(
     worker.addEventListener('message', (event: MessageEvent<PlanReply>) => {
       worker.terminate()
       if ('ok' in event.data) resolve(event.data.ok)
-      else reject(new Error(`คำนวณไม่สำเร็จ: ${event.data.error}`))
+      else
+        reject(
+          new Error(`${t('คำนวณไม่สำเร็จ', 'Calculation failed')}: ${event.data.error}`),
+        )
     })
     worker.addEventListener('error', () => {
       worker.terminate()
-      reject(new Error('คำนวณไม่สำเร็จ ลองรีเฟรชหน้าเว็บแล้วลองอีกครั้ง'))
+      reject(
+        new Error(
+          t(
+            'คำนวณไม่สำเร็จ ลองรีเฟรชหน้าเว็บแล้วลองอีกครั้ง',
+            'Calculation failed. Refresh the page and try again.',
+          ),
+        ),
+      )
     })
     worker.postMessage({ cards, logs, config } satisfies PlanRequest, [])
   })

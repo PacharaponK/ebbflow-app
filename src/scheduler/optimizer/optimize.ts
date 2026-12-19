@@ -1,4 +1,5 @@
 import type { ReviewLog } from '@/db/types'
+import { t } from '@/lib/i18n'
 import type { SchedulerConfig } from '@/scheduler/fsrs'
 import type { Fit } from './evaluate'
 import { minuteOffset } from './history'
@@ -61,7 +62,14 @@ export function optimizeWeights({
 }): Promise<OptimizeResult> {
   return new Promise((resolve, reject) => {
     if (!canOptimize()) {
-      reject(new Error('เบราว์เซอร์ยังไม่พร้อม รีเฟรชหน้าเว็บแล้วลองอีกครั้ง'))
+      reject(
+        new Error(
+          t(
+            'เบราว์เซอร์ยังไม่พร้อม รีเฟรชหน้าเว็บแล้วลองอีกครั้ง',
+            'Browser is not ready yet. Refresh the page and try again.',
+          ),
+        ),
+      )
       return
     }
     const worker = new Worker(new URL('./optimize.worker.ts', import.meta.url), {
@@ -75,7 +83,7 @@ export function optimizeWeights({
     }
     const onAbort = () => {
       finish()
-      reject(new DOMException('หยุดแล้ว', 'AbortError'))
+      reject(new DOMException(t('หยุดแล้ว', 'Stopped'), 'AbortError'))
     }
     signal?.addEventListener('abort', onAbort)
 
@@ -101,12 +109,19 @@ export function optimizeWeights({
         })
       } else {
         finish()
-        reject(new Error(`คำนวณไม่สำเร็จ: ${reply.message}`))
+        reject(new Error(`${t('คำนวณไม่สำเร็จ', 'Calculation failed')}: ${reply.message}`))
       }
     })
     worker.addEventListener('error', () => {
       finish()
-      reject(new Error('คำนวณไม่สำเร็จ ลองรีเฟรชหน้าเว็บแล้วลองอีกครั้ง'))
+      reject(
+        new Error(
+          t(
+            'คำนวณไม่สำเร็จ ลองรีเฟรชหน้าเว็บแล้วลองอีกครั้ง',
+            'Calculation failed. Refresh the page and try again.',
+          ),
+        ),
+      )
     })
 
     onStage({ stage: 'starting' })

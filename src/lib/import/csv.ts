@@ -4,6 +4,7 @@ import { clozeNumbers } from '@/lib/cloze'
 import { DEFAULT_CONFIG_ID } from '@/db/db'
 import { normalizeDeckName, sameName } from '@/lib/deck-tree'
 import { htmlToText, isBlankHtml, textToHtml } from '@/lib/html'
+import { t } from '@/lib/i18n'
 import { newId } from '@/lib/id'
 import { newCardMemory } from '@/scheduler/defaults'
 import type { ImportBundle } from './collection'
@@ -122,11 +123,17 @@ export function parseDelimited(input: string): DelimitedFile {
   }
   const body = text.slice(start)
   const bodyLines = body.split(/\r?\n/).filter((line) => line.trim() !== '')
-  if (bodyLines.length === 0) throw new Error('ไฟล์นี้ไม่มีข้อมูล')
+  if (bodyLines.length === 0)
+    throw new Error(t('ไฟล์นี้ไม่มีข้อมูล', 'This file contains no data'))
   const chosen = delimiter ?? guessDelimiter(bodyLines)
   const rows = splitRows(body, chosen)
   if (rows.every((row) => row.length < 2)) {
-    throw new Error('อ่านคอลัมน์ในไฟล์ไม่ได้ ไฟล์ต้องมีอย่างน้อย 2 คอลัมน์ (ด้านหน้าและด้านหลัง)')
+    throw new Error(
+      t(
+        'อ่านคอลัมน์ในไฟล์ไม่ได้ ไฟล์ต้องมีอย่างน้อย 2 คอลัมน์ (ด้านหน้าและด้านหลัง)',
+        'Could not read columns. The file must have at least 2 columns (Front and Back).',
+      ),
+    )
   }
   return { rows, delimiter: chosen, html, columns, hinted }
 }
@@ -226,7 +233,8 @@ export function planCsvImport(
     column('tags'),
     column('deck'),
   ]
-  if (front < 0) throw new Error('เลือกคอลัมน์ที่เป็นด้านหน้าก่อน')
+  if (front < 0)
+    throw new Error(t('เลือกคอลัมน์ที่เป็นด้านหน้าก่อน', 'Choose a column for Front first'))
 
   const decks = new Map<string, Deck>()
   const deckFor = (name: string): Deck => {

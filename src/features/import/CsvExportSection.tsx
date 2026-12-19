@@ -11,6 +11,7 @@ import {
 import { displayDeckName } from '@/lib/deck-tree'
 import { downloadFile } from '@/lib/download'
 import { buildCsv } from '@/lib/export/csv'
+import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { errorMessage } from './import-text'
 
@@ -21,6 +22,7 @@ const fileNamePart = (name: string) => name.replace(/[\\/:*?"<>|\s]+/g, '-')
 
 /** Save the cards of one deck, or all of them, as a CSV file. */
 export function CsvExportSection() {
+  const { locale, t } = useT()
   const headingId = useId()
   const decks = useLiveQuery(
     async () =>
@@ -46,7 +48,7 @@ export function CsvExportSection() {
         html,
       })
       if (count === 0) {
-        toast.error('ยังไม่มีการ์ดให้ส่งออก')
+        toast.error(t('ยังไม่มีการ์ดให้ส่งออก', 'No cards to export yet'))
         return
       }
       const date = new Date().toLocaleDateString('sv-SE') // YYYY-MM-DD, local time
@@ -55,9 +57,12 @@ export function CsvExportSection() {
         new Blob([text], { type: 'text/csv;charset=utf-8' }),
         `ebbflow-${scope}-${date}.csv`,
       )
-      toast.success('ดาวน์โหลดไฟล์ CSV แล้ว', `${count} โน้ต`)
+      toast.success(
+        t('ดาวน์โหลดไฟล์ CSV แล้ว', 'CSV downloaded'),
+        t(`${count} โน้ต`, `${count} ${count === 1 ? 'note' : 'notes'}`),
+      )
     } catch (err) {
-      toast.error(errorMessage(err))
+      toast.error(errorMessage(err, locale))
     } finally {
       setBusy(false)
     }
@@ -68,27 +73,33 @@ export function CsvExportSection() {
   return (
     <section aria-labelledby={headingId} className={panelClass}>
       <h2 id={headingId} className="font-display text-2xl font-bold tracking-tight">
-        ส่งออกการ์ดเป็น CSV
+        {t('ส่งออกการ์ดเป็น CSV', 'Export cards to CSV')}
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        เปิดดูหรือแก้ใน Excel หรือ Google Sheets หรือนำไปใช้ในแอปอื่น ไฟล์มีด้านหน้า ด้านหลัง แท็ก
-        และสำรับของแต่ละโน้ต แต่ไม่มีรูปภาพ เสียง และประวัติการทบทวน ถ้าต้องการเก็บทุกอย่าง
-        ให้ใช้การสำรองข้อมูล
+        {t(
+          'เปิดดูหรือแก้ใน Excel หรือ Google Sheets หรือนำไปใช้ในแอปอื่น ไฟล์มีด้านหน้า ด้านหลัง แท็ก และสำรับของแต่ละโน้ต แต่ไม่มีรูปภาพ เสียง และประวัติการทบทวน ถ้าต้องการเก็บทุกอย่าง ให้ใช้การสำรองข้อมูล',
+          'Open or edit in Excel, Google Sheets, or another app. Includes front, back, tags, and deck — without images, audio, or review history. Use JSON backup to keep everything.',
+        )}
       </p>
 
       {decks?.length === 0 && (
-        <p className="mt-3">ยังไม่มีการ์ดให้ส่งออก สร้างสำรับหรือนำเข้าการ์ดก่อน</p>
+        <p className="mt-3">
+          {t(
+            'ยังไม่มีการ์ดให้ส่งออก สร้างสำรับหรือนำเข้าการ์ดก่อน',
+            'No cards to export yet. Create a deck or import cards first.',
+          )}
+        </p>
       )}
       <div className="mt-5 flex flex-col gap-4 sm:max-w-md">
         <label className="flex flex-col gap-1.5">
-          <span className={labelClass}>สำรับ</span>
+          <span className={labelClass}>{t('สำรับ', 'Deck')}</span>
           <select
             className={fieldClass}
             value={deckId}
             disabled={!hasDecks}
             onChange={(event) => setDeckId(event.target.value)}
           >
-            <option value={ALL}>ทุกสำรับ</option>
+            <option value={ALL}>{t('ทุกสำรับ', 'All decks')}</option>
             {decks?.map((deck) => (
               <option key={deck.id} value={deck.id}>
                 {displayDeckName(deck.name)}
@@ -104,9 +115,15 @@ export function CsvExportSection() {
             className="mt-0.5 size-4 shrink-0 accent-primary"
           />
           <span>
-            เก็บตัวหนา ตัวเอียง และรูปแบบอื่นของข้อความไว้
+            {t(
+              'เก็บตัวหนา ตัวเอียง และรูปแบบอื่นของข้อความไว้',
+              'Keep bold, italics, and other HTML formatting',
+            )}
             <span className="block text-xs font-normal text-muted-foreground">
-              เหมาะกับการนำเข้า Anki หรือนำกลับเข้ามาที่นี่ ไม่เหมาะกับการเปิดใน Excel
+              {t(
+                'เหมาะกับการนำเข้า Anki หรือนำกลับเข้ามาที่นี่ ไม่เหมาะกับการเปิดใน Excel',
+                'Best for importing into Anki or back into Ebbflow; not ideal for editing in Excel.',
+              )}
             </span>
           </span>
         </label>
@@ -119,7 +136,7 @@ export function CsvExportSection() {
         onClick={() => void handleExport()}
       >
         <Download aria-hidden="true" className="size-4" />
-        ดาวน์โหลดไฟล์ CSV
+        {t('ดาวน์โหลดไฟล์ CSV', 'Download CSV')}
       </button>
     </section>
   )

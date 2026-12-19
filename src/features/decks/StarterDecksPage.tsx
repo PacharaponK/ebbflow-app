@@ -6,34 +6,35 @@ import { Seo } from '@/components/Seo'
 import { listDecks } from '@/db/repositories'
 import { ghostButton, primaryButton, secondaryButton } from '@/features/app-shell/styles'
 import { requestPersistentStorage } from '@/lib/backup'
+import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import {
   countStarterCards,
+  getStarterDecks,
   installStarterDeck,
-  STARTER_DECK_CATEGORIES,
-  STARTER_DECKS,
-  type StarterDeckCategory,
+  STARTER_DECK_CATEGORY_IDS,
+  STARTER_DECK_CATEGORY_LABELS,
+  type StarterDeckCategoryId,
   type StarterDeckTemplate,
 } from './starter-decks'
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'เกิดข้อผิดพลาด ลองอีกครั้ง'
-}
-
 /** Ready-made decks the user can add with one click. */
 export function StarterDecksPage() {
+  const { locale, t } = useT()
   const navigate = useNavigate()
   const decks = useLiveQuery(() => listDecks(), [])
-  const [category, setCategory] = useState<'ทั้งหมด' | StarterDeckCategory>('ทั้งหมด')
+  const [category, setCategory] = useState<StarterDeckCategoryId>('all')
   const [installingId, setInstallingId] = useState<string | null>(null)
   const installingRef = useRef(false)
 
+  const templates = getStarterDecks(locale)
+  const categoryLabels = STARTER_DECK_CATEGORY_LABELS[locale]
   const existingDeckNames = new Set((decks ?? []).map((deck) => deck.name.trim()))
   const visibleTemplates =
-    category === 'ทั้งหมด'
-      ? STARTER_DECKS
-      : STARTER_DECKS.filter((template) => template.category === category)
+    category === 'all'
+      ? templates
+      : templates.filter((template) => template.category === category)
 
   async function handleInstall(template: StarterDeckTemplate) {
     if (installingRef.current) return
@@ -44,17 +45,28 @@ export function StarterDecksPage() {
       void requestPersistentStorage()
       if (template.id === 'tutorial') {
         void navigate(`/app/decks/${deck.id}/review`)
-        toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `เริ่มทบทวนได้เลย ${cardCount} การ์ด`)
+        toast.success(
+          t(`เพิ่มสำรับ "${deck.name}" แล้ว`, `Added "${deck.name}"`),
+          t(`เริ่มทบทวนได้เลย ${cardCount} การ์ด`, `Ready to review ${cardCount} cards`),
+        )
       } else {
-        toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `พร้อมใช้งาน ${cardCount} การ์ด`, {
-          action: {
-            label: 'เปิดสำรับ',
-            onClick: () => navigate(`/app/decks/${deck.id}`),
+        toast.success(
+          t(`เพิ่มสำรับ "${deck.name}" แล้ว`, `Added "${deck.name}"`),
+          t(`พร้อมใช้งาน ${cardCount} การ์ด`, `${cardCount} cards ready`),
+          {
+            action: {
+              label: t('เปิดสำรับ', 'Open deck'),
+              onClick: () => navigate(`/app/decks/${deck.id}`),
+            },
           },
-        })
+        )
       }
     } catch (err) {
-      toast.error(errorMessage(err))
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : t('เกิดข้อผิดพลาด ลองอีกครั้ง', 'Something went wrong. Please try again.'),
+      )
     } finally {
       installingRef.current = false
       setInstallingId(null)
@@ -64,30 +76,36 @@ export function StarterDecksPage() {
   return (
     <>
       <Seo
-        title="สำรับพร้อมใช้งาน"
-        description="เลือกสำรับแฟลชการ์ดสำเร็จรูปเพื่อเริ่มทบทวนได้ทันที"
+        title={t('สำรับพร้อมใช้งาน', 'Starter decks')}
+        description={t(
+          'เลือกสำรับแฟลชการ์ดสำเร็จรูปเพื่อเริ่มทบทวนได้ทันที',
+          'Pick ready-made flashcard decks and start reviewing right away.',
+        )}
         noindex
       />
       <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
         <Link to="/app" className={`${ghostButton} -ml-3 self-start`}>
           <ArrowLeft className="size-4" aria-hidden="true" />
-          สำรับการ์ด
+          {t('สำรับการ์ด', 'Decks')}
         </Link>
 
         <div className="mt-4">
           <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
-            สำรับพร้อมใช้งาน
+            {t('สำรับพร้อมใช้งาน', 'Starter decks')}
           </h1>
           <p className="mt-2 text-muted-foreground">
-            เพิ่มสำรับตัวอย่างลงในเครื่องเพื่อเริ่มทบทวนได้ทันที แก้ไขการ์ดได้ภายหลัง
+            {t(
+              'เพิ่มสำรับตัวอย่างลงในเครื่องเพื่อเริ่มทบทวนได้ทันที แก้ไขการ์ดได้ภายหลัง',
+              'Add sample decks to your device to start reviewing immediately. You can edit any card later.',
+            )}
           </p>
         </div>
 
         <fieldset
-          aria-label="กรองหมวดหมู่สำรับพร้อมใช้งาน"
+          aria-label={t('กรองหมวดหมู่สำรับพร้อมใช้งาน', 'Filter starter deck categories')}
           className="mt-8 flex min-w-0 flex-wrap gap-2"
         >
-          {STARTER_DECK_CATEGORIES.map((item) => {
+          {STARTER_DECK_CATEGORY_IDS.map((item) => {
             const active = category === item
             return (
               <button
@@ -102,13 +120,16 @@ export function StarterDecksPage() {
                     : 'border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground',
                 )}
               >
-                {item}
+                {categoryLabels[item]}
               </button>
             )
           })}
         </fieldset>
 
-        <ul aria-label="รายการสำรับพร้อมใช้งาน" className="mt-6 grid gap-4 sm:grid-cols-2">
+        <ul
+          aria-label={t('รายการสำรับพร้อมใช้งาน', 'Starter decks list')}
+          className="mt-6 grid gap-4 sm:grid-cols-2"
+        >
           {visibleTemplates.map((template) => {
             const cardCount = countStarterCards(template)
             const alreadyAdded = existingDeckNames.has(template.name)
@@ -128,12 +149,12 @@ export function StarterDecksPage() {
                         template.badgeClass,
                       )}
                     >
-                      {template.category}
+                      {categoryLabels[template.category]}
                     </span>
                     {alreadyAdded && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#35C98E]/18 px-2.5 py-0.5 text-xs font-semibold text-state-review-ink">
                         <Check className="size-3" aria-hidden="true" />
-                        มีในสำรับแล้ว
+                        {t('มีในสำรับแล้ว', 'Already added')}
                       </span>
                     )}
                   </div>
@@ -146,14 +167,20 @@ export function StarterDecksPage() {
                   </p>
                   {template.id === 'tutorial' && (
                     <p className="mt-2 text-xs font-medium text-foreground/80">
-                      เพิ่มการ์ดสอนใช้งาน 5 ใบและเปิดหน้าทบทวนทันที
+                      {t(
+                        'เพิ่มการ์ดสอนใช้งาน 5 ใบและเปิดหน้าทบทวนทันที',
+                        'Adds 5 tutorial cards and starts review immediately',
+                      )}
                     </p>
                   )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                   <span className="font-mono text-xs text-muted-foreground">
-                    {template.notes.length} โน้ต · {cardCount} การ์ด
+                    {t(
+                      `${template.notes.length} โน้ต · ${cardCount} การ์ด`,
+                      `${template.notes.length} notes · ${cardCount} cards`,
+                    )}
                   </span>
                   <button
                     type="button"
@@ -167,14 +194,14 @@ export function StarterDecksPage() {
                       <Plus className="size-4" aria-hidden="true" />
                     )}
                     {isInstalling
-                      ? 'กำลังเพิ่ม…'
+                      ? t('กำลังเพิ่ม…', 'Adding…')
                       : template.id === 'tutorial'
                         ? alreadyAdded
-                          ? 'เพิ่มชุดใหม่และเริ่มทบทวน'
-                          : 'เพิ่มและเริ่มทบทวน'
+                          ? t('เพิ่มชุดใหม่และเริ่มทบทวน', 'Add again & review')
+                          : t('เพิ่มและเริ่มทบทวน', 'Add & start review')
                         : alreadyAdded
-                          ? 'เพิ่มซ้ำอีกชุด'
-                          : 'เพิ่มสำรับนี้'}
+                          ? t('เพิ่มซ้ำอีกชุด', 'Add another copy')
+                          : t('เพิ่มสำรับนี้', 'Add deck')}
                   </button>
                 </div>
               </li>

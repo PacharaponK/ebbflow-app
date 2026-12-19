@@ -40,12 +40,14 @@ import { DueCounts } from '@/features/decks/DueCounts'
 import { revealClozes } from '@/lib/cloze'
 import { displayDeckName, leafName } from '@/lib/deck-tree'
 import { previewText } from '@/lib/html'
+import { type Locale, useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
 import { loadDeckDetail } from './deck-detail-data'
 import { NoteEditor, type NoteEditorHandle } from './NoteEditor'
 
 export function DeckDetailPage() {
+  const { locale, t } = useT()
   const { deckId = '' } = useParams()
   const now = useNow()
   const detail = useLiveQuery(() => loadDeckDetail(deckId, now), [deckId, now])
@@ -111,19 +113,26 @@ export function DeckDetailPage() {
   return (
     <>
       <Seo
-        title={deck ? `${displayDeckName(deck.name)} · จัดการการ์ด` : 'จัดการการ์ด'}
-        description="เพิ่มและแก้ไขการ์ดในสำรับ Ebbflow"
+        title={
+          deck
+            ? `${displayDeckName(deck.name)} · ${t('จัดการการ์ด', 'Manage cards')}`
+            : t('จัดการการ์ด', 'Manage cards')
+        }
+        description={t(
+          'เพิ่มและแก้ไขการ์ดในสำรับ Ebbflow',
+          'Add and edit cards in your Ebbflow deck',
+        )}
         noindex
       />
       <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-6 sm:px-10 sm:py-14">
         <Link to="/app" className={`${ghostButton} -ml-3 self-start`}>
           <ArrowLeft className="size-4" aria-hidden="true" />
-          สำรับการ์ด
+          {t('สำรับการ์ด', 'Decks')}
         </Link>
 
         {detail === undefined ? (
           <div aria-busy="true" className="mt-6 flex flex-col gap-6">
-            <span className="sr-only">กำลังโหลด…</span>
+            <span className="sr-only">{t('กำลังโหลด…', 'Loading…')}</span>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="flex flex-col gap-2">
                 <div className="h-4 w-36 animate-pulse rounded-full bg-muted" />
@@ -142,10 +151,14 @@ export function DeckDetailPage() {
           </div>
         ) : detail === null ? (
           <div className={`${panelClass} mt-6`}>
-            <h1 className="font-display text-3xl font-bold tracking-tight">ไม่พบสำรับนี้</h1>
-            <p className="mt-2 text-muted-foreground">สำรับอาจถูกลบไปแล้ว</p>
+            <h1 className="font-display text-3xl font-bold tracking-tight">
+              {t('ไม่พบสำรับนี้', 'Deck not found')}
+            </h1>
+            <p className="mt-2 text-muted-foreground">
+              {t('สำรับอาจถูกลบไปแล้ว', 'This deck may have been deleted.')}
+            </p>
             <Link to="/app" className={`${primaryButton} mt-6`}>
-              กลับไปที่สำรับการ์ด
+              {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
             </Link>
           </div>
         ) : (
@@ -153,7 +166,7 @@ export function DeckDetailPage() {
             <header className="mt-4 flex flex-wrap items-end justify-between gap-4">
               <div className="min-w-0">
                 {detail.ancestors.length > 0 && (
-                  <nav aria-label="อยู่ในสำรับ" className="mb-1">
+                  <nav aria-label={t('อยู่ในสำรับ', 'Parent decks')} className="mb-1">
                     <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
                       {detail.ancestors.map((ancestor, index) => (
                         <li key={ancestor.id} className="flex items-center gap-1">
@@ -170,8 +183,12 @@ export function DeckDetailPage() {
                   </nav>
                 )}
                 <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-                  จัดการการ์ด · ทั้งหมด {detail.summary.totalCards} การ์ด
-                  {detail.children.length > 0 && ' (รวมสำรับย่อย)'}
+                  {t(
+                    `จัดการการ์ด · ทั้งหมด ${detail.summary.totalCards} การ์ด`,
+                    `Manage cards · ${detail.summary.totalCards} ${detail.summary.totalCards === 1 ? 'card' : 'cards'} total`,
+                  )}
+                  {detail.children.length > 0 &&
+                    t(' (รวมสำรับย่อย)', ' (including subdecks)')}
                 </p>
                 <h1 className="mt-1 font-display text-3xl leading-[1.16] font-bold tracking-tight break-words sm:text-4xl">
                   {detail.label}
@@ -184,29 +201,34 @@ export function DeckDetailPage() {
                   className={secondaryButton}
                 >
                   <Settings className="size-4" aria-hidden="true" />
-                  ตั้งค่า
+                  {t('ตั้งค่า', 'Options')}
                 </Link>
                 <Link
                   to={`/app/decks/${detail.summary.deck.id}/review`}
                   className={primaryButton}
                 >
                   <Play className="size-4" aria-hidden="true" />
-                  เริ่มทบทวน
+                  {t('เริ่มทบทวน', 'Study now')}
                 </Link>
               </div>
             </header>
 
             <nav
-              aria-label="ทางลัดในสำรับ"
+              aria-label={t('ทางลัดในสำรับ', 'Deck shortcuts')}
               className="mt-4 flex flex-wrap items-center gap-2"
             >
               <button type="button" onClick={jumpToEditor} className={secondaryButton}>
                 <Plus className="size-4" aria-hidden="true" />
-                {editing ? 'ไปที่ฟอร์มแก้ไขโน้ต' : 'เขียนการ์ดใหม่'}
+                {editing
+                  ? t('ไปที่ฟอร์มแก้ไขโน้ต', 'Jump to edit form')
+                  : t('เขียนการ์ดใหม่', 'Write new card')}
               </button>
               <button type="button" onClick={jumpToNotes} className={secondaryButton}>
                 <List className="size-4" aria-hidden="true" />
-                โน้ตในสำรับ ({detail.notes.length})
+                {t(
+                  `โน้ตในสำรับ (${detail.notes.length})`,
+                  `Notes in deck (${detail.notes.length})`,
+                )}
               </button>
               {detail.notes.length > 0 && (
                 <Link
@@ -214,7 +236,7 @@ export function DeckDetailPage() {
                   className={ghostButton}
                 >
                   <Search className="size-3.5" aria-hidden="true" />
-                  ค้นหาโน้ต
+                  {t('ค้นหาโน้ต', 'Search notes')}
                 </Link>
               )}
             </nav>
@@ -222,8 +244,10 @@ export function DeckDetailPage() {
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
               {detail.children.length > 0 && (
                 <>
-                  <span className="font-semibold text-foreground">สำรับย่อย:</span>
-                  <ul aria-label="สำรับย่อย" className="contents">
+                  <span className="font-semibold text-foreground">
+                    {t('สำรับย่อย:', 'Subdecks:')}
+                  </span>
+                  <ul aria-label={t('สำรับย่อย', 'Subdecks')} className="contents">
                     {detail.children.map((child) => (
                       <li key={child.deck.id}>
                         <Link
@@ -242,7 +266,7 @@ export function DeckDetailPage() {
                 className={`${ghostButton} ${detail.children.length > 0 ? '' : '-ml-3'}`}
               >
                 <FolderPlus className="size-3.5" aria-hidden="true" />
-                เพิ่มสำรับย่อย
+                {t('เพิ่มสำรับย่อย', 'Add subdeck')}
               </Link>
             </div>
 
@@ -266,7 +290,10 @@ export function DeckDetailPage() {
                 tabIndex={-1}
                 className="scroll-mt-4 rounded-sm font-display text-2xl font-bold tracking-tight focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                โน้ตในสำรับ ({detail.notes.length})
+                {t(
+                  `โน้ตในสำรับ (${detail.notes.length})`,
+                  `Notes in deck (${detail.notes.length})`,
+                )}
               </h2>
               {detail.notes.length > 0 && (
                 <Link
@@ -274,20 +301,27 @@ export function DeckDetailPage() {
                   className={`${ghostButton} -mr-3`}
                 >
                   <Search className="size-3.5" aria-hidden="true" />
-                  ค้นหาและจัดการการ์ด
+                  {t('ค้นหาและจัดการการ์ด', 'Search & manage cards')}
                 </Link>
               )}
             </div>
             {detail.notes.length === 0 ? (
               <p className="mt-3 text-muted-foreground">
-                ยังไม่มีการ์ด เพิ่มการ์ดแรกได้จากฟอร์มด้านบน
+                {t(
+                  'ยังไม่มีการ์ด เพิ่มการ์ดแรกได้จากฟอร์มด้านบน',
+                  'No cards yet. Add your first card using the form above.',
+                )}
               </p>
             ) : (
-              <ul className="mt-4 flex flex-col gap-3" aria-label="รายการโน้ต">
+              <ul
+                className="mt-4 flex flex-col gap-3"
+                aria-label={t('รายการโน้ต', 'Notes list')}
+              >
                 {detail.notes.map((note) => (
                   <NoteRow
                     key={note.id}
                     note={note}
+                    locale={locale}
                     isEditing={editing?.id === note.id}
                     onEdit={() => handleEditNote(note)}
                     onDeleted={() => {
@@ -306,10 +340,13 @@ export function DeckDetailPage() {
       <UnsavedNavigationGuard dirtyRef={editorDirtyRef} />
       <UnsavedChangesDialog
         open={pendingNote !== null}
-        title="ยังไม่ได้บันทึกการแก้ไข"
-        message="คุณมีการแก้ไขที่ยังไม่ได้บันทึก ต้องการละทิ้งและแก้ไขโน้ตอื่นหรือไม่?"
-        confirmLabel="ละทิ้งและเปลี่ยนโน้ต"
-        cancelLabel="อยู่โน้ตเดิมต่อ"
+        title={t('ยังไม่ได้บันทึกการแก้ไข', 'Unsaved changes')}
+        message={t(
+          'คุณมีการแก้ไขที่ยังไม่ได้บันทึก ต้องการละทิ้งและแก้ไขโน้ตอื่นหรือไม่?',
+          'You have unsaved changes. Discard them and switch to another note?',
+        )}
+        confirmLabel={t('ละทิ้งและเปลี่ยนโน้ต', 'Discard & switch')}
+        cancelLabel={t('อยู่โน้ตเดิมต่อ', 'Keep editing')}
         onCancel={() => setPendingNote(null)}
         onConfirm={() => {
           const next = pendingNote
@@ -333,6 +370,7 @@ function UnsavedNavigationGuard({ dirtyRef }: { dirtyRef: RefObject<boolean> }) 
 }
 
 function DataRouterUnsavedGuard({ dirtyRef }: { dirtyRef: RefObject<boolean> }) {
+  const { t } = useT()
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       Boolean(dirtyRef.current) &&
@@ -343,10 +381,13 @@ function DataRouterUnsavedGuard({ dirtyRef }: { dirtyRef: RefObject<boolean> }) 
   return (
     <UnsavedChangesDialog
       open={blocker.state === 'blocked'}
-      title="ยังไม่ได้บันทึกการแก้ไข"
-      message="ข้อมูลที่คุณพิมพ์ไว้ในฟอร์มการ์ดจะหายไปหากออกจากหน้านี้"
-      confirmLabel="ละทิ้งและออก"
-      cancelLabel="อยู่หน้านี้ต่อ"
+      title={t('ยังไม่ได้บันทึกการแก้ไข', 'Unsaved changes')}
+      message={t(
+        'ข้อมูลที่คุณพิมพ์ไว้ในฟอร์มการ์ดจะหายไปหากออกจากหน้านี้',
+        'What you typed in the card form will be lost if you leave this page.',
+      )}
+      confirmLabel={t('ละทิ้งและออก', 'Discard & leave')}
+      cancelLabel={t('อยู่หน้านี้ต่อ', 'Stay on page')}
       onCancel={() => {
         if (blocker.state === 'blocked') blocker.reset()
       }}
@@ -429,23 +470,33 @@ function UnsavedChangesDialog({
   )
 }
 
-const NOTE_TYPE_LABELS: Record<Note['type'], string> = {
-  basic: 'พื้นฐาน',
-  'basic-reversed': 'ไป-กลับ',
-  cloze: 'เติมคำ',
+const NOTE_TYPE_LABELS_BY_LOCALE: Record<Locale, Record<Note['type'], string>> = {
+  th: {
+    basic: 'พื้นฐาน',
+    'basic-reversed': 'ไป-กลับ',
+    cloze: 'เติมคำ',
+  },
+  en: {
+    basic: 'Basic',
+    'basic-reversed': 'Reversed',
+    cloze: 'Cloze',
+  },
 }
 
 function NoteRow({
   note,
+  locale,
   isEditing,
   onEdit,
   onDeleted,
 }: {
   note: Note
+  locale: Locale
   isEditing: boolean
   onEdit: () => void
   onDeleted: () => void
 }) {
+  const { t } = useT()
   const [confirming, setConfirming] = useState(false)
   const rowRef = useRef<HTMLLIElement>(null)
   const cancelBtnRef = useRef<HTMLButtonElement>(null)
@@ -487,10 +538,14 @@ function NoteRow({
   async function handleDelete() {
     try {
       await deleteNote(note.id)
-      toast.info('ลบโน้ตออกจากสำรับแล้ว')
+      toast.info(t('ลบโน้ตออกจากสำรับแล้ว', 'Deleted note from deck'))
       onDeleted()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'ลบโน้ตไม่สำเร็จ ลองอีกครั้ง')
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : t('ลบโน้ตไม่สำเร็จ ลองอีกครั้ง', 'Could not delete note. Please try again.'),
+      )
     }
   }
 
@@ -509,15 +564,17 @@ function NoteRow({
           </p>
         </div>
         <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-          {NOTE_TYPE_LABELS[note.type]}
+          {NOTE_TYPE_LABELS_BY_LOCALE[locale][note.type]}
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
         {confirming ? (
           <>
-            <span className="mr-2 text-sm text-foreground">ลบโน้ตนี้?</span>
+            <span className="mr-2 text-sm text-foreground">
+              {t('ลบโน้ตนี้?', 'Delete this note?')}
+            </span>
             <button type="button" className={dangerButton} onClick={handleDelete}>
-              ยืนยันลบ
+              {t('ยืนยันลบ', 'Confirm delete')}
             </button>
             <button
               ref={cancelBtnRef}
@@ -525,7 +582,7 @@ function NoteRow({
               className={secondaryButton}
               onClick={cancelDelete}
             >
-              ยกเลิก
+              {t('ยกเลิก', 'Cancel')}
             </button>
           </>
         ) : (
@@ -534,20 +591,20 @@ function NoteRow({
               type="button"
               className={ghostButton}
               onClick={onEdit}
-              aria-label={`แก้ไข โน้ต ${front}`}
+              aria-label={t(`แก้ไข โน้ต ${front}`, `Edit note ${front}`)}
             >
               <Pencil className="size-3.5" aria-hidden="true" />
-              แก้ไข
+              {t('แก้ไข', 'Edit')}
             </button>
             <button
               ref={deleteBtnRef}
               type="button"
               className={ghostButton}
               onClick={() => setConfirming(true)}
-              aria-label={`ลบ โน้ต ${front}`}
+              aria-label={t(`ลบ โน้ต ${front}`, `Delete note ${front}`)}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
-              ลบ
+              {t('ลบ', 'Delete')}
             </button>
           </>
         )}

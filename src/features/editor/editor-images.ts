@@ -1,6 +1,7 @@
 import { Image } from '@tiptap/extension-image'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { type Editor, Extension } from '@tiptap/react'
+import { t } from '@/lib/i18n'
 import { getMediaUrl, isMediaName, storeImage } from '@/lib/media'
 import { toast } from '@/lib/toast'
 import { pickFiles } from './pick-files'
@@ -31,7 +32,7 @@ export const StoredImage = Image.extend({
       void getMediaUrl(name).then((url) => {
         delete img.dataset.mediaLoading
         if (url) img.src = url
-        else img.alt = `[ไม่พบรูปภาพ ${name}]`
+        else img.alt = `[${t('ไม่พบรูปภาพ', 'Image not found')} ${name}]`
       })
       return { dom: img }
     }
@@ -57,7 +58,11 @@ export async function insertImages(
     try {
       names.push(await storeImage(file))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'ใส่รูปภาพไม่สำเร็จ')
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t('ใส่รูปภาพไม่สำเร็จ', 'Could not insert image'),
+      )
     }
   }
   if (names.length === 0 || editor.isDestroyed) return

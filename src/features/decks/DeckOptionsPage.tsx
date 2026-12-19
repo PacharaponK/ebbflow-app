@@ -20,11 +20,12 @@ import {
   primaryButton,
   secondaryButton,
 } from '@/features/app-shell/styles'
+import { displayDeckName } from '@/lib/deck-tree'
+import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { DEFAULT_DECK_CONFIG } from '@/scheduler/defaults'
 import { formatSteps, parseSteps } from '@/scheduler/steps'
-import { displayDeckName } from '@/lib/deck-tree'
 import { OptimizeSection } from './OptimizeSection'
 
 async function loadDeckOptions(
@@ -37,6 +38,7 @@ async function loadDeckOptions(
 
 /** A deck's study settings: daily limits, how well to remember, and learning steps. */
 export function DeckOptionsPage() {
+  const { t } = useT()
   const { deckId = '' } = useParams()
   const data = useLiveQuery(() => loadDeckOptions(deckId), [deckId])
   const deck = data?.deck
@@ -44,8 +46,15 @@ export function DeckOptionsPage() {
   return (
     <>
       <Seo
-        title={deck ? `${displayDeckName(deck.name)} · ตั้งค่า` : 'ตั้งค่าสำรับ'}
-        description="ตั้งค่าการทบทวนของสำรับ Ebbflow"
+        title={
+          deck
+            ? `${displayDeckName(deck.name)} · ${t('ตั้งค่า', 'Options')}`
+            : t('ตั้งค่าสำรับ', 'Deck options')
+        }
+        description={t(
+          'ตั้งค่าการทบทวนของสำรับ Ebbflow',
+          'Configure Ebbflow deck study options',
+        )}
         noindex
       />
       <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
@@ -54,7 +63,7 @@ export function DeckOptionsPage() {
           className={`${ghostButton} -ml-3 self-start`}
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          {deck ? displayDeckName(deck.name) : 'สำรับการ์ด'}
+          {deck ? displayDeckName(deck.name) : t('สำรับการ์ด', 'Decks')}
         </Link>
 
         {data === undefined ? (
@@ -62,24 +71,29 @@ export function DeckOptionsPage() {
             aria-busy="true"
             className="mt-6 h-96 animate-pulse rounded-[24px] bg-muted"
           >
-            <span className="sr-only">กำลังโหลด…</span>
+            <span className="sr-only">{t('กำลังโหลด…', 'Loading…')}</span>
           </div>
         ) : data === null ? (
           <div className={`${panelClass} mt-6`}>
-            <h1 className="font-display text-3xl font-bold tracking-tight">ไม่พบสำรับนี้</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight">
+              {t('ไม่พบสำรับนี้', 'Deck not found')}
+            </h1>
             <Link to="/app" className={`${primaryButton} mt-6`}>
-              กลับไปที่สำรับการ์ด
+              {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
             </Link>
           </div>
         ) : (
           <>
             <h1 className="mt-4 font-display text-4xl leading-[1.16] font-bold tracking-tight sm:text-5xl">
-              ตั้งค่าสำรับ
+              {t('ตั้งค่าสำรับ', 'Deck options')}
             </h1>
             <p className="mt-2 text-muted-foreground">
               {data.config.id === DEFAULT_CONFIG_ID
-                ? 'สำรับนี้ใช้ค่าเริ่มต้น การเปลี่ยนที่นี่จะมีผลกับสำรับนี้เท่านั้น'
-                : 'สำรับนี้มีการตั้งค่าของตัวเอง'}
+                ? t(
+                    'สำรับนี้ใช้ค่าเริ่มต้น การเปลี่ยนที่นี่จะมีผลกับสำรับนี้เท่านั้น',
+                    'This deck uses the default settings. Changes made here apply only to this deck.',
+                  )
+                : t('สำรับนี้มีการตั้งค่าของตัวเอง', 'This deck has its own custom settings.')}
             </p>
             <OptionsForm
               key={`${data.config.id}:${data.config.updatedAt}`}
@@ -129,6 +143,7 @@ type FieldName =
   'newPerDay' | 'reviewsPerDay' | 'learningSteps' | 'relearningSteps' | 'maximumInterval'
 
 function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
+  const { t } = useT()
   const ids = {
     newPerDay: useId(),
     reviewsPerDay: useId(),
@@ -167,20 +182,26 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
       return n
     }
     const options = {
-      newPerDay: whole(newPerDay, 0, 9999, 'newPerDay', 'ใส่จำนวนเต็ม 0–9999'),
+      newPerDay: whole(
+        newPerDay,
+        0,
+        9999,
+        'newPerDay',
+        t('ใส่จำนวนเต็ม 0–9999', 'Enter a whole number from 0 to 9999'),
+      ),
       reviewsPerDay: whole(
         reviewsPerDay,
         0,
         99_999,
         'reviewsPerDay',
-        'ใส่จำนวนเต็ม 0–99999',
+        t('ใส่จำนวนเต็ม 0–99999', 'Enter a whole number from 0 to 99999'),
       ),
       maximumInterval: whole(
         maximumInterval,
         1,
         36_500,
         'maximumInterval',
-        'ใส่จำนวนวัน 1–36500',
+        t('ใส่จำนวนวัน 1–36500', 'Enter a number of days from 1 to 36500'),
       ),
       desiredRetention: retention / 100,
       learningSteps: parseSteps(learningSteps),
@@ -188,7 +209,10 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
       autoplayAudio,
       allowModelOverride: skipSteps,
     }
-    const stepsError = 'ใช้ตัวเลขตามด้วย m, h หรือ d คั่นด้วยช่องว่าง เช่น 1m 10m'
+    const stepsError = t(
+      'ใช้ตัวเลขตามด้วย m, h หรือ d คั่นด้วยช่องว่าง เช่น 1m 10m',
+      'Use numbers followed by m, h, or d separated by spaces, e.g. 1m 10m',
+    )
     if (!options.learningSteps) next.learningSteps = stepsError
     if (!options.relearningSteps) next.relearningSteps = stepsError
     setErrors(next)
@@ -209,9 +233,13 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
     setSaving(true)
     try {
       await saveDeckOptions(deck.id, options)
-      toast.success('บันทึกการตั้งค่าแล้ว')
+      toast.success(t('บันทึกการตั้งค่าแล้ว', 'Settings saved'))
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง')
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : t('บันทึกไม่สำเร็จ ลองอีกครั้ง', 'Could not save settings. Please try again.'),
+      )
     } finally {
       setSaving(false)
     }
@@ -222,9 +250,13 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
     setSaving(true)
     try {
       await resetDeckOptions(deck.id)
-      toast.success('คืนค่าเริ่มต้นแล้ว')
+      toast.success(t('คืนค่าเริ่มต้นแล้ว', 'Reset to default settings'))
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'คืนค่าไม่สำเร็จ ลองอีกครั้ง')
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : t('คืนค่าไม่สำเร็จ ลองอีกครั้ง', 'Could not reset settings. Please try again.'),
+      )
     } finally {
       setSaving(false)
     }
@@ -239,18 +271,21 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
   return (
     <form
       onSubmit={handleSubmit}
-      aria-label="ตั้งค่าสำรับ"
+      aria-label={t('ตั้งค่าสำรับ', 'Deck options')}
       noValidate
       className={`${panelClass} mt-8 flex flex-col gap-8`}
     >
       <fieldset className="flex flex-col gap-5">
         <legend className="mb-4 font-display text-xl font-bold tracking-tight">
-          จำนวนต่อวัน
+          {t('จำนวนต่อวัน', 'Daily limits')}
         </legend>
         <Field
           id={ids.newPerDay}
-          label="การ์ดใหม่ต่อวัน"
-          hint="จำนวนการ์ดที่ยังไม่เคยเรียนที่จะแสดงในแต่ละวัน"
+          label={t('การ์ดใหม่ต่อวัน', 'New cards per day')}
+          hint={t(
+            'จำนวนการ์ดที่ยังไม่เคยเรียนที่จะแสดงในแต่ละวัน',
+            'Maximum number of unseen cards introduced each day.',
+          )}
           error={errors.newPerDay}
         >
           <input
@@ -268,8 +303,11 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
         </Field>
         <Field
           id={ids.reviewsPerDay}
-          label="ทบทวนสูงสุดต่อวัน"
-          hint="การ์ดที่ถึงกำหนดเกินจำนวนนี้จะเลื่อนไปวันถัดไป"
+          label={t('ทบทวนสูงสุดต่อวัน', 'Maximum reviews per day')}
+          hint={t(
+            'การ์ดที่ถึงกำหนดเกินจำนวนนี้จะเลื่อนไปวันถัดไป',
+            'Due cards beyond this limit carry over to the next day.',
+          )}
           error={errors.reviewsPerDay}
         >
           <input
@@ -289,12 +327,15 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
 
       <fieldset className="flex flex-col gap-5">
         <legend className="mb-4 font-display text-xl font-bold tracking-tight">
-          การจำ
+          {t('การจำ', 'Retention')}
         </legend>
         <Field
           id={ids.retention}
-          label={`เป้าหมายการจำ: ${retention}%`}
-          hint="โอกาสที่คุณจะยังจำการ์ดได้เมื่อถึงวันทบทวน ยิ่งสูงยิ่งจำแม่น แต่ต้องทบทวนบ่อยขึ้น ค่าแนะนำคือ 90%"
+          label={t(`เป้าหมายการจำ: ${retention}%`, `Desired retention: ${retention}%`)}
+          hint={t(
+            'โอกาสที่คุณจะยังจำการ์ดได้เมื่อถึงวันทบทวน ยิ่งสูงยิ่งจำแม่น แต่ต้องทบทวนบ่อยขึ้น ค่าแนะนำคือ 90%',
+            'Target recall probability when a card comes due. Higher values mean stronger retention but more daily reviews. 90% is recommended.',
+          )}
         >
           <input
             id={ids.retention}
@@ -311,8 +352,11 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
         </Field>
         <Field
           id={ids.maximumInterval}
-          label="ระยะห่างสูงสุด (วัน)"
-          hint="การ์ดจะกลับมาให้ทบทวนอย่างน้อยหนึ่งครั้งในช่วงนี้ แม้จะจำได้ดีแค่ไหนก็ตาม"
+          label={t('ระยะห่างสูงสุด (วัน)', 'Maximum interval (days)')}
+          hint={t(
+            'การ์ดจะกลับมาให้ทบทวนอย่างน้อยหนึ่งครั้งในช่วงนี้ แม้จะจำได้ดีแค่ไหนก็ตาม',
+            'Longest allowed gap between reviews, no matter how well you know a card.',
+          )}
           error={errors.maximumInterval}
         >
           <input
@@ -332,12 +376,15 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
 
       <fieldset className="flex flex-col gap-5">
         <legend className="mb-4 font-display text-xl font-bold tracking-tight">
-          ขั้นตอนการเรียน
+          {t('ขั้นตอนการเรียน', 'Learning steps')}
         </legend>
         <Field
           id={ids.learningSteps}
-          label="ขั้นตอนเมื่อเรียนการ์ดใหม่"
-          hint="เวลาก่อนที่การ์ดใหม่จะกลับมาอีกครั้งระหว่างเรียน m = นาที, h = ชั่วโมง, d = วัน เว้นว่างได้"
+          label={t('ขั้นตอนเมื่อเรียนการ์ดใหม่', 'Learning steps')}
+          hint={t(
+            'เวลาก่อนที่การ์ดใหม่จะกลับมาอีกครั้งระหว่างเรียน m = นาที, h = ชั่วโมง, d = วัน เว้นว่างได้',
+            'Delays before a new card appears again while learning (m = minutes, h = hours, d = days). Can be left empty.',
+          )}
           error={errors.learningSteps}
         >
           <input
@@ -354,8 +401,11 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
         </Field>
         <Field
           id={ids.relearningSteps}
-          label="ขั้นตอนเมื่อลืม"
-          hint={'เมื่อกด "อีกครั้ง" กับการ์ดที่เคยจำได้ การ์ดจะกลับมาตามเวลาเหล่านี้ก่อนกลับไปทบทวนตามปกติ'}
+          label={t('ขั้นตอนเมื่อลืม', 'Relearning steps')}
+          hint={t(
+            'เมื่อกด "อีกครั้ง" กับการ์ดที่เคยจำได้ การ์ดจะกลับมาตามเวลาเหล่านี้ก่อนกลับไปทบทวนตามปกติ',
+            'When you rate a review card "Again", it goes through these steps before returning to regular reviews.',
+          )}
           error={errors.relearningSteps}
         >
           <input
@@ -379,15 +429,19 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
               className="mt-0.5 size-4 shrink-0 accent-primary"
               aria-describedby={`${ids.skipSteps}-hint`}
             />
-            ให้ FSRS ข้ามขั้นตอนที่เหลือได้ เมื่อคาดว่าคุณจำได้นานพอแล้ว
+            {t(
+              'ให้ FSRS ข้ามขั้นตอนที่เหลือได้ เมื่อคาดว่าคุณจำได้นานพอแล้ว',
+              'Let FSRS skip remaining steps when it predicts a longer interval',
+            )}
           </label>
           <p
             id={`${ids.skipSteps}-hint`}
             className="pl-6.5 text-sm text-muted-foreground"
           >
-            เปิดไว้: ถ้าตอบ &quot;ดี&quot; หรือ &quot;ง่าย&quot; แล้ว FSRS
-            คาดว่าคุณจะจำได้นานกว่าขั้นตอนถัดไป การ์ดจะไปทบทวนตามวันเลย ปิดไว้:
-            การ์ดจะผ่านทุกขั้นตอนก่อนเสมอ
+            {t(
+              'เปิดไว้: ถ้าตอบ "ดี" หรือ "ง่าย" แล้ว FSRS คาดว่าคุณจะจำได้นานกว่าขั้นตอนถัดไป การ์ดจะไปทบทวนตามวันเลย ปิดไว้: การ์ดจะผ่านทุกขั้นตอนก่อนเสมอ',
+              'On: if "Good" or "Easy" predicts a longer interval than the next step, the card graduates directly. Off: cards always pass through every step.',
+            )}
           </p>
         </div>
       </fieldset>
@@ -399,7 +453,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
           onChange={(e) => setAutoplayAudio(e.target.checked)}
           className="size-4 accent-primary"
         />
-        เล่นเสียงอัตโนมัติเมื่อทบทวน
+        {t('เล่นเสียงอัตโนมัติเมื่อทบทวน', 'Autoplay audio during review')}
       </label>
       {formError && (
         <p role="alert" className="text-sm font-medium text-destructive">
@@ -409,10 +463,10 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
 
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
         <button type="submit" className={primaryButton} disabled={saving}>
-          บันทึก
+          {t('บันทึก', 'Save')}
         </button>
         <Link to={`/app/decks/${deck.id}`} className={secondaryButton}>
-          กลับไปที่สำรับ
+          {t('กลับไปที่สำรับ', 'Back to deck')}
         </Link>
         <span className="flex-1" />
         {config.id !== DEFAULT_CONFIG_ID && (
@@ -423,17 +477,15 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
             onClick={() => void handleReset()}
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
-            คืนค่าเริ่มต้น
+            {t('คืนค่าเริ่มต้น', 'Reset defaults')}
           </button>
         )}
       </div>
       <p className="-mt-4 text-xs text-ink-faint">
-        ค่าเริ่มต้น: การ์ดใหม่ {DEFAULT_DECK_CONFIG.newPerDay} ใบ · ทบทวน{' '}
-        {DEFAULT_DECK_CONFIG.reviewsPerDay} ใบ · เป้าหมาย{' '}
-        {Math.round(DEFAULT_DECK_CONFIG.desiredRetention * 100)}% · ขั้นตอน{' '}
-        {formatSteps(DEFAULT_DECK_CONFIG.learningSteps)} /{' '}
-        {formatSteps(DEFAULT_DECK_CONFIG.relearningSteps)} · ข้ามขั้นตอนได้{' '}
-        {DEFAULT_DECK_CONFIG.allowModelOverride ? 'เปิด' : 'ปิด'}
+        {t(
+          `ค่าเริ่มต้น: การ์ดใหม่ ${DEFAULT_DECK_CONFIG.newPerDay} ใบ · ทบทวน ${DEFAULT_DECK_CONFIG.reviewsPerDay} ใบ · เป้าหมาย ${Math.round(DEFAULT_DECK_CONFIG.desiredRetention * 100)}% · ขั้นตอน ${formatSteps(DEFAULT_DECK_CONFIG.learningSteps)} / ${formatSteps(DEFAULT_DECK_CONFIG.relearningSteps)} · ข้ามขั้นตอนได้ ${DEFAULT_DECK_CONFIG.allowModelOverride ? 'เปิด' : 'ปิด'}`,
+          `Defaults: ${DEFAULT_DECK_CONFIG.newPerDay} new · ${DEFAULT_DECK_CONFIG.reviewsPerDay} reviews · ${Math.round(DEFAULT_DECK_CONFIG.desiredRetention * 100)}% retention · steps ${formatSteps(DEFAULT_DECK_CONFIG.learningSteps)} / ${formatSteps(DEFAULT_DECK_CONFIG.relearningSteps)} · skip steps ${DEFAULT_DECK_CONFIG.allowModelOverride ? 'on' : 'off'}`,
+        )}
       </p>
     </form>
   )

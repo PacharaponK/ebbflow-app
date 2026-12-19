@@ -7,11 +7,12 @@ import {
   primaryButton,
   secondaryButton,
 } from '@/features/app-shell/styles'
+import { isBlankHtml } from '@/lib/html'
+import { type Locale, useT } from '@/lib/i18n'
+import { hasMath } from '@/lib/math'
 import { modKeyLabel } from '@/lib/platform'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { isBlankHtml } from '@/lib/html'
-import { hasMath } from '@/lib/math'
 import { ClozePreview } from './ClozePreview'
 import { MathPreview } from './MathPreview'
 import { NoteExamples } from './NoteExamples'
@@ -19,25 +20,62 @@ import { RichTextEditor, type RichTextEditorHandle } from './RichTextEditor'
 
 type EditableType = Note['type']
 
-const TYPE_OPTIONS: { value: EditableType; label: string }[] = [
-  { value: 'basic', label: 'พื้นฐาน (1 การ์ด)' },
-  { value: 'basic-reversed', label: 'ไป-กลับ (2 การ์ด)' },
-  { value: 'cloze', label: 'เติมคำ (1 การ์ดต่อช่อง)' },
-]
+const TYPE_OPTIONS_BY_LOCALE: Record<Locale, { value: EditableType; label: string }[]> = {
+  th: [
+    { value: 'basic', label: 'พื้นฐาน (1 การ์ด)' },
+    { value: 'basic-reversed', label: 'ไป-กลับ (2 การ์ด)' },
+    { value: 'cloze', label: 'เติมคำ (1 การ์ดต่อช่อง)' },
+  ],
+  en: [
+    { value: 'basic', label: 'Basic (1 card)' },
+    { value: 'basic-reversed', label: 'Reversed (2 cards)' },
+    { value: 'cloze', label: 'Cloze (1 card per blank)' },
+  ],
+}
 
-/** Labels and hints for the two fields: Front/Back, or a cloze's Text/Extra. */
-const FIELD_COPY = {
-  basic: {
-    first: { label: 'ด้านหน้า', placeholder: 'คำถาม หรือคำศัพท์' },
-    second: { label: 'ด้านหลัง', placeholder: 'คำตอบ หรือความหมาย' },
-  },
-  cloze: {
-    first: { label: 'ข้อความ', placeholder: 'เช่น เมืองหลวงของญี่ปุ่นคือโตเกียว' },
-    second: {
-      label: 'ข้อมูลเพิ่มเติม (ไม่บังคับ)',
-      placeholder: 'แสดงหลังเปิดดูคำตอบ',
+const FIELD_COPY_BY_LOCALE: Record<
+  Locale,
+  {
+    basic: {
+      first: { label: string; placeholder: string }
+      second: { label: string; placeholder: string }
+    }
+    cloze: {
+      first: { label: string; placeholder: string }
+      second: { label: string; placeholder: string }
+    }
+  }
+> = {
+  th: {
+    basic: {
+      first: { label: 'ด้านหน้า', placeholder: 'คำถาม หรือคำศัพท์' },
+      second: { label: 'ด้านหลัง', placeholder: 'คำตอบ หรือความหมาย' },
+    },
+    cloze: {
+      first: { label: 'ข้อความ', placeholder: 'เช่น เมืองหลวงของญี่ปุ่นคือโตเกียว' },
+      second: {
+        label: 'ข้อมูลเพิ่มเติม (ไม่บังคับ)',
+        placeholder: 'แสดงหลังเปิดดูคำตอบ',
+      },
     },
   },
+  en: {
+    basic: {
+      first: { label: 'Front', placeholder: 'Question or term' },
+      second: { label: 'Back', placeholder: 'Answer or definition' },
+    },
+    cloze: {
+      first: { label: 'Text', placeholder: 'e.g. The capital of Japan is Tokyo' },
+      second: {
+        label: 'Extra (optional)',
+        placeholder: 'Shown after revealing the answer',
+      },
+    },
+  },
+}
+
+export interface NoteEditorHandle {
+  focusFront: () => void
 }
 
 /**
@@ -46,10 +84,6 @@ const FIELD_COPY = {
  * was typed. Pass `note` to edit (cloze and basic notes cannot be converted into each
  * other); remount with a new `key` to switch notes.
  */
-export interface NoteEditorHandle {
-  focusFront: () => void
-}
-
 export function NoteEditor({
   deckId,
   note,
@@ -67,6 +101,7 @@ export function NoteEditor({
   formRef?: RefObject<HTMLFormElement | null>
   editorHandleRef?: RefObject<NoteEditorHandle | null>
 }) {
+  const { locale, t } = useT()
   const frontId = useId()
   const backId = useId()
   const frontRef = useRef<RichTextEditorHandle>(null)
@@ -75,11 +110,12 @@ export function NoteEditor({
     (note?.type === 'cloze' ? note.fields.Text : note?.fields.Front) ?? ''
   const initialBack =
     (note?.type === 'cloze' ? note.fields.Extra : note?.fields.Back) ?? ''
+  const allOptions = TYPE_OPTIONS_BY_LOCALE[locale]
   const typeOptions = note
-    ? TYPE_OPTIONS.filter(
+    ? allOptions.filter(
         (option) => (option.value === 'cloze') === (note.type === 'cloze'),
       )
-    : TYPE_OPTIONS
+    : allOptions
 
   const [type, setType] = useState<EditableType>(initialType)
   const [front, setFront] = useState(initialFront)
@@ -88,7 +124,8 @@ export function NoteEditor({
   const [saving, setSaving] = useState(false)
   const modKey = modKeyLabel()
   const isCloze = type === 'cloze'
-  const copy = isCloze ? FIELD_COPY.cloze : FIELD_COPY.basic
+  const fieldCopy = FIELD_COPY_BY_LOCALE[locale]
+  const copy = isCloze ? fieldCopy.cloze : fieldCopy.basic
 
   const isDirty = note
     ? type !== initialType || front !== initialFront || back !== initialBack
@@ -135,7 +172,7 @@ export function NoteEditor({
           type === 'cloze' ? { text: front, extra: back } : { front, back, type },
         )
         onDirtyChangeRef.current?.(false)
-        toast.success('บันทึกการแก้ไขโน้ตแล้ว')
+        toast.success(t('บันทึกการแก้ไขโน้ตแล้ว', 'Saved note changes'))
         onDone()
       } else {
         const { cards } = await createNote(
@@ -146,11 +183,20 @@ export function NoteEditor({
         setFront('')
         setBack('')
         onDirtyChangeRef.current?.(false)
-        toast.success(`เพิ่มแล้ว ${cards.length} การ์ด`)
+        toast.success(
+          t(
+            `เพิ่มแล้ว ${cards.length} การ์ด`,
+            `Added ${cards.length} ${cards.length === 1 ? 'card' : 'cards'}`,
+          ),
+        )
         frontRef.current?.focus()
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง')
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('บันทึกไม่สำเร็จ ลองอีกครั้ง', 'Could not save. Please try again.'),
+      )
     } finally {
       setSaving(false)
     }
@@ -165,16 +211,16 @@ export function NoteEditor({
     <form
       ref={formRef}
       onSubmit={handleSubmit}
-      aria-label={note ? 'แก้ไขโน้ต' : 'เพิ่มการ์ดใหม่'}
+      aria-label={note ? t('แก้ไขโน้ต', 'Edit note') : t('เพิ่มการ์ดใหม่', 'Add new card')}
       className={cn(panelClass, 'scroll-mt-4 p-4 sm:p-8')}
     >
       <h2 className="font-display text-xl font-bold tracking-tight">
-        {note ? 'แก้ไขโน้ต' : 'เพิ่มการ์ดใหม่'}
+        {note ? t('แก้ไขโน้ต', 'Edit note') : t('เพิ่มการ์ดใหม่', 'Add new card')}
       </h2>
 
       {typeOptions.length > 1 && (
         <fieldset className="mt-4">
-          <legend className={labelClass}>ประเภทโน้ต</legend>
+          <legend className={labelClass}>{t('ประเภทโน้ต', 'Note type')}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {typeOptions.map((option) => (
               <label
@@ -256,7 +302,7 @@ export function NoteEditor({
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button type="submit" className={primaryButton} disabled={saving}>
-          {note ? 'บันทึกการแก้ไข' : 'เพิ่มการ์ด'}
+          {note ? t('บันทึกการแก้ไข', 'Save changes') : t('เพิ่มการ์ด', 'Add card')}
         </button>
         {note && (
           <button
@@ -267,12 +313,14 @@ export function NoteEditor({
               onDone()
             }}
           >
-            ยกเลิก
+            {t('ยกเลิก', 'Cancel')}
           </button>
         )}
         <span className="text-xs text-ink-faint pointer-coarse:hidden">
-          กด <kbd className="font-mono">{modKey}</kbd> +{' '}
-          <kbd className="font-mono">Enter</kbd> เพื่อบันทึก
+          {t('กด ', 'Press ')}
+          <kbd className="font-mono">{modKey}</kbd> +{' '}
+          <kbd className="font-mono">Enter</kbd>
+          {t(' เพื่อบันทึก', ' to save')}
         </span>
       </div>
       {error && (

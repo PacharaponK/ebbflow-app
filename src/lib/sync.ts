@@ -1,5 +1,6 @@
 import type { EbbflowDB, MediaAsset } from '@/db/db'
 import { blobToBase64 } from './backup'
+import { t } from './i18n'
 import { recordReaders } from './import/backup-file'
 import { mediaNamesIn } from './media'
 
@@ -26,7 +27,12 @@ export async function enableSync(db: EbbflowDB, owner: string) {
   await db.transaction('rw', db.syncState, async () => {
     const prior = await db.syncState.get('local')
     if (prior && prior.owner !== owner)
-      throw new Error('ข้อมูลในเครื่องนี้ผูกกับบัญชีอื่น กรุณาใช้โปรไฟล์เบราว์เซอร์แยกกัน')
+      throw new Error(
+        t(
+          'ข้อมูลในเครื่องนี้ผูกกับบัญชีอื่น กรุณาใช้โปรไฟล์เบราว์เซอร์แยกกัน',
+          'This device is linked to another account. Use a separate browser profile.',
+        ),
+      )
     await db.syncState.put({
       id: 'local',
       owner,
@@ -38,7 +44,8 @@ export async function enableSync(db: EbbflowDB, owner: string) {
 
 async function checkOwner(db: EbbflowDB, owner: string) {
   const state = await db.syncState.get('local')
-  if (!state?.enabled || state.owner !== owner) throw new Error('ยังไม่ได้เปิดซิงก์สำหรับบัญชีนี้')
+  if (!state?.enabled || state.owner !== owner)
+    throw new Error(t('ยังไม่ได้เปิดซิงก์สำหรับบัญชีนี้', 'Sync is not enabled for this account'))
   return state
 }
 
@@ -52,11 +59,11 @@ export async function synchronize(db: EbbflowDB, owner: string, exchange: Exchan
     if (!rows.length) return false
     await db.transaction('rw', db.tables, async () => {
       if ((await checkOwner(db, owner)).cursor !== cursor)
-        throw new Error('ข้อมูลเปลี่ยนไป กรุณาซิงก์ใหม่')
+        throw new Error(t('ข้อมูลเปลี่ยนไป กรุณาซิงก์ใหม่', 'Data changed; please sync again'))
       const metadata = []
       for (const { kind, payload, rev } of rows) {
         if (!kinds.includes(kind) || !/^\d+$/.test(rev) || BigInt(rev) <= BigInt(cursor))
-          throw new Error('ข้อมูลซิงก์ไม่ถูกต้อง')
+          throw new Error(t('ข้อมูลซิงก์ไม่ถูกต้อง', 'Invalid sync payload'))
         const row = recordReaders[kind](payload, 0)
         const id = 'id' in row ? row.id : row.name
         const key = kind + ':' + id

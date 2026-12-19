@@ -9,43 +9,27 @@ import { ghostButton } from '@/features/app-shell/styles'
 import { cardPreview } from '@/features/browse/browse-data'
 import { cardHistory, cardSummary } from '@/lib/card-history'
 import { displayDeckName } from '@/lib/deck-tree'
+import { intlLocale, type Locale, useT } from '@/lib/i18n'
 import { difficultyPercent } from '@/lib/stats'
 import { DAY_MS, formatDuration, formatInterval } from '@/lib/time'
 import { useNow } from '@/lib/use-now'
 import { getScheduler } from '@/scheduler/fsrs'
-import { KIND_NAMES, RATING_NAMES } from './labels'
+import { KIND_NAMES_BY_LOCALE, RATING_NAMES_BY_LOCALE } from './labels'
 
-const STATE_NAMES: Record<CardState, string> = {
-  [CardState.New]: 'ใหม่',
-  [CardState.Learning]: 'กำลังเรียน',
-  [CardState.Review]: 'ทบทวน',
-  [CardState.Relearning]: 'เรียนซ้ำ',
+const STATE_NAMES_BY_LOCALE: Record<Locale, Record<CardState, string>> = {
+  th: {
+    [CardState.New]: 'ใหม่',
+    [CardState.Learning]: 'กำลังเรียน',
+    [CardState.Review]: 'ทบทวน',
+    [CardState.Relearning]: 'เรียนซ้ำ',
+  },
+  en: {
+    [CardState.New]: 'New',
+    [CardState.Learning]: 'Learning',
+    [CardState.Review]: 'Review',
+    [CardState.Relearning]: 'Relearning',
+  },
 }
-
-const dateTime = new Intl.DateTimeFormat('th-TH', {
-  day: 'numeric',
-  month: 'short',
-  year: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-const thisYearDateTime = new Intl.DateTimeFormat('th-TH', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-/** Leaves out the year for this year's dates, to keep the history narrow. */
-const answeredAt = (time: number, now: number) =>
-  (new Date(time).getFullYear() === new Date(now).getFullYear()
-    ? thisYearDateTime
-    : dateTime
-  ).format(time)
-const dateOnly = new Intl.DateTimeFormat('th-TH', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
 
 /** Read-only, so safe in `useLiveQuery`. Null when the card is gone. */
 async function loadCardInfo(cardId: ID) {
@@ -82,8 +66,6 @@ export function CardInfoDialog({
   }, [cardId])
 
   return (
-    // A click on the dialog itself, not its content, is a click on the backdrop. The
-    // keyboard closes it with Escape, which the browser handles.
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={ref}
@@ -100,6 +82,37 @@ export function CardInfoDialog({
 }
 
 function CardInfo({ cardId, titleId }: { cardId: ID; titleId: string }) {
+  const { locale, t } = useT()
+  const loc = intlLocale(locale)
+  const formatters = useMemo(
+    () => ({
+      dateTime: new Intl.DateTimeFormat(loc, {
+        day: 'numeric',
+        month: 'short',
+        year: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      thisYearDateTime: new Intl.DateTimeFormat(loc, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      dateOnly: new Intl.DateTimeFormat(loc, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+    }),
+    [loc],
+  )
+  const answeredAt = (time: number, now: number) =>
+    (new Date(time).getFullYear() === new Date(now).getFullYear()
+      ? formatters.thisYearDateTime
+      : formatters.dateTime
+    ).format(time)
+
   const info = useLiveQuery(() => loadCardInfo(cardId), [cardId])
   const now = useNow(60_000)
   const recall = useRecall(info?.card, info?.config, now)
@@ -109,12 +122,12 @@ function CardInfo({ cardId, titleId }: { cardId: ID; titleId: string }) {
   const header = (
     <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 sm:px-6">
       <h2 id={titleId} className="font-display text-xl font-bold tracking-tight">
-        ข้อมูลการ์ด
+        {t('ข้อมูลการ์ด', 'Card info')}
       </h2>
       <button
         type="button"
         className={`${ghostButton} -mr-2 px-2.5`}
-        aria-label="ปิด"
+        aria-label={t('ปิด', 'Close')}
         onClick={(event) => event.currentTarget.closest('dialog')?.close()}
       >
         <X className="size-4" aria-hidden="true" />
@@ -127,7 +140,7 @@ function CardInfo({ cardId, titleId }: { cardId: ID; titleId: string }) {
       <>
         {header}
         <div aria-busy="true" className="m-6 h-64 animate-pulse rounded-2xl bg-muted">
-          <span className="sr-only">กำลังโหลด…</span>
+          <span className="sr-only">{t('กำลังโหลด…', 'Loading…')}</span>
         </div>
       </>
     )
@@ -136,7 +149,9 @@ function CardInfo({ cardId, titleId }: { cardId: ID; titleId: string }) {
     return (
       <>
         {header}
-        <p className="px-6 py-8 text-muted-foreground">ไม่พบการ์ดนี้แล้ว</p>
+        <p className="px-6 py-8 text-muted-foreground">
+          {t('ไม่พบการ์ดนี้แล้ว', 'This card is no longer available.')}
+        </p>
       </>
     )
   }
@@ -144,6 +159,9 @@ function CardInfo({ cardId, titleId }: { cardId: ID; titleId: string }) {
   const { card, note, deck } = info
   const { question, answer } = cardPreview(note, card)
   const isNew = card.state === CardState.New
+  const stateNames = STATE_NAMES_BY_LOCALE[locale]
+  const ratingNames = RATING_NAMES_BY_LOCALE[locale]
+  const kindNames = KIND_NAMES_BY_LOCALE[locale]
 
   return (
     <>
@@ -157,102 +175,131 @@ function CardInfo({ cardId, titleId }: { cardId: ID; titleId: string }) {
             </p>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
-            {deck ? displayDeckName(deck.name) : ''} · {STATE_NAMES[card.state]}
-            {card.suspended && ' · พักไว้'}
+            {deck ? displayDeckName(deck.name) : ''} · {stateNames[card.state]}
+            {card.suspended && t(' · พักไว้', ' · Suspended')}
           </p>
         </div>
 
         {isNew ? (
           <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-            การ์ดนี้ยังไม่เคยเรียน ค่าความจำจะเริ่มมีหลังตอบครั้งแรก
+            {t(
+              'การ์ดนี้ยังไม่เคยเรียน ค่าความจำจะเริ่มมีหลังตอบครั้งแรก',
+              'This card has not been studied yet. Memory stats appear after the first review.',
+            )}
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <Memory
-              label="ความเสถียร (S)"
-              value={`${formatDays(card.stability)}`}
-              note="จนโอกาสจำได้ลดลงเหลือ 90%"
+              label={t('ความเสถียร (S)', 'Stability (S)')}
+              value={formatDays(card.stability, locale)}
+              note={t('จนโอกาสจำได้ลดลงเหลือ 90%', 'Until recall drops to 90%')}
             />
             <Memory
-              label="ความยาก (D)"
+              label={t('ความยาก (D)', 'Difficulty (D)')}
               value={`${Math.round(difficultyPercent(card.difficulty))}%`}
-              note="ยิ่งสูง ความเสถียรยิ่งเพิ่มช้า"
+              note={t('ยิ่งสูง ความเสถียรยิ่งเพิ่มช้า', 'Higher slows stability growth')}
             />
             <Memory
-              label="โอกาสจำได้ (R)"
+              label={t('โอกาสจำได้ (R)', 'Retrievability (R)')}
               value={recall === undefined ? '…' : `${Math.round(recall * 100)}%`}
-              note="ถ้าทบทวนตอนนี้"
+              note={t('ถ้าทบทวนตอนนี้', 'If reviewed right now')}
             />
           </div>
         )}
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
-          <Fact term="เพิ่มเมื่อ">{dateOnly.format(card.createdAt)}</Fact>
+          <Fact term={t('เพิ่มเมื่อ', 'Added')}>
+            {formatters.dateOnly.format(card.createdAt)}
+          </Fact>
           {!isNew && (
-            <Fact term="ครบกำหนด">
-              {card.suspended ? 'พักไว้' : dateTime.format(card.due)}
+            <Fact term={t('ครบกำหนด', 'Due')}>
+              {card.suspended
+                ? t('พักไว้', 'Suspended')
+                : formatters.dateTime.format(card.due)}
             </Fact>
           )}
           {summary.firstReview !== null && (
-            <Fact term="ตอบครั้งแรก">{dateOnly.format(summary.firstReview)}</Fact>
+            <Fact term={t('ตอบครั้งแรก', 'First review')}>
+              {formatters.dateOnly.format(summary.firstReview)}
+            </Fact>
           )}
           {summary.lastReview !== null && (
-            <Fact term="ตอบล่าสุด">{dateTime.format(summary.lastReview)}</Fact>
+            <Fact term={t('ตอบล่าสุด', 'Latest review')}>
+              {formatters.dateTime.format(summary.lastReview)}
+            </Fact>
           )}
           {!isNew && card.scheduledDays > 0 && (
-            <Fact term="ระยะห่าง">{formatInterval(card.scheduledDays * DAY_MS)}</Fact>
+            <Fact term={t('ระยะห่าง', 'Interval')}>
+              {formatInterval(card.scheduledDays * DAY_MS, locale)}
+            </Fact>
           )}
-          <Fact term="ตอบไปแล้ว">{summary.answers.toLocaleString('th-TH')} ครั้ง</Fact>
-          <Fact term="ลืม">{card.lapses.toLocaleString('th-TH')} ครั้ง</Fact>
+          <Fact term={t('ตอบไปแล้ว', 'Reviews')}>
+            {t(
+              `${summary.answers.toLocaleString(loc)} ครั้ง`,
+              summary.answers.toLocaleString(loc),
+            )}
+          </Fact>
+          <Fact term={t('ลืม', 'Lapses')}>
+            {t(`${card.lapses.toLocaleString(loc)} ครั้ง`, card.lapses.toLocaleString(loc))}
+          </Fact>
           {summary.meanMs !== null && (
-            <Fact term="เวลาตอบ">
-              เฉลี่ย {formatDuration(summary.meanMs)} · รวม{' '}
-              {formatDuration(summary.totalMs)}
+            <Fact term={t('เวลาตอบ', 'Answer time')}>
+              {t(
+                `เฉลี่ย ${formatDuration(summary.meanMs, locale)} · รวม ${formatDuration(summary.totalMs, locale)}`,
+                `Avg ${formatDuration(summary.meanMs, locale)} · Total ${formatDuration(summary.totalMs, locale)}`,
+              )}
             </Fact>
           )}
         </dl>
 
         <section aria-labelledby={`${titleId}-history`}>
           <h3 id={`${titleId}-history`} className="mb-2 font-semibold">
-            ประวัติการตอบ
+            {t('ประวัติการตอบ', 'Review history')}
           </h3>
           {history.length === 0 ? (
-            <p className="text-sm text-muted-foreground">ยังไม่เคยตอบการ์ดนี้</p>
+            <p className="text-sm text-muted-foreground">
+              {t('ยังไม่เคยตอบการ์ดนี้', 'No reviews recorded for this card yet.')}
+            </p>
           ) : (
             <ScrollBox>
               <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                <caption className="sr-only">ทุกครั้งที่ตอบการ์ดนี้ ล่าสุดก่อน</caption>
+                <caption className="sr-only">
+                  {t(
+                    'ทุกครั้งที่ตอบการ์ดนี้ ล่าสุดก่อน',
+                    'Every review of this card, most recent first',
+                  )}
+                </caption>
                 <thead>
                   <tr className="border-b border-border">
                     <th
                       scope="col"
                       className="px-1.5 py-2 font-semibold whitespace-nowrap sm:px-3"
                     >
-                      เมื่อ
+                      {t('เมื่อ', 'Date')}
                     </th>
                     <th
                       scope="col"
                       className="px-1.5 py-2 font-semibold whitespace-nowrap sm:px-3"
                     >
-                      คำตอบ
+                      {t('คำตอบ', 'Rating')}
                     </th>
                     <th
                       scope="col"
                       className="px-1.5 py-2 font-semibold whitespace-nowrap sm:px-3"
                     >
-                      ก่อนตอบ
+                      {t('ก่อนตอบ', 'State')}
                     </th>
                     <th
                       scope="col"
                       className="px-1.5 py-2 text-right font-semibold whitespace-nowrap sm:px-3"
                     >
-                      ระยะห่าง
+                      {t('ระยะห่าง', 'Interval')}
                     </th>
                     <th
                       scope="col"
                       className="px-1.5 py-2 text-right font-semibold whitespace-nowrap sm:px-3"
                     >
-                      เวลาตอบ
+                      {t('เวลาตอบ', 'Time')}
                     </th>
                   </tr>
                 </thead>
@@ -266,16 +313,16 @@ function CardInfo({ cardId, titleId }: { cardId: ID; titleId: string }) {
                         {answeredAt(log.reviewedAt, now)}
                       </th>
                       <td className="px-1.5 py-1.5 whitespace-nowrap sm:px-3">
-                        {RATING_NAMES[log.rating]}
+                        {ratingNames[log.rating]}
                       </td>
                       <td className="px-1.5 py-1.5 whitespace-nowrap sm:px-3">
-                        {KIND_NAMES[kind]}
+                        {kindNames[kind]}
                       </td>
                       <td className="px-1.5 py-1.5 text-right whitespace-nowrap tabular-nums sm:px-3">
-                        {intervalMs === null ? '–' : formatInterval(intervalMs)}
+                        {intervalMs === null ? '–' : formatInterval(intervalMs, locale)}
                       </td>
                       <td className="px-1.5 py-1.5 text-right whitespace-nowrap tabular-nums sm:px-3">
-                        {formatDuration(log.durationMs)}
+                        {formatDuration(log.durationMs, locale)}
                       </td>
                     </tr>
                   ))}
@@ -289,9 +336,9 @@ function CardInfo({ cardId, titleId }: { cardId: ID; titleId: string }) {
   )
 }
 
-/** "12 วัน", "1.5 ปี": stability is in days. */
-function formatDays(days: number): string {
-  return days < 1 ? 'ไม่ถึง 1 วัน' : formatInterval(days * DAY_MS)
+function formatDays(days: number, locale: Locale): string {
+  if (days < 1) return locale === 'en' ? '< 1 day' : 'ไม่ถึง 1 วัน'
+  return formatInterval(days * DAY_MS, locale)
 }
 
 function Memory({ label, value, note }: { label: string; value: string; note: string }) {

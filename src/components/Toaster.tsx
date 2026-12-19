@@ -1,4 +1,5 @@
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import {
   dismissToast,
   pauseToast,
@@ -27,6 +28,7 @@ const VARIANT_STYLES: Record<
 }
 
 function ToastCard({ item }: { item: ToastItem }) {
+  const { t } = useT()
   const style = VARIANT_STYLES[item.variant]
   const { Icon } = style
 
@@ -69,7 +71,7 @@ function ToastCard({ item }: { item: ToastItem }) {
       <button
         type="button"
         onClick={() => dismissToast(item.id)}
-        aria-label="ปิดการแจ้งเตือน"
+        aria-label={t('ปิดการแจ้งเตือน', 'Dismiss notification')}
         className="-mr-1 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <X className="size-3.5" aria-hidden="true" />
@@ -80,13 +82,14 @@ function ToastCard({ item }: { item: ToastItem }) {
 
 /** Fixed toast viewport rendered once at the app root: top on phones so bottom review controls stay clear, bottom-right on larger screens. */
 export function Toaster() {
+  const { t } = useT()
   const toasts = useToastStore((state) => state.toasts)
   const politeToasts = toasts.filter((item) => item.variant !== 'error')
   const assertiveToasts = toasts.filter((item) => item.variant === 'error')
 
   return (
     <section
-      aria-label="การแจ้งเตือน"
+      aria-label={t('การแจ้งเตือน', 'Notifications')}
       className="pointer-events-none fixed top-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 sm:top-auto sm:bottom-4"
     >
       <div aria-live="polite" aria-atomic="false" className="flex flex-col gap-2">

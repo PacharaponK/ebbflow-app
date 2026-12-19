@@ -34,6 +34,7 @@ import {
   useState,
 } from 'react'
 import { nextClozeNumber } from '@/lib/cloze'
+import { type Locale, useT } from '@/lib/i18n'
 import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { modKeyLabel } from '@/lib/platform'
 import { StoredSound, pickSound, soundMarkup } from './editor-sounds'
@@ -46,10 +47,10 @@ export interface RichTextEditorHandle {
 
 interface ToolbarAction {
   id: string
-  label: string
+  label: Record<Locale, string>
   shortcut?: string
   /** A short how-to for the tooltip; gets the platform's modifier key name. */
-  hint?: (mod: string) => string
+  hint?: (mod: string, locale: Locale) => string
   icon: LucideIcon
   /** Tucked behind the "more formatting" toggle on narrow phones so insert tools stay visible. */
   secondary?: boolean
@@ -61,25 +62,25 @@ interface ToolbarAction {
 const ACTIONS: ToolbarAction[] = [
   {
     id: 'bold',
-    label: 'ตัวหนา',
+    label: { th: 'ตัวหนา', en: 'Bold' },
     shortcut: 'B',
-    hint: () => 'หรือพิมพ์ **ข้อความ**',
+    hint: (_mod, locale) => (locale === 'en' ? 'Or type **text**' : 'หรือพิมพ์ **ข้อความ**'),
     icon: Bold,
     isActive: (e) => e.isActive('bold'),
     run: (e) => e.chain().focus().toggleBold().run(),
   },
   {
     id: 'italic',
-    label: 'ตัวเอียง',
+    label: { th: 'ตัวเอียง', en: 'Italic' },
     shortcut: 'I',
-    hint: () => 'หรือพิมพ์ *ข้อความ*',
+    hint: (_mod, locale) => (locale === 'en' ? 'Or type *text*' : 'หรือพิมพ์ *ข้อความ*'),
     icon: Italic,
     isActive: (e) => e.isActive('italic'),
     run: (e) => e.chain().focus().toggleItalic().run(),
   },
   {
     id: 'underline',
-    label: 'ขีดเส้นใต้',
+    label: { th: 'ขีดเส้นใต้', en: 'Underline' },
     shortcut: 'U',
     icon: Underline,
     secondary: true,
@@ -88,7 +89,7 @@ const ACTIONS: ToolbarAction[] = [
   },
   {
     id: 'strike',
-    label: 'ขีดฆ่า',
+    label: { th: 'ขีดฆ่า', en: 'Strikethrough' },
     shortcut: 'Shift+S',
     icon: Strikethrough,
     secondary: true,
@@ -97,9 +98,12 @@ const ACTIONS: ToolbarAction[] = [
   },
   {
     id: 'code',
-    label: 'โค้ด',
+    label: { th: 'โค้ด', en: 'Inline code' },
     shortcut: 'E',
-    hint: () => 'สำหรับคำสั่งหรือโค้ดสั้น ๆ หรือพิมพ์ `ข้อความ`',
+    hint: (_mod, locale) =>
+      locale === 'en'
+        ? 'For commands or short snippets, or type `text`'
+        : 'สำหรับคำสั่งหรือโค้ดสั้น ๆ หรือพิมพ์ `ข้อความ`',
     icon: Code,
     secondary: true,
     isActive: (e) => e.isActive('code'),
@@ -107,8 +111,11 @@ const ACTIONS: ToolbarAction[] = [
   },
   {
     id: 'bulletList',
-    label: 'รายการแบบจุด',
-    hint: () => 'หรือพิมพ์ - แล้วเว้นวรรคที่ต้นบรรทัด',
+    label: { th: 'รายการแบบจุด', en: 'Bullet list' },
+    hint: (_mod, locale) =>
+      locale === 'en'
+        ? 'Or type - followed by Space at line start'
+        : 'หรือพิมพ์ - แล้วเว้นวรรคที่ต้นบรรทัด',
     shortcut: 'Shift+8',
     icon: List,
     secondary: true,
@@ -117,8 +124,11 @@ const ACTIONS: ToolbarAction[] = [
   },
   {
     id: 'orderedList',
-    label: 'รายการแบบตัวเลข',
-    hint: () => 'หรือพิมพ์ 1. แล้วเว้นวรรคที่ต้นบรรทัด',
+    label: { th: 'รายการแบบตัวเลข', en: 'Numbered list' },
+    hint: (_mod, locale) =>
+      locale === 'en'
+        ? 'Or type 1. followed by Space at line start'
+        : 'หรือพิมพ์ 1. แล้วเว้นวรรคที่ต้นบรรทัด',
     shortcut: 'Shift+7',
     icon: ListOrdered,
     secondary: true,
@@ -127,8 +137,11 @@ const ACTIONS: ToolbarAction[] = [
   },
   {
     id: 'blockquote',
-    label: 'ข้อความอ้างอิง',
-    hint: () => 'หรือพิมพ์ > แล้วเว้นวรรคที่ต้นบรรทัด',
+    label: { th: 'ข้อความอ้างอิง', en: 'Blockquote' },
+    hint: (_mod, locale) =>
+      locale === 'en'
+        ? 'Or type > followed by Space at line start'
+        : 'หรือพิมพ์ > แล้วเว้นวรรคที่ต้นบรรทัด',
     shortcut: 'Shift+B',
     icon: Quote,
     secondary: true,
@@ -137,8 +150,11 @@ const ACTIONS: ToolbarAction[] = [
   },
   {
     id: 'codeBlock',
-    label: 'บล็อกโค้ด',
-    hint: () => 'สำหรับโค้ดหลายบรรทัด หรือพิมพ์ ``` ที่ต้นบรรทัด',
+    label: { th: 'บล็อกโค้ด', en: 'Code block' },
+    hint: (_mod, locale) =>
+      locale === 'en'
+        ? 'For multi-line code, or type ``` at line start'
+        : 'สำหรับโค้ดหลายบรรทัด หรือพิมพ์ ``` ที่ต้นบรรทัด',
     shortcut: 'Alt+C',
     icon: SquareCode,
     secondary: true,
@@ -147,23 +163,28 @@ const ACTIONS: ToolbarAction[] = [
   },
   {
     id: 'math',
-    label: 'แทรกสมการ',
+    label: { th: 'แทรกสมการ', en: 'Insert math' },
     shortcut: 'Shift+M',
-    hint: () =>
-      'ครอบคำที่เลือกด้วย \\( \\) เช่น \\(x^2\\) จะแสดงเป็น x². สมการบรรทัดเดี่ยวใช้ \\[ … \\]',
+    hint: (_mod, locale) =>
+      locale === 'en'
+        ? 'Wraps selection in \\( \\) e.g. \\(x^2\\) renders as x². Use \\[ … \\] for display equations'
+        : 'ครอบคำที่เลือกด้วย \\( \\) เช่น \\(x^2\\) จะแสดงเป็น x². สมการบรรทัดเดี่ยวใช้ \\[ … \\]',
     icon: Sigma,
     run: (e) => wrapInMath(e),
   },
   {
     id: 'sound',
-    label: 'แทรกเสียง',
+    label: { th: 'แทรกเสียง', en: 'Insert audio' },
     icon: Volume2,
     run: pickSound,
   },
   {
     id: 'image',
-    label: 'แทรกรูปภาพ',
-    hint: (mod) => `หรือวางรูปด้วย ${mod}+V หรือลากไฟล์รูปมาวางในช่อง`,
+    label: { th: 'แทรกรูปภาพ', en: 'Insert image' },
+    hint: (mod, locale) =>
+      locale === 'en'
+        ? `Or paste with ${mod}+V or drag an image into the field`
+        : `หรือวางรูปด้วย ${mod}+V หรือลากไฟล์รูปมาวางในช่อง`,
     icon: ImagePlus,
     run: (e) => pickImages(e),
   },
@@ -210,10 +231,12 @@ function wrapInMath(editor: Editor): boolean {
 
 const CLOZE_ACTION: ToolbarAction = {
   id: 'cloze',
-  label: 'ซ่อนคำ',
+  label: { th: 'ซ่อนคำ', en: 'Cloze' },
   shortcut: 'Shift+C',
-  hint: (mod) =>
-    `เลือกคำที่จะซ่อน แต่ละช่องได้ 1 การ์ด · ใส่คำใบ้ได้ เช่น {{c1::โตเกียว::เมือง}} · ${mod}+Shift+Alt+C ซ่อนอีกคำในการ์ดเดียวกัน`,
+  hint: (mod, locale) =>
+    locale === 'en'
+      ? `Select text to hide; each number creates 1 card · add a hint with {{c1::Tokyo::city}} · ${mod}+Shift+Alt+C hides another word on the same card`
+      : `เลือกคำที่จะซ่อน แต่ละช่องได้ 1 การ์ด · ใส่คำใบ้ได้ เช่น {{c1::โตเกียว::เมือง}} · ${mod}+Shift+Alt+C ซ่อนอีกคำในการ์ดเดียวกัน`,
   icon: SquareDashedText,
   run: (e) => wrapInCloze(e),
 }
@@ -367,6 +390,7 @@ export function RichTextEditor({
 
 /** One tab stop for the toolbar actions; arrow keys, Home and End move between visible buttons. */
 function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[] }) {
+  const { locale, t } = useT()
   const [focusIndex, setFocusIndex] = useState(0)
   const [moreOpen, setMoreOpen] = useState(false)
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([])
@@ -425,7 +449,7 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
         <div
           role="toolbar"
           tabIndex={-1}
-          aria-label="จัดรูปแบบข้อความ"
+          aria-label={t('จัดรูปแบบข้อความ', 'Text formatting')}
           onKeyDown={handleKeyDown}
           className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 sm:flex-nowrap sm:gap-0"
         >
@@ -436,7 +460,7 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
             return (
               <Tooltip
                 key={action.id}
-                content={<ActionTip action={action} modKey={modKey} />}
+                content={<ActionTip action={action} modKey={modKey} locale={locale} />}
               >
                 <button
                   ref={(node) => {
@@ -444,7 +468,7 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
                   }}
                   type="button"
                   tabIndex={index === focusIndex ? 0 : -1}
-                  aria-label={action.label}
+                  aria-label={action.label[locale]}
                   aria-pressed={action.isActive ? pressed : undefined}
                   // Keep the text selection: act on click without stealing focus first.
                   onMouseDown={(event) => event.preventDefault()}
@@ -475,8 +499,8 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
             (moreOpen || hasActiveSecondary) && 'bg-secondary text-foreground',
           )}
         >
-          <span>เพิ่ม</span>
-          <span className="sr-only"> เครื่องมือจัดรูปแบบ</span>
+          <span>{t('เพิ่ม', 'More')}</span>
+          <span className="sr-only">{t(' เครื่องมือจัดรูปแบบ', ' formatting tools')}</span>
           <ChevronDown
             className={cn('size-3.5 transition-transform', moreOpen && 'rotate-180')}
             aria-hidden="true"
@@ -488,17 +512,27 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
 }
 
 /** Tooltip text for a toolbar button: its name, shortcut and a short how-to. */
-function ActionTip({ action, modKey }: { action: ToolbarAction; modKey: string }) {
+function ActionTip({
+  action,
+  modKey,
+  locale,
+}: {
+  action: ToolbarAction
+  modKey: string
+  locale: Locale
+}) {
   return (
     <>
-      <span className="font-semibold">{action.label}</span>
+      <span className="font-semibold">{action.label[locale]}</span>
       {action.shortcut && (
         <kbd className="ml-2 rounded-md bg-background/15 px-1.5 py-0.5 font-mono text-[11px]">
           {modKey}+{action.shortcut}
         </kbd>
       )}
       {action.hint && (
-        <span className="mt-1 block text-background/80">{action.hint(modKey)}</span>
+        <span className="mt-1 block text-background/80">
+          {action.hint(modKey, locale)}
+        </span>
       )}
     </>
   )

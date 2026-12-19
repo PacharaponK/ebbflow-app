@@ -15,6 +15,7 @@ import { getScheduler } from '@/scheduler/fsrs'
 import { buildQueue, type Queue } from '@/scheduler/queue'
 import type { PreviewOutcome, Scheduler } from '@/scheduler/types'
 import { measure, timed, timedAsync } from '@/lib/perf'
+import { t } from '@/lib/i18n'
 
 const MAX_UNDO = 20
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
@@ -32,7 +33,7 @@ interface SessionData {
 
 function schedulerFor(data: SessionData, card: Card): Scheduler {
   const scheduler = data.schedulers.get(card.deckId) ?? data.schedulers.get(data.deck.id)
-  if (!scheduler) throw new Error('ไม่พบการตั้งค่าของสำรับ')
+  if (!scheduler) throw new Error(t('ไม่พบการตั้งค่าของสำรับ', 'Deck settings not found'))
   return scheduler
 }
 
@@ -121,7 +122,11 @@ export function useReviewSession(deckId: ID): ReviewSession {
       },
       (err: unknown) => {
         if (cancelled) return
-        setError(err instanceof Error ? err.message : 'โหลดเซสชันไม่สำเร็จ')
+        setError(
+          err instanceof Error
+            ? err.message
+            : t('โหลดเซสชันไม่สำเร็จ', 'Could not load review session'),
+        )
         setData(null)
       },
     )
@@ -238,7 +243,11 @@ export function useReviewSession(deckId: ID): ReviewSession {
         setSessionNow(now)
         setError(null)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'บันทึกคำตอบไม่สำเร็จ')
+        setError(
+          err instanceof Error
+            ? err.message
+            : t('บันทึกคำตอบไม่สำเร็จ', 'Could not save your answer'),
+        )
       } finally {
         busyRef.current = false
       }
@@ -283,7 +292,7 @@ export function useReviewSession(deckId: ID): ReviewSession {
       setSessionNow(now)
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'เลิกทำไม่สำเร็จ')
+      setError(err instanceof Error ? err.message : t('เลิกทำไม่สำเร็จ', 'Could not undo'))
     } finally {
       busyRef.current = false
     }

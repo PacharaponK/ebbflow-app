@@ -11,6 +11,7 @@ import {
   subtreeIds,
 } from '@/lib/deck-tree'
 import { isBlankHtml, sanitizeHtml, textToHtml } from '@/lib/html'
+import { t } from '@/lib/i18n'
 import { newId } from '@/lib/id'
 import { learningDayStart } from '@/lib/time'
 import {
@@ -167,15 +168,28 @@ function requireWhole(value: number, min: number, max: number, message: string):
 function validateOptions(options: DeckOptions): DeckOptions {
   const retention = Math.round(options.desiredRetention * 100) / 100
   if (!(retention >= 0.7 && retention <= 0.97)) {
-    throw new Error('เป้าหมายการจำต้องอยู่ระหว่าง 70% ถึง 97%')
+    throw new Error(
+      t(
+        'เป้าหมายการจำต้องอยู่ระหว่าง 70% ถึง 97%',
+        'Desired retention must be between 70% and 97%',
+      ),
+    )
   }
   return {
-    newPerDay: requireWhole(options.newPerDay, 0, 9999, 'การ์ดใหม่ต่อวันต้องเป็น 0–9999'),
+    newPerDay: requireWhole(
+      options.newPerDay,
+      0,
+      9999,
+      t('การ์ดใหม่ต่อวันต้องเป็น 0–9999', 'New cards per day must be between 0 and 9999'),
+    ),
     reviewsPerDay: requireWhole(
       options.reviewsPerDay,
       0,
       99_999,
-      'จำนวนทบทวนต่อวันต้องเป็น 0–99999',
+      t(
+        'จำนวนทบทวนต่อวันต้องเป็น 0–99999',
+        'Max reviews per day must be between 0 and 99999',
+      ),
     ),
     desiredRetention: retention,
     learningSteps: [...options.learningSteps],
@@ -184,7 +198,10 @@ function validateOptions(options: DeckOptions): DeckOptions {
       options.maximumInterval,
       1,
       36_500,
-      'ระยะห่างสูงสุดต้องเป็น 1–36500 วัน',
+      t(
+        'ระยะห่างสูงสุดต้องเป็น 1–36500 วัน',
+        'Maximum interval must be between 1 and 36500 days',
+      ),
     ),
     allowModelOverride: Boolean(options.allowModelOverride),
     autoplayAudio: options.autoplayAudio !== false,
@@ -215,7 +232,12 @@ export async function saveDeckWeights(
   database: EbbflowDB = db,
 ): Promise<DeckConfig> {
   if (weights && (weights.length !== 21 || !weights.every(Number.isFinite))) {
-    throw new Error('ค่าที่คำนวณได้ไม่ถูกต้อง ลองคำนวณใหม่')
+    throw new Error(
+      t(
+        'ค่าที่คำนวณได้ไม่ถูกต้อง ลองคำนวณใหม่',
+        'Computed weights are invalid. Please try again.',
+      ),
+    )
   }
   return updateDeckConfig(
     deckId,
@@ -239,7 +261,7 @@ async function updateDeckConfig(
 ): Promise<DeckConfig> {
   return database.transaction('rw', [database.decks, database.deckConfigs], async () => {
     const deck = await getDeck(deckId, database)
-    if (!deck) throw new Error('ไม่พบสำรับ')
+    if (!deck) throw new Error(t('ไม่พบสำรับ', 'Deck not found'))
     const current = await getDeckConfig(deck.configId, now, database)
     const shared =
       current.id === DEFAULT_CONFIG_ID ||
@@ -298,7 +320,7 @@ export async function resetDeckOptions(
 ): Promise<DeckConfig> {
   return database.transaction('rw', [database.decks, database.deckConfigs], async () => {
     const deck = await getDeck(deckId, database)
-    if (!deck) throw new Error('ไม่พบสำรับ')
+    if (!deck) throw new Error(t('ไม่พบสำรับ', 'Deck not found'))
     const defaults = await ensureDefaultConfig(now, database)
     if (deck.configId === DEFAULT_CONFIG_ID) return defaults
     await database.decks.put({ ...deck, configId: DEFAULT_CONFIG_ID, updatedAt: now })
@@ -337,7 +359,7 @@ export async function createDeck(
     const config = await ensureDefaultConfig(now, database)
     const decks = await listDecks(database)
     if (decks.some((deck) => sameName(deck.name, name))) {
-      throw new Error('มีสำรับชื่อนี้แล้ว')
+      throw new Error(t('มีสำรับชื่อนี้แล้ว', 'A deck with this name already exists'))
     }
     await addMissingParents(database, decks, name, config.id, now)
     const deck: Deck = {
@@ -406,8 +428,12 @@ export async function createDeckWithNotes(
 
   const validatedNotes = input.notes.map((item) => ({
     type: item.type,
-    front: textToHtml(requireNonEmpty(item.front, 'กรุณากรอกข้อความด้านหน้า')),
-    back: textToHtml(requireNonEmpty(item.back, 'กรุณากรอกข้อความด้านหลัง')),
+    front: textToHtml(
+      requireNonEmpty(item.front, t('กรุณากรอกข้อความด้านหน้า', 'Please enter front text')),
+    ),
+    back: textToHtml(
+      requireNonEmpty(item.back, t('กรุณากรอกข้อความด้านหลัง', 'Please enter back text')),
+    ),
     tags: normalizeTags(item.tags),
   }))
 
@@ -475,7 +501,7 @@ export async function updateDeck(
   return database.transaction('rw', [database.decks], async () => {
     const decks = await listDecks(database)
     const existing = decks.find((deck) => deck.id === id)
-    if (!existing) throw new Error('ไม่พบสำรับที่ต้องการแก้ไข')
+    if (!existing) throw new Error(t('ไม่พบสำรับที่ต้องการแก้ไข', 'Deck to edit was not found'))
 
     const name = patch.name !== undefined ? normalizeDeckName(patch.name) : existing.name
     const nextDescription =
@@ -491,7 +517,12 @@ export async function updateDeck(
       const node = findNode(buildDeckTree(decks), id)
       const inside = node ? flattenTree(node.children).map((item) => item.deck) : []
       if (name.startsWith(existing.name + DECK_SEPARATOR)) {
-        throw new Error('ย้ายสำรับไปไว้ในสำรับย่อยของตัวเองไม่ได้')
+        throw new Error(
+          t(
+            'ย้ายสำรับไปไว้ในสำรับย่อยของตัวเองไม่ได้',
+            'Cannot move a deck inside its own subdeck',
+          ),
+        )
       }
       const insideIds = new Set(inside.map((deck) => deck.id))
       if (
@@ -500,7 +531,7 @@ export async function updateDeck(
             deck.id !== id && !insideIds.has(deck.id) && sameName(deck.name, name),
         )
       ) {
-        throw new Error('มีสำรับชื่อนี้แล้ว')
+        throw new Error(t('มีสำรับชื่อนี้แล้ว', 'A deck with this name already exists'))
       }
       await addMissingParents(database, decks, name, existing.configId, now)
       const renamed = inside.map((deck) => ({
@@ -614,18 +645,29 @@ function buildNoteFields(content: NoteContent): {
   ordinals: number[]
 } {
   if (content.type === 'cloze') {
-    const text = requireField(content.text, 'กรุณากรอกข้อความ')
+    const text = requireField(content.text, t('กรุณากรอกข้อความ', 'Please enter text'))
     const ordinals = clozeNumbers(text)
     if (ordinals.length === 0) {
-      throw new Error('ยังไม่มีคำที่ซ่อนไว้ เลือกคำในข้อความแล้วกดปุ่ม "ซ่อนคำ"')
+      throw new Error(
+        t(
+          'ยังไม่มีคำที่ซ่อนไว้ เลือกคำในข้อความแล้วกดปุ่ม "ซ่อนคำ"',
+          'No hidden words yet. Select a word in the text and click "Cloze".',
+        ),
+      )
     }
     const extra = sanitizeHtml(content.extra ?? '').trim()
     return { fields: { Text: text, Extra: isBlankHtml(extra) ? '' : extra }, ordinals }
   }
   return {
     fields: {
-      Front: requireField(content.front, 'กรุณากรอกข้อความด้านหน้า'),
-      Back: requireField(content.back, 'กรุณากรอกข้อความด้านหลัง'),
+      Front: requireField(
+        content.front,
+        t('กรุณากรอกข้อความด้านหน้า', 'Please enter front text'),
+      ),
+      Back: requireField(
+        content.back,
+        t('กรุณากรอกข้อความด้านหลัง', 'Please enter back text'),
+      ),
     },
     ordinals: content.type === 'basic-reversed' ? [0, 1] : [0],
   }
@@ -707,12 +749,15 @@ export async function updateNote(
   return database.transaction('rw', [database.notes, database.cards], async () => {
     const existing = await database.notes.get(id)
     if (!existing || existing.deletedAt !== undefined) {
-      throw new Error('ไม่พบโน้ตที่ต้องการแก้ไข')
+      throw new Error(t('ไม่พบโน้ตที่ต้องการแก้ไข', 'Note to edit was not found'))
     }
 
     let content: NoteContent
     if (existing.type === 'cloze') {
-      if (patch.type !== undefined) throw new Error('เปลี่ยนประเภทของโน้ตเติมคำไม่ได้')
+      if (patch.type !== undefined)
+        throw new Error(
+          t('เปลี่ยนประเภทของโน้ตเติมคำไม่ได้', 'Cannot change the type of a cloze note'),
+        )
       content = {
         type: 'cloze',
         text: patch.text ?? existing.fields.Text ?? '',
@@ -844,7 +889,8 @@ export async function moveNotes(
     [database.decks, database.notes, database.cards],
     async () => {
       const deck = await database.decks.get(deckId)
-      if (!deck || deck.deletedAt !== undefined) throw new Error('ไม่พบสำรับปลายทาง')
+      if (!deck || deck.deletedAt !== undefined)
+        throw new Error(t('ไม่พบสำรับปลายทาง', 'Target deck not found'))
 
       const notes = (await activeNotes(database, ids)).filter(
         (note) => note.deckId !== deckId,
@@ -967,7 +1013,12 @@ export async function recordReview(
       current.deckId !== input.card.deckId ||
       current.lastReview !== input.card.lastReview
     ) {
-      throw new Error('การ์ดเปลี่ยนไปแล้ว กรุณาเปิดสำรับใหม่')
+      throw new Error(
+        t(
+          'การ์ดเปลี่ยนไปแล้ว กรุณาเปิดสำรับใหม่',
+          'This card has changed. Please reopen the deck.',
+        ),
+      )
     }
     const { card: scheduled, log: logDraft } = input.scheduler.review(
       current,
@@ -1012,7 +1063,12 @@ export async function undoReview(
         current.suspended ||
         current.lastReview !== log.reviewedAt
       )
-        throw new Error('การ์ดเปลี่ยนไปแล้ว กรุณาเปิดสำรับใหม่')
+        throw new Error(
+          t(
+            'การ์ดเปลี่ยนไปแล้ว กรุณาเปิดสำรับใหม่',
+            'This card has changed. Please reopen the deck.',
+          ),
+        )
       const updatedAt = Math.max(Date.now(), current.updatedAt + 1)
       await database.cards.put({ ...entry.cardBefore, updatedAt })
       await database.undo.put({ id: entry.logId, updatedAt })

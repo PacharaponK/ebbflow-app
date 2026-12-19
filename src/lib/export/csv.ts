@@ -1,6 +1,7 @@
 import type { Deck, ID, Note } from '@/db/types'
 import { isWithin } from '@/lib/deck-tree'
 import { htmlToText, stripSounds } from '@/lib/html'
+import { getLocale } from '@/lib/i18n'
 
 /**
  * Notes as a CSV file: one row per note with its front, back, tags and deck. Plain text
@@ -15,7 +16,10 @@ export interface CsvExportOptions {
   html: boolean
 }
 
-const PLAIN_HEADER = ['ด้านหน้า', 'ด้านหลัง', 'แท็ก', 'สำรับ']
+const PLAIN_HEADERS = {
+  th: ['ด้านหน้า', 'ด้านหลัง', 'แท็ก', 'สำรับ'],
+  en: ['Front', 'Back', 'Tags', 'Deck'],
+} as const
 
 /** Always quoted, so commas, quotes, line breaks and a leading `#` survive. */
 const cell = (value: string) => `"${value.replace(/"/g, '""')}"`
@@ -64,7 +68,7 @@ export function buildCsv(
         '#tags column:3',
         '#deck column:4',
       ]
-    : [row(PLAIN_HEADER)]
+    : [row(PLAIN_HEADERS[getLocale()])]
   // The byte order mark tells Excel the file is UTF-8, so Thai shows correctly.
   return { text: `﻿${[...head, ...rows].join('\r\n')}\r\n`, count: rows.length }
 }

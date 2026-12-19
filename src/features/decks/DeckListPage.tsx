@@ -17,6 +17,7 @@ import { Seo } from '@/components/Seo'
 import { deleteDeck, restoreDeck, updateDeck } from '@/db/repositories'
 import { type DeckNode, DECK_SEPARATOR, flattenTree, leafName } from '@/lib/deck-tree'
 import { requestPersistentStorage } from '@/lib/backup'
+import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
 import { cn } from '@/lib/utils'
@@ -31,12 +32,8 @@ import {
 } from '@/features/app-shell/styles'
 import { type DeckOverview, loadDeckOverview } from './deck-data'
 import { DueCounts } from './DueCounts'
-import { installStarterDeck, TUTORIAL_DECK } from './starter-decks'
+import { getTutorialDeck, installStarterDeck } from './starter-decks'
 import { timedAsync } from '@/lib/perf'
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'เกิดข้อผิดพลาด ลองอีกครั้ง'
-}
 
 const COLLAPSED_KEY = 'ebbflow.collapsed-decks'
 
@@ -69,6 +66,7 @@ function useCollapsedDecks(): [ReadonlySet<string>, (id: string) => void] {
 }
 
 export function DeckListPage() {
+  const { locale, t } = useT()
   const navigate = useNavigate()
   const now = useNow()
   const overview = useLiveQuery(
@@ -85,12 +83,20 @@ export function DeckListPage() {
     startingTutorialRef.current = true
     setStartingTutorial(true)
     try {
-      const { deck, cardCount } = await installStarterDeck(TUTORIAL_DECK)
+      const tutorial = getTutorialDeck(locale)
+      const { deck, cardCount } = await installStarterDeck(tutorial)
       void requestPersistentStorage()
       void navigate(`/app/decks/${deck.id}/review`)
-      toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `เริ่มทบทวนได้เลย ${cardCount} การ์ด`)
+      toast.success(
+        t(`เพิ่มสำรับ "${deck.name}" แล้ว`, `Added "${deck.name}"`),
+        t(`เริ่มทบทวนได้เลย ${cardCount} การ์ด`, `Ready to review ${cardCount} cards`),
+      )
     } catch (err) {
-      toast.error(errorMessage(err))
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : t('เกิดข้อผิดพลาด ลองอีกครั้ง', 'Something went wrong. Please try again.'),
+      )
     } finally {
       startingTutorialRef.current = false
       setStartingTutorial(false)
@@ -99,28 +105,32 @@ export function DeckListPage() {
 
   return (
     <>
-      <Seo title="สำรับการ์ด" description="สำรับแฟลชการ์ด Ebbflow ของคุณ" noindex />
+      <Seo
+        title={t('สำรับการ์ด', 'Decks')}
+        description={t('สำรับแฟลชการ์ด Ebbflow ของคุณ', 'Your Ebbflow flashcard decks')}
+        noindex
+      />
       <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
-              สำรับการ์ด
+              {t('สำรับการ์ด', 'Decks')}
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/app/stats" className={secondaryButton}>
               <ChartColumn className="size-4" aria-hidden="true" />
-              สถิติ
+              {t('สถิติ', 'Statistics')}
             </Link>
             <Link to="/app/import" className={secondaryButton}>
               <ArrowDownUp className="size-4" aria-hidden="true" />
-              นำเข้าและสำรองข้อมูล
+              {t('นำเข้าและสำรองข้อมูล', 'Import & backup')}
             </Link>
             {totalDecks > 0 && (
               <Link to="/app/starter-decks" className={secondaryButton}>
                 <Library className="size-4" aria-hidden="true" />
-                สำรับพร้อมใช้งาน
+                {t('สำรับพร้อมใช้งาน', 'Starter decks')}
               </Link>
             )}
             <Link
@@ -128,7 +138,7 @@ export function DeckListPage() {
               className={totalDecks > 0 ? primaryButton : secondaryButton}
             >
               <Plus className="size-4" aria-hidden="true" />
-              สร้างสำรับใหม่
+              {t('สร้างสำรับใหม่', 'New deck')}
             </Link>
           </div>
         </div>
@@ -140,10 +150,15 @@ export function DeckListPage() {
                 aria-live="polite"
                 className="font-display text-2xl font-bold tracking-tight"
               >
-                {overview ? 'ยังไม่มีสำรับ' : 'กำลังโหลดสำรับ…'}
+                {overview
+                  ? t('ยังไม่มีสำรับ', 'No decks yet')
+                  : t('กำลังโหลดสำรับ…', 'Loading decks…')}
               </h2>
               <p className="mx-auto mt-2 max-w-lg text-muted-foreground">
-                เพิ่มสำรับ “รู้จัก Ebbflow ใน 5 ใบ” เพื่อลองทบทวนทันที หรือเลือกจากคลังสำรับพร้อมใช้งาน
+                {t(
+                  'เพิ่มสำรับ “รู้จัก Ebbflow ใน 5 ใบ” เพื่อลองทบทวนทันที หรือเลือกจากคลังสำรับพร้อมใช้งาน',
+                  'Add "Meet Ebbflow in 5 Cards" to try reviewing right away, or browse the starter decks catalogue.',
+                )}
               </p>
               <div className="mt-6 flex flex-col items-center gap-3">
                 <button
@@ -153,18 +168,23 @@ export function DeckListPage() {
                   className={primaryButton}
                 >
                   <Play className="size-4" aria-hidden="true" />
-                  {startingTutorial ? 'กำลังเพิ่มสำรับสอนใช้งาน…' : 'เริ่มสำรับสอนใช้งาน 5 ใบ'}
+                  {startingTutorial
+                    ? t('กำลังเพิ่มสำรับสอนใช้งาน…', 'Adding tutorial deck…')
+                    : t('เริ่มสำรับสอนใช้งาน 5 ใบ', 'Start 5-card tutorial')}
                 </button>
                 <div className="flex flex-wrap justify-center gap-2">
                   <Link to="/app/starter-decks" className={ghostButton}>
                     <Library className="size-4" aria-hidden="true" />
-                    เลือกสำรับพร้อมใช้งาน
+                    {t('เลือกสำรับพร้อมใช้งาน', 'Browse starter decks')}
                   </Link>
                 </div>
               </div>
             </div>
           ) : (
-            <ul className="flex flex-col gap-4" aria-label="รายการสำรับ">
+            <ul
+              className="flex flex-col gap-4"
+              aria-label={t('รายการสำรับ', 'Decks list')}
+            >
               {overview.roots.map((node) => (
                 <DeckRow
                   key={node.deck.id}
@@ -193,6 +213,7 @@ function DeckRow({
   collapsed: ReadonlySet<string>
   onToggleCollapsed: (id: string) => void
 }) {
+  const { t } = useT()
   const { deck, label, children } = node
   const summary = overview.summaries.get(deck.id)
   const counts = summary?.counts ?? { new: 0, learning: 0, review: 0 }
@@ -266,9 +287,14 @@ function DeckRow({
       setError(null)
       returnFocusTargetRef.current = 'rename'
       setMode('view')
-      toast.success(`เปลี่ยนชื่อสำรับเป็น "${leafName(updated.name)}" แล้ว`)
+      const newLeaf = leafName(updated.name)
+      toast.success(t(`เปลี่ยนชื่อสำรับเป็น "${newLeaf}" แล้ว`, `Renamed deck to "${newLeaf}"`))
     } catch (err) {
-      setError(errorMessage(err))
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('เกิดข้อผิดพลาด ลองอีกครั้ง', 'Something went wrong. Please try again.'),
+      )
     }
   }
 
@@ -276,18 +302,22 @@ function DeckRow({
     const deletedAt = Date.now()
     try {
       await deleteDeck(deck.id, deletedAt)
-      toast.info(`ลบสำรับ "${label}" แล้ว`, undefined, {
+      toast.info(t(`ลบสำรับ "${label}" แล้ว`, `Deleted deck "${label}"`), undefined, {
         durationMs: 6000,
         action: {
-          label: 'เลิกทำ',
+          label: t('เลิกทำ', 'Undo'),
           onClick: async () => {
             const ok = await restoreDeck(deck.id, deletedAt)
-            if (ok) toast.success(`กู้คืนสำรับ "${label}" แล้ว`)
+            if (ok) toast.success(t(`กู้คืนสำรับ "${label}" แล้ว`, `Restored deck "${label}"`))
           },
         },
       })
     } catch (err) {
-      setError(errorMessage(err))
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('เกิดข้อผิดพลาด ลองอีกครั้ง', 'Something went wrong. Please try again.'),
+      )
     }
   }
 
@@ -304,7 +334,7 @@ function DeckRow({
           >
             <div className="flex flex-1 flex-col gap-1.5">
               <label htmlFor={renameId} className={labelClass}>
-                ชื่อสำรับใหม่
+                {t('ชื่อสำรับใหม่', 'New deck name')}
               </label>
               <input
                 ref={renameInputRef}
@@ -318,10 +348,10 @@ function DeckRow({
             </div>
             <div className="flex gap-2">
               <button type="submit" className={primaryButton}>
-                บันทึก
+                {t('บันทึก', 'Save')}
               </button>
               <button type="button" className={secondaryButton} onClick={cancelRename}>
-                ยกเลิก
+                {t('ยกเลิก', 'Cancel')}
               </button>
             </div>
           </form>
@@ -334,7 +364,11 @@ function DeckRow({
                   className={`${ghostButton} -my-1 -ml-3 px-2`}
                   aria-expanded={!isCollapsed}
                   aria-controls={childListId}
-                  aria-label={`${isCollapsed ? 'แสดง' : 'ซ่อน'}สำรับย่อยของ ${label}`}
+                  aria-label={
+                    isCollapsed
+                      ? t(`แสดงสำรับย่อยของ ${label}`, `Show subdecks of ${label}`)
+                      : t(`ซ่อนสำรับย่อยของ ${label}`, `Hide subdecks of ${label}`)
+                  }
                   onClick={() => onToggleCollapsed(deck.id)}
                 >
                   {isCollapsed ? (
@@ -354,8 +388,15 @@ function DeckRow({
                   <p className="mt-1 text-sm text-muted-foreground">{deck.description}</p>
                 )}
                 <p className="mt-1 text-xs text-ink-faint">
-                  ทั้งหมด {totalCards} การ์ด
-                  {subDeckCount > 0 && ` · สำรับย่อย ${subDeckCount} สำรับ`}
+                  {t(
+                    `ทั้งหมด ${totalCards} การ์ด`,
+                    `${totalCards} ${totalCards === 1 ? 'card' : 'cards'} total`,
+                  )}
+                  {subDeckCount > 0 &&
+                    t(
+                      ` · สำรับย่อย ${subDeckCount} สำรับ`,
+                      ` · ${subDeckCount} ${subDeckCount === 1 ? 'subdeck' : 'subdecks'}`,
+                    )}
                 </p>
               </div>
             </div>
@@ -366,17 +407,22 @@ function DeckRow({
         {mode === 'confirm-delete' ? (
           <div
             role="alertdialog"
-            aria-label={`ยืนยันการลบสำรับ ${label}`}
+            aria-label={t(`ยืนยันการลบสำรับ ${label}`, `Confirm deleting deck ${label}`)}
             className="flex flex-wrap items-center gap-3 rounded-2xl bg-destructive/8 px-4 py-3"
           >
             <p className="text-sm font-medium text-foreground">
               {subDeckCount > 0
-                ? `ลบสำรับนี้ สำรับย่อย ${subDeckCount} สำรับ และการ์ดทั้งหมด ${totalCards} ใบ?`
-                : `ลบสำรับนี้และการ์ดทั้งหมด ${totalCards} ใบ?`}{' '}
-              ประวัติการทบทวนจะถูกลบด้วย
+                ? t(
+                    `ลบสำรับนี้ สำรับย่อย ${subDeckCount} สำรับ และการ์ดทั้งหมด ${totalCards} ใบ? ประวัติการทบทวนจะถูกลบด้วย`,
+                    `Delete this deck, ${subDeckCount} subdecks, and all ${totalCards} cards? Review history will also be removed.`,
+                  )
+                : t(
+                    `ลบสำรับนี้และการ์ดทั้งหมด ${totalCards} ใบ? ประวัติการทบทวนจะถูกลบด้วย`,
+                    `Delete this deck and all ${totalCards} cards? Review history will also be removed.`,
+                  )}
             </p>
             <button type="button" className={dangerButton} onClick={handleDelete}>
-              ยืนยันลบ
+              {t('ยืนยันลบ', 'Confirm delete')}
             </button>
             <button
               ref={cancelDeleteRef}
@@ -384,7 +430,7 @@ function DeckRow({
               className={ghostButton}
               onClick={cancelDelete}
             >
-              ยกเลิก
+              {t('ยกเลิก', 'Cancel')}
             </button>
           </div>
         ) : (
@@ -395,20 +441,20 @@ function DeckRow({
                 className={due > 0 ? primaryButton : secondaryButton}
               >
                 <Play className="size-4" aria-hidden="true" />
-                เริ่มทบทวน
+                {t('เริ่มทบทวน', 'Study now')}
               </Link>
               <Link to={`/app/decks/${deck.id}`} className={secondaryButton}>
                 <Plus className="size-4" aria-hidden="true" />
-                เพิ่มการ์ด
+                {t('เพิ่มการ์ด', 'Add cards')}
               </Link>
               <span className="flex-1" />
               <Link
                 to={`/app/decks/${deck.id}/options`}
                 className={ghostButton}
-                aria-label={`ตั้งค่า สำรับ ${label}`}
+                aria-label={t(`ตั้งค่า สำรับ ${label}`, `Options for deck ${label}`)}
               >
                 <Settings className="size-3.5" aria-hidden="true" />
-                ตั้งค่า
+                {t('ตั้งค่า', 'Options')}
               </Link>
               <button
                 ref={renameTriggerRef}
@@ -419,10 +465,10 @@ function DeckRow({
                   returnFocusTargetRef.current = null
                   setMode('rename')
                 }}
-                aria-label={`เปลี่ยนชื่อ สำรับ ${label}`}
+                aria-label={t(`เปลี่ยนชื่อ สำรับ ${label}`, `Rename deck ${label}`)}
               >
                 <Pencil className="size-3.5" aria-hidden="true" />
-                เปลี่ยนชื่อ
+                {t('เปลี่ยนชื่อ', 'Rename')}
               </button>
               <button
                 ref={deleteTriggerRef}
@@ -432,10 +478,10 @@ function DeckRow({
                   returnFocusTargetRef.current = null
                   setMode('confirm-delete')
                 }}
-                aria-label={`ลบ สำรับ ${label}`}
+                aria-label={t(`ลบ สำรับ ${label}`, `Delete deck ${label}`)}
               >
                 <Trash2 className="size-3.5" aria-hidden="true" />
-                ลบ
+                {t('ลบ', 'Delete')}
               </button>
             </div>
           )
@@ -450,7 +496,7 @@ function DeckRow({
       {children.length > 0 && !isCollapsed && (
         <ul
           id={childListId}
-          aria-label={`สำรับย่อยของ ${label}`}
+          aria-label={t(`สำรับย่อยของ ${label}`, `Subdecks of ${label}`)}
           className="ml-3 flex flex-col gap-3 border-l-2 border-border pl-3 sm:ml-6 sm:pl-5"
         >
           {children.map((child) => (

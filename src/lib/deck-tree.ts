@@ -1,4 +1,5 @@
 import type { Deck, ID } from '@/db/types'
+import { t } from './i18n'
 
 /** Separates a parent deck's name from its child's: "ภาษา::ญี่ปุ่น". */
 export const DECK_SEPARATOR = '::'
@@ -9,8 +10,10 @@ export const DECK_SEPARATOR = '::'
  */
 export function normalizeDeckName(name: string): string {
   const parts = name.split(DECK_SEPARATOR).map((part) => part.trim())
-  if (parts.every((part) => part === '')) throw new Error('กรุณาระบุชื่อสำรับ')
-  if (parts.some((part) => part === '')) throw new Error('ชื่อสำรับย่อยต้องไม่ว่าง')
+  if (parts.every((part) => part === ''))
+    throw new Error(t('กรุณาระบุชื่อสำรับ', 'Please enter a deck name'))
+  if (parts.some((part) => part === ''))
+    throw new Error(t('ชื่อสำรับย่อยต้องไม่ว่าง', 'Subdeck name cannot be empty'))
   return parts.join(DECK_SEPARATOR)
 }
 

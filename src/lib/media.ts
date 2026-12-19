@@ -1,4 +1,5 @@
 import { db, type EbbflowDB } from '@/db/db'
+import { t } from './i18n'
 import { AUDIO_MIME, MAX_SOUND_BYTES, isMediaName, isSoundName } from './media-name'
 
 export { isMediaName, isSoundName }
@@ -68,8 +69,8 @@ export function renderSoundButtons(
   return html.replace(SOUND_REF, (text, name: string) => {
     if (!isSoundName(name)) return text
     return urls.get(name) === null
-      ? `<button type="button" class="sound-button" disabled title="ไม่พบไฟล์เสียง">${PLAY_ICON}<span class="sr-only">ไม่พบไฟล์เสียง</span></button>`
-      : `<button type="button" class="sound-button" data-sound="${name}" title="เล่นเสียง">${PLAY_ICON}<span class="sr-only">เล่นเสียง</span></button>`
+      ? `<button type="button" class="sound-button" disabled title="${t('ไม่พบไฟล์เสียง', 'Audio file not found')}">${PLAY_ICON}<span class="sr-only">${t('ไม่พบไฟล์เสียง', 'Audio file not found')}</span></button>`
+      : `<button type="button" class="sound-button" data-sound="${name}" title="${t('เล่นเสียง', 'Play audio')}">${PLAY_ICON}<span class="sr-only">${t('เล่นเสียง', 'Play audio')}</span></button>`
   })
 }
 
@@ -131,7 +132,8 @@ export function resolveMediaSrc(
 ): string {
   return html.replace(IMG_SRC, (tag, name: string) => {
     const url = urls.get(name)
-    if (url === null) return `<span data-media-missing="">[ไม่พบรูปภาพ ${name}]</span>`
+    if (url === null)
+      return `<span data-media-missing="">[${t('ไม่พบรูปภาพ', 'Image not found')} ${name}]</span>`
     return url === undefined
       ? tag.replace(/\ssrc="[^"]*"/i, ' data-media-loading=""')
       : tag.replace(/\ssrc="[^"]*"/i, ` src="${url}"`)
@@ -212,8 +214,14 @@ export async function storeSound(file: File, database: EbbflowDB = db) {
     !file.size ||
     /^(image|text)\//.test(file.type)
   )
-    throw new Error('เลือกรูปแบบเสียงที่รองรับ เช่น MP3, M4A, WAV หรือ OGG')
-  if (file.size > MAX_SOUND_BYTES) throw new Error('ไฟล์เสียงใหญ่เกิน 10 MB')
+    throw new Error(
+      t(
+        'เลือกรูปแบบเสียงที่รองรับ เช่น MP3, M4A, WAV หรือ OGG',
+        'Choose a supported audio format such as MP3, M4A, WAV, or OGG',
+      ),
+    )
+  if (file.size > MAX_SOUND_BYTES)
+    throw new Error(t('ไฟล์เสียงใหญ่เกิน 10 MB', 'Audio file exceeds 10 MB'))
   const name = (await sha256Hex(file)).slice(0, 32) + '.' + ext
   await database.media.put({ id: name, name, mime, blob: file.slice(0, file.size, mime) })
   return name
@@ -366,10 +374,15 @@ async function shrinkImage(blob: Blob): Promise<Blob> {
 export async function storeImage(file: Blob, database: EbbflowDB = db): Promise<string> {
   const type = baseType(file) || (EXTENSION_IMAGE_TYPES[extensionOf(file)] ?? '')
   if (!type.startsWith('image/')) {
-    throw new Error('รองรับเฉพาะไฟล์รูปภาพ PNG, JPG, GIF, WebP, AVIF และ SVG')
+    throw new Error(
+      t(
+        'รองรับเฉพาะไฟล์รูปภาพ PNG, JPG, GIF, WebP, AVIF และ SVG',
+        'Only PNG, JPG, GIF, WebP, AVIF, and SVG images are supported',
+      ),
+    )
   }
   if (file.size > MAX_INPUT_BYTES) {
-    throw new Error('รูปภาพใหญ่เกิน 20 MB')
+    throw new Error(t('รูปภาพใหญ่เกิน 20 MB', 'Image file exceeds 20 MB'))
   }
 
   let blob: Blob
@@ -377,11 +390,22 @@ export async function storeImage(file: Blob, database: EbbflowDB = db): Promise<
     blob = await shrinkImage(file.type === type ? file : file.slice(0, file.size, type))
   } else {
     const jpeg = await redrawImage(file, 'image/jpeg', false)
-    if (!jpeg) throw new Error('เปิดรูปนี้ไม่ได้ ลองเลือกรูปแบบ JPG หรือ PNG')
+    if (!jpeg)
+      throw new Error(
+        t(
+          'เปิดรูปนี้ไม่ได้ ลองเลือกรูปแบบ JPG หรือ PNG',
+          'Could not open this image. Try JPG or PNG.',
+        ),
+      )
     blob = jpeg
   }
   if (blob.size > MAX_STORED_BYTES) {
-    throw new Error('รูปภาพใหญ่เกิน 5 MB ลองย่อขนาดก่อนแล้วใส่ใหม่')
+    throw new Error(
+      t(
+        'รูปภาพใหญ่เกิน 5 MB ลองย่อขนาดก่อนแล้วใส่ใหม่',
+        'Image exceeds 5 MB. Resize it and try again.',
+      ),
+    )
   }
 
   const name = `${(await sha256Hex(blob)).slice(0, 32)}.${IMAGE_TYPES[blob.type]}`
