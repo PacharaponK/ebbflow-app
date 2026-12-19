@@ -5,3 +5,5 @@ docs/redesign.html
 IMPLEMENTATION_PLAN.md
 build
 .react-router
+# Skills installed with `npx skills`; keep them byte-for-byte as upstream.
+.claude/skills
