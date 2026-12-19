@@ -152,6 +152,8 @@ export type DeckOptions = Pick<
   DeckConfig,
   | 'newPerDay'
   | 'reviewsPerDay'
+  | 'newCardOrder'
+  | 'reviewCardOrder'
   | 'desiredRetention'
   | 'learningSteps'
   | 'relearningSteps'
@@ -205,6 +207,8 @@ function validateOptions(options: DeckOptions): DeckOptions {
     ),
     allowModelOverride: Boolean(options.allowModelOverride),
     autoplayAudio: options.autoplayAudio !== false,
+    newCardOrder: options.newCardOrder === 'random' ? 'random' : 'sequential',
+    reviewCardOrder: options.reviewCardOrder === 'random' ? 'random' : 'due',
   }
 }
 

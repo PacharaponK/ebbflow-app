@@ -25,6 +25,12 @@ export type FsrsVersion = 'FSRS-6' | 'FSRS-7'
 /** A learning step such as `1m`, `10m`, `1h` or `1d`. */
 export type Step = `${number}${'m' | 'h' | 'd'}`
 
+/** Order in which unseen cards enter today's queue. */
+export type NewCardOrder = 'sequential' | 'random'
+
+/** Order in which due review cards appear today. */
+export type ReviewCardOrder = 'due' | 'random'
+
 export interface Deck {
   id: ID
   name: string // "Parent::Child" for hierarchy
@@ -40,6 +46,8 @@ export interface DeckConfig {
   name: string
   newPerDay: number
   reviewsPerDay: number
+  newCardOrder?: NewCardOrder
+  reviewCardOrder?: ReviewCardOrder
   fsrsVersion: FsrsVersion
   desiredRetention: number // 0.7–0.97
   maximumInterval: number // days

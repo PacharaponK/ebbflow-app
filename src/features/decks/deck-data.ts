@@ -47,6 +47,7 @@ async function summarize(
     cards: [...cards],
     todayLogs: [...todayLogs],
     limits: config,
+    order: { new: config.newCardOrder, review: config.reviewCardOrder },
     now,
   })
   return { deck, totalCards: cards.length, counts }

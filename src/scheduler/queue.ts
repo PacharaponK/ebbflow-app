@@ -1,7 +1,19 @@
-import type { Card, DeckConfig, ID, ReviewLog } from '@/db/types'
+import type {
+  Card,
+  DeckConfig,
+  ID,
+  NewCardOrder,
+  ReviewCardOrder,
+  ReviewLog,
+} from '@/db/types'
 import { CardState } from '@/db/types'
 import { learningDayStart, nextLearningDayStart } from '@/lib/time'
 import { DEFAULT_ROLLOVER_HOUR, LEARN_AHEAD_MS } from './defaults'
+
+export interface QueueOrder {
+  new?: NewCardOrder
+  review?: ReviewCardOrder
+}
 
 export interface QueueInput {
   /** Candidate cards, e.g. every card in a deck. Deleted, suspended and buried are skipped. */
@@ -9,6 +21,8 @@ export interface QueueInput {
   /** Review logs of the current learning day; older ones are ignored. */
   todayLogs: readonly ReviewLog[]
   limits: Pick<DeckConfig, 'newPerDay' | 'reviewsPerDay'>
+  /** Optional card ordering; learning cards always stay in due order to preserve FSRS steps. */
+  order?: QueueOrder
   now: number
   rolloverHour?: number
   learnAheadMs?: number
@@ -39,6 +53,35 @@ const byCreation = (a: Card, b: Card) =>
   a.createdAt - b.createdAt || a.ordinal - b.ordinal || a.id.localeCompare(b.id)
 
 /**
+ * Deterministic 32-bit hash for a card on a given learning day.
+ * Same card + same learning day always gets the same rank, so answering, refreshing or
+ * undoing mid-session never reshuffles the remaining queue, while the next day gets a
+ * fresh order.
+ */
+function dailyRank(cardId: ID, dayIndex: number, salt: number): number {
+  let h = (2166136261 ^ dayIndex ^ salt) >>> 0
+  for (let i = 0; i < cardId.length; i++) {
+    h ^= cardId.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  // Murmur3 32-bit avalanche so sequential IDs (e.g. "card-1", "card-2") disperse evenly.
+  h ^= h >>> 16
+  h = Math.imul(h, 0x85ebca6b)
+  h ^= h >>> 13
+  h = Math.imul(h, 0xc2b2ae35)
+  h ^= h >>> 16
+  return h >>> 0
+}
+
+function sortByDailyRank(cards: readonly Card[], dayStart: number, salt: number): Card[] {
+  const dayIndex = Math.floor(dayStart / 3_600_000)
+  return cards
+    .map((card) => ({ card, rank: dailyRank(card.id, dayIndex, salt) }))
+    .toSorted((a, b) => a.rank - b.rank || a.card.id.localeCompare(b.card.id))
+    .map((entry) => entry.card)
+}
+
+/**
  * Builds today's review queue. Pure: rebuild it after every answer so learning cards that
  * fall due mid-session join the queue.
  *
@@ -46,7 +89,7 @@ const byCreation = (a: Card, b: Card) =>
  * skipped when another card of their note was answered today or is already queued.
  */
 export function buildQueue(input: QueueInput): Queue {
-  const { now, limits } = input
+  const { now, limits, order } = input
   const learnAheadMs = input.learnAheadMs ?? LEARN_AHEAD_MS
   const dayStart = learningDayStart(now, input.rolloverHour ?? DEFAULT_ROLLOVER_HOUR)
   const dayEnd = nextLearningDayStart(dayStart)
@@ -102,16 +145,21 @@ export function buildQueue(input: QueueInput): Queue {
     return picked
   }
 
-  const reviews = take(
-    available
-      .filter((c) => c.state === CardState.Review && c.due < dayEnd)
-      .toSorted(byDue),
-    Math.max(0, limits.reviewsPerDay - reviewsDone),
+  const reviewCandidates = available.filter(
+    (c) => c.state === CardState.Review && c.due < dayEnd,
   )
-  const fresh = take(
-    available.filter((c) => c.state === CardState.New).toSorted(byCreation),
-    Math.max(0, limits.newPerDay - newDone),
-  )
+  const sortedReviews =
+    order?.review === 'random'
+      ? sortByDailyRank(reviewCandidates, dayStart, 0x524556)
+      : reviewCandidates.toSorted(byDue)
+  const reviews = take(sortedReviews, Math.max(0, limits.reviewsPerDay - reviewsDone))
+
+  const newCandidates = available.filter((c) => c.state === CardState.New)
+  const sortedNew =
+    order?.new === 'random'
+      ? sortByDailyRank(newCandidates, dayStart, 0x4e4557)
+      : newCandidates.toSorted(byCreation)
+  const fresh = take(sortedNew, Math.max(0, limits.newPerDay - newDone))
 
   return {
     cards: [...learningDue, ...interleave(reviews, fresh), ...learningAhead],

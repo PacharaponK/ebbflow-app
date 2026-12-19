@@ -88,6 +88,8 @@ function configFrom(item: unknown, i: number): DeckConfig {
     name: str(item.name) ? item.name : d.name,
     newPerDay: inRange(item.newPerDay, 0, 9999, d.newPerDay),
     reviewsPerDay: inRange(item.reviewsPerDay, 0, 99_999, d.reviewsPerDay),
+    newCardOrder: item.newCardOrder === 'random' ? 'random' : 'sequential',
+    reviewCardOrder: item.reviewCardOrder === 'random' ? 'random' : 'due',
     fsrsVersion: item.fsrsVersion === 'FSRS-6' ? 'FSRS-6' : 'FSRS-7',
     desiredRetention: inRange(item.desiredRetention, 0.7, 0.97, d.desiredRetention),
     maximumInterval: inRange(item.maximumInterval, 1, 36_500, d.maximumInterval),

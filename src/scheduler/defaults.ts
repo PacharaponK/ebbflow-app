@@ -5,6 +5,8 @@ export const DEFAULT_DECK_CONFIG: Omit<DeckConfig, 'id' | 'updatedAt'> = {
   name: 'ค่าเริ่มต้น',
   newPerDay: 20,
   reviewsPerDay: 200,
+  newCardOrder: 'sequential',
+  reviewCardOrder: 'due',
   fsrsVersion: 'FSRS-7',
   desiredRetention: 0.9,
   maximumInterval: 36_500,

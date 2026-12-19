@@ -147,6 +147,88 @@ describe('buildQueue', () => {
     queue({ cards })
     expect(cards).toEqual(snapshot)
   })
+
+  it('shuffles reviews deterministically per day while keeping learning priority and new order', () => {
+    const dueLearning = learning('learn-now', NOW - MINUTE_MS)
+    const aheadLearning = learning('learn-soon', NOW + 10 * MINUTE_MS)
+    const reviews = Array.from({ length: 12 }, (_, i) =>
+      makeReviewCard(at(10, 6) + i * MINUTE_MS, { id: `rev-${i + 1}` }),
+    )
+    const fresh = [1, 2, 3].map((n) => makeCard({ id: `new-${n}`, createdAt: n }))
+    const all = [dueLearning, aheadLearning, ...reviews, ...fresh]
+
+    const first = queue({ cards: all, order: { review: 'random', new: 'sequential' } })
+    const repeat = queue({ cards: all, order: { review: 'random', new: 'sequential' } })
+    const nextDay = queue({
+      cards: all,
+      now: at(11, 12),
+      order: { review: 'random', new: 'sequential' },
+    })
+
+    // Due learning still comes first; learn-ahead stays last.
+    expect(first.cards[0]!.id).toBe('learn-now')
+    expect(first.cards.at(-1)!.id).toBe('learn-soon')
+
+    // Reviews are shuffled out of due order, stay identical within the same day,
+    // and get a new order the following learning day.
+    const firstRevIds = ids(first.cards).filter((id) => id.startsWith('rev-'))
+    const repeatRevIds = ids(repeat.cards).filter((id) => id.startsWith('rev-'))
+    const nextDayRevIds = ids(nextDay.cards).filter((id) => id.startsWith('rev-'))
+    expect(firstRevIds).not.toEqual(ids(reviews))
+    expect(firstRevIds).toEqual(repeatRevIds)
+    expect(nextDayRevIds).not.toEqual(firstRevIds)
+
+    // New cards stayed strictly in creation order because only review shuffle was enabled.
+    expect(ids(first.cards).filter((id) => id.startsWith('new-'))).toEqual([
+      'new-1',
+      'new-2',
+      'new-3',
+    ])
+  })
+
+  it('keeps the remaining shuffled backlog stable after answering cards mid-session', () => {
+    const reviews = Array.from({ length: 20 }, (_, i) =>
+      makeReviewCard(at(10, 6) + i * MINUTE_MS, { id: `rev-${i + 1}` }),
+    )
+    const start = queue({
+      cards: reviews,
+      limits: { newPerDay: 0, reviewsPerDay: 6 },
+      order: { review: 'random' },
+    })
+    expect(start.cards).toHaveLength(6)
+
+    // Answer the first picked review card; the remaining 5 cards stay identical in order.
+    const answered = start.cards[0]!
+    const afterAnswer = queue({
+      cards: reviews.map((c) =>
+        c.id === answered.id ? { ...c, due: at(15, 6), lastReview: NOW } : c,
+      ),
+      todayLogs: [makeLog(answered, NOW)],
+      limits: { newPerDay: 0, reviewsPerDay: 6 },
+      order: { review: 'random' },
+    })
+    expect(ids(afterAnswer.cards)).toEqual(ids(start.cards.slice(1)))
+  })
+
+  it('shuffles new cards independently and preserves sibling burying', () => {
+    const fresh = Array.from({ length: 12 }, (_, i) =>
+      makeCard({ id: `new-${i + 1}`, noteId: `note-${i + 1}`, createdAt: i + 1 }),
+    )
+    const sibling = makeCard({
+      id: 'new-1-rev',
+      noteId: 'note-1',
+      ordinal: 1,
+      createdAt: 1,
+    })
+    const q = queue({
+      cards: [...fresh, sibling],
+      limits: { newPerDay: 20, reviewsPerDay: 200 },
+      order: { new: 'random', review: 'due' },
+    })
+    const noteIds = q.cards.map((c) => c.noteId)
+    expect(new Set(noteIds).size).toBe(noteIds.length)
+    expect(ids(q.cards)).not.toEqual(ids(fresh))
+  })
 })
 
 describe('interleave', () => {
