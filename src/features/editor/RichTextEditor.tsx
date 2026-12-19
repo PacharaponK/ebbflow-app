@@ -10,6 +10,7 @@ import { TextSelection } from '@tiptap/pm/state'
 import { StarterKit } from '@tiptap/starter-kit'
 import {
   Bold,
+  ChevronDown,
   Code,
   ImagePlus,
   Volume2,
@@ -50,6 +51,8 @@ interface ToolbarAction {
   /** A short how-to for the tooltip; gets the platform's modifier key name. */
   hint?: (mod: string) => string
   icon: LucideIcon
+  /** Tucked behind the "more formatting" toggle on narrow phones so insert tools stay visible. */
+  secondary?: boolean
   /** For toggles (bold, lists…): whether the format is on at the cursor. */
   isActive?: (editor: Editor) => boolean
   run: (editor: Editor) => void
@@ -79,6 +82,7 @@ const ACTIONS: ToolbarAction[] = [
     label: 'ขีดเส้นใต้',
     shortcut: 'U',
     icon: Underline,
+    secondary: true,
     isActive: (e) => e.isActive('underline'),
     run: (e) => e.chain().focus().toggleUnderline().run(),
   },
@@ -87,6 +91,7 @@ const ACTIONS: ToolbarAction[] = [
     label: 'ขีดฆ่า',
     shortcut: 'Shift+S',
     icon: Strikethrough,
+    secondary: true,
     isActive: (e) => e.isActive('strike'),
     run: (e) => e.chain().focus().toggleStrike().run(),
   },
@@ -96,6 +101,7 @@ const ACTIONS: ToolbarAction[] = [
     shortcut: 'E',
     hint: () => 'สำหรับคำสั่งหรือโค้ดสั้น ๆ หรือพิมพ์ `ข้อความ`',
     icon: Code,
+    secondary: true,
     isActive: (e) => e.isActive('code'),
     run: (e) => e.chain().focus().toggleCode().run(),
   },
@@ -105,6 +111,7 @@ const ACTIONS: ToolbarAction[] = [
     hint: () => 'หรือพิมพ์ - แล้วเว้นวรรคที่ต้นบรรทัด',
     shortcut: 'Shift+8',
     icon: List,
+    secondary: true,
     isActive: (e) => e.isActive('bulletList'),
     run: (e) => e.chain().focus().toggleBulletList().run(),
   },
@@ -114,6 +121,7 @@ const ACTIONS: ToolbarAction[] = [
     hint: () => 'หรือพิมพ์ 1. แล้วเว้นวรรคที่ต้นบรรทัด',
     shortcut: 'Shift+7',
     icon: ListOrdered,
+    secondary: true,
     isActive: (e) => e.isActive('orderedList'),
     run: (e) => e.chain().focus().toggleOrderedList().run(),
   },
@@ -123,6 +131,7 @@ const ACTIONS: ToolbarAction[] = [
     hint: () => 'หรือพิมพ์ > แล้วเว้นวรรคที่ต้นบรรทัด',
     shortcut: 'Shift+B',
     icon: Quote,
+    secondary: true,
     isActive: (e) => e.isActive('blockquote'),
     run: (e) => e.chain().focus().toggleBlockquote().run(),
   },
@@ -132,6 +141,7 @@ const ACTIONS: ToolbarAction[] = [
     hint: () => 'สำหรับโค้ดหลายบรรทัด หรือพิมพ์ ``` ที่ต้นบรรทัด',
     shortcut: 'Alt+C',
     icon: SquareCode,
+    secondary: true,
     isActive: (e) => e.isActive('codeBlock'),
     run: (e) => e.chain().focus().toggleCodeBlock().run(),
   },
@@ -355,9 +365,10 @@ export function RichTextEditor({
   )
 }
 
-/** One tab stop for the whole toolbar; arrow keys, Home and End move between buttons. */
+/** One tab stop for the toolbar actions; arrow keys, Home and End move between visible buttons. */
 function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[] }) {
   const [focusIndex, setFocusIndex] = useState(0)
+  const [moreOpen, setMoreOpen] = useState(false)
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([])
   const modKey = modKeyLabel()
   const active = useEditorState({
@@ -365,24 +376,44 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
     selector: ({ editor: current }) =>
       actions.map((action) => action.isActive?.(current) ?? false),
   })
+  const hasActiveSecondary = actions.some(
+    (action, index) => action.secondary && (active?.[index] ?? false),
+  )
+
+  function visibleIndices(): number[] {
+    const indices: number[] = []
+    for (let i = 0; i < actions.length; i++) {
+      const button = buttonsRef.current[i]
+      if (!button) continue
+      if (getComputedStyle(button).display === 'none') continue
+      indices.push(i)
+    }
+    return indices
+  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const last = actions.length - 1
-    const next =
+    const visible = visibleIndices()
+    if (visible.length === 0) return
+    const pos = visible.indexOf(focusIndex)
+    const currentPos = pos === -1 ? 0 : pos
+    const lastPos = visible.length - 1
+    const nextPos =
       event.key === 'ArrowRight'
-        ? focusIndex === last
+        ? currentPos === lastPos
           ? 0
-          : focusIndex + 1
+          : currentPos + 1
         : event.key === 'ArrowLeft'
-          ? focusIndex === 0
-            ? last
-            : focusIndex - 1
+          ? currentPos === 0
+            ? lastPos
+            : currentPos - 1
           : event.key === 'Home'
             ? 0
             : event.key === 'End'
-              ? last
+              ? lastPos
               : null
-    if (next === null) return
+    if (nextPos === null) return
+    const next = visible[nextPos]
+    if (next === undefined) return
     event.preventDefault()
     setFocusIndex(next)
     buttonsRef.current[next]?.focus()
@@ -390,45 +421,67 @@ function Toolbar({ editor, actions }: { editor: Editor; actions: ToolbarAction[]
 
   return (
     <TooltipProvider>
-      <div
-        role="toolbar"
-        tabIndex={-1}
-        aria-label="จัดรูปแบบข้อความ"
-        onKeyDown={handleKeyDown}
-        className="flex overflow-x-auto border-b border-border bg-muted/40 px-1 py-1.5"
-      >
-        {actions.map((action, index) => {
-          const Icon = action.icon
-          const pressed = active?.[index] ?? false
-          return (
-            <Tooltip
-              key={action.id}
-              content={<ActionTip action={action} modKey={modKey} />}
-            >
-              <button
-                ref={(node) => {
-                  buttonsRef.current[index] = node
-                }}
-                type="button"
-                tabIndex={index === focusIndex ? 0 : -1}
-                aria-label={action.label}
-                aria-pressed={action.isActive ? pressed : undefined}
-                // Keep the text selection: act on click without stealing focus first.
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setFocusIndex(index)
-                  action.run(editor)
-                }}
-                className={cn(
-                  'inline-flex h-8 min-w-6 flex-1 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:h-10 pointer-coarse:min-w-10',
-                  pressed && 'bg-secondary text-foreground',
-                )}
+      <div className="flex items-start gap-0.5 border-b border-border bg-muted/40 px-1 py-1.5 sm:items-center sm:gap-0">
+        <div
+          role="toolbar"
+          tabIndex={-1}
+          aria-label="จัดรูปแบบข้อความ"
+          onKeyDown={handleKeyDown}
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 sm:flex-nowrap sm:gap-0"
+        >
+          {actions.map((action, index) => {
+            const Icon = action.icon
+            const pressed = active?.[index] ?? false
+            const hiddenOnPhone = Boolean(action.secondary && !moreOpen)
+            return (
+              <Tooltip
+                key={action.id}
+                content={<ActionTip action={action} modKey={modKey} />}
               >
-                <Icon className="size-4" aria-hidden />
-              </button>
-            </Tooltip>
-          )
-        })}
+                <button
+                  ref={(node) => {
+                    buttonsRef.current[index] = node
+                  }}
+                  type="button"
+                  tabIndex={index === focusIndex ? 0 : -1}
+                  aria-label={action.label}
+                  aria-pressed={action.isActive ? pressed : undefined}
+                  // Keep the text selection: act on click without stealing focus first.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setFocusIndex(index)
+                    action.run(editor)
+                  }}
+                  className={cn(
+                    'inline-flex h-8 min-w-6 flex-1 items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:h-9 pointer-coarse:min-w-8 sm:pointer-coarse:h-10 sm:pointer-coarse:min-w-8',
+                    action.secondary && 'max-sm:order-2 max-sm:min-w-9 max-sm:flex-none',
+                    hiddenOnPhone && 'max-sm:hidden',
+                    pressed && 'bg-secondary text-foreground',
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                </button>
+              </Tooltip>
+            )
+          })}
+        </div>
+        <button
+          type="button"
+          aria-expanded={moreOpen}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setMoreOpen((open) => !open)}
+          className={cn(
+            'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:hidden pointer-coarse:h-9',
+            (moreOpen || hasActiveSecondary) && 'bg-secondary text-foreground',
+          )}
+        >
+          <span>เพิ่ม</span>
+          <span className="sr-only"> เครื่องมือจัดรูปแบบ</span>
+          <ChevronDown
+            className={cn('size-3.5 transition-transform', moreOpen && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </button>
       </div>
     </TooltipProvider>
   )

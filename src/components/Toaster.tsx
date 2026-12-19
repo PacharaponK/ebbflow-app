@@ -78,7 +78,7 @@ function ToastCard({ item }: { item: ToastItem }) {
   )
 }
 
-/** Fixed bottom-right toast viewport rendered once at the app root. */
+/** Fixed toast viewport rendered once at the app root: top on phones so bottom review controls stay clear, bottom-right on larger screens. */
 export function Toaster() {
   const toasts = useToastStore((state) => state.toasts)
   const politeToasts = toasts.filter((item) => item.variant !== 'error')
@@ -87,7 +87,7 @@ export function Toaster() {
   return (
     <section
       aria-label="การแจ้งเตือน"
-      className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
+      className="pointer-events-none fixed top-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 sm:top-auto sm:bottom-4"
     >
       <div aria-live="polite" aria-atomic="false" className="flex flex-col gap-2">
         {politeToasts.map((item) => (

@@ -46,6 +46,10 @@ const FIELD_COPY = {
  * was typed. Pass `note` to edit (cloze and basic notes cannot be converted into each
  * other); remount with a new `key` to switch notes.
  */
+export interface NoteEditorHandle {
+  focusFront: () => void
+}
+
 export function NoteEditor({
   deckId,
   note,
@@ -53,6 +57,7 @@ export function NoteEditor({
   onDirtyChange,
   autoFocusFront = false,
   formRef,
+  editorHandleRef,
 }: {
   deckId: ID
   note: Note | null
@@ -60,6 +65,7 @@ export function NoteEditor({
   onDirtyChange?: (dirty: boolean) => void
   autoFocusFront?: boolean
   formRef?: RefObject<HTMLFormElement | null>
+  editorHandleRef?: RefObject<NoteEditorHandle | null>
 }) {
   const frontId = useId()
   const backId = useId()
@@ -84,8 +90,20 @@ export function NoteEditor({
   const isCloze = type === 'cloze'
   const copy = isCloze ? FIELD_COPY.cloze : FIELD_COPY.basic
 
-  const isDirty = type !== initialType || front !== initialFront || back !== initialBack
+  const isDirty = note
+    ? type !== initialType || front !== initialFront || back !== initialBack
+    : !isBlankHtml(front) || !isBlankHtml(back)
   const onDirtyChangeRef = useRef(onDirtyChange)
+
+  useEffect(() => {
+    if (!editorHandleRef) return
+    editorHandleRef.current = {
+      focusFront: () => frontRef.current?.focus(),
+    }
+    return () => {
+      editorHandleRef.current = null
+    }
+  }, [editorHandleRef])
 
   useEffect(() => {
     onDirtyChangeRef.current = onDirtyChange
@@ -148,7 +166,7 @@ export function NoteEditor({
       ref={formRef}
       onSubmit={handleSubmit}
       aria-label={note ? 'แก้ไขโน้ต' : 'เพิ่มการ์ดใหม่'}
-      className={panelClass}
+      className={cn(panelClass, 'scroll-mt-4 p-4 sm:p-8')}
     >
       <h2 className="font-display text-xl font-bold tracking-tight">
         {note ? 'แก้ไขโน้ต' : 'เพิ่มการ์ดใหม่'}
@@ -241,7 +259,14 @@ export function NoteEditor({
           {note ? 'บันทึกการแก้ไข' : 'เพิ่มการ์ด'}
         </button>
         {note && (
-          <button type="button" className={secondaryButton} onClick={onDone}>
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() => {
+              onDirtyChangeRef.current?.(false)
+              onDone()
+            }}
+          >
             ยกเลิก
           </button>
         )}

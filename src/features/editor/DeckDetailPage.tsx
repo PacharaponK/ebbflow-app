@@ -2,14 +2,30 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ArrowLeft,
   FolderPlus,
+  List,
   Pencil,
   Play,
+  Plus,
   Search,
   Settings,
   Trash2,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import {
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+import {
+  Link,
+  UNSAFE_DataRouterContext,
+  useBlocker,
+  useParams,
+  useSearchParams,
+} from 'react-router'
 import { Seo } from '@/components/Seo'
 import { deleteNote } from '@/db/repositories'
 import type { Note } from '@/db/types'
@@ -27,7 +43,7 @@ import { previewText } from '@/lib/html'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
 import { loadDeckDetail } from './deck-detail-data'
-import { NoteEditor } from './NoteEditor'
+import { NoteEditor, type NoteEditorHandle } from './NoteEditor'
 
 export function DeckDetailPage() {
   const { deckId = '' } = useParams()
@@ -51,22 +67,43 @@ export function DeckDetailPage() {
     [setParams],
   )
   const editorRef = useRef<HTMLFormElement>(null)
+  const editorHandleRef = useRef<NoteEditorHandle | null>(null)
+  const notesHeadingRef = useRef<HTMLHeadingElement>(null)
   const editorDirtyRef = useRef(false)
+  const [isDirty, setIsDirty] = useState(false)
+  const [pendingNote, setPendingNote] = useState<Note | null>(null)
 
   const handleDirtyChange = useCallback((dirty: boolean) => {
     editorDirtyRef.current = dirty
+    setIsDirty(dirty)
   }, [])
 
+  useEffect(() => {
+    if (!isDirty) return
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [isDirty])
+
   function handleEditNote(note: Note) {
-    if (
-      editorDirtyRef.current &&
-      editing?.id !== note.id &&
-      !window.confirm('คุณมีการแก้ไขที่ยังไม่ได้บันทึก ต้องการละทิ้งและแก้ไขโน้ตอื่นหรือไม่?')
-    ) {
+    if (editorDirtyRef.current && editing?.id !== note.id) {
+      setPendingNote(note)
       return
     }
     setEditing(note)
     editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+  }
+
+  function jumpToEditor() {
+    editorRef.current?.scrollIntoView?.({ behavior: 'auto', block: 'start' })
+    editorHandleRef.current?.focusFront()
+  }
+
+  function jumpToNotes() {
+    notesHeadingRef.current?.scrollIntoView?.({ behavior: 'auto', block: 'start' })
+    notesHeadingRef.current?.focus({ preventScroll: true })
   }
 
   const deck = detail?.summary.deck
@@ -78,7 +115,7 @@ export function DeckDetailPage() {
         description="เพิ่มและแก้ไขการ์ดในสำรับ Ebbflow"
         noindex
       />
-      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
+      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-6 sm:px-10 sm:py-14">
         <Link to="/app" className={`${ghostButton} -ml-3 self-start`}>
           <ArrowLeft className="size-4" aria-hidden="true" />
           สำรับการ์ด
@@ -136,10 +173,10 @@ export function DeckDetailPage() {
                   จัดการการ์ด · ทั้งหมด {detail.summary.totalCards} การ์ด
                   {detail.children.length > 0 && ' (รวมสำรับย่อย)'}
                 </p>
-                <h1 className="mt-1 font-display text-4xl leading-[1.16] font-bold tracking-tight break-words">
+                <h1 className="mt-1 font-display text-3xl leading-[1.16] font-bold tracking-tight break-words sm:text-4xl">
                   {detail.label}
                 </h1>
-                <DueCounts counts={detail.summary.counts} className="mt-3" />
+                <DueCounts counts={detail.summary.counts} className="mt-2.5 sm:mt-3" />
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
@@ -159,7 +196,30 @@ export function DeckDetailPage() {
               </div>
             </header>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
+            <nav
+              aria-label="ทางลัดในสำรับ"
+              className="mt-4 flex flex-wrap items-center gap-2"
+            >
+              <button type="button" onClick={jumpToEditor} className={secondaryButton}>
+                <Plus className="size-4" aria-hidden="true" />
+                {editing ? 'ไปที่ฟอร์มแก้ไขโน้ต' : 'เขียนการ์ดใหม่'}
+              </button>
+              <button type="button" onClick={jumpToNotes} className={secondaryButton}>
+                <List className="size-4" aria-hidden="true" />
+                โน้ตในสำรับ ({detail.notes.length})
+              </button>
+              {detail.notes.length > 0 && (
+                <Link
+                  to={`/app/browse?deck=${detail.summary.deck.id}`}
+                  className={ghostButton}
+                >
+                  <Search className="size-3.5" aria-hidden="true" />
+                  ค้นหาโน้ต
+                </Link>
+              )}
+            </nav>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
               {detail.children.length > 0 && (
                 <>
                   <span className="font-semibold text-foreground">สำรับย่อย:</span>
@@ -186,7 +246,7 @@ export function DeckDetailPage() {
               </Link>
             </div>
 
-            <div className="mt-6">
+            <div className="mt-5 sm:mt-6">
               <NoteEditor
                 key={editing?.id ?? 'new'}
                 deckId={detail.summary.deck.id}
@@ -195,11 +255,17 @@ export function DeckDetailPage() {
                 onDirtyChange={handleDirtyChange}
                 autoFocusFront={editing !== null}
                 formRef={editorRef}
+                editorHandleRef={editorHandleRef}
               />
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-2xl font-bold tracking-tight">
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-2 sm:mt-10">
+              <h2
+                id="deck-notes"
+                ref={notesHeadingRef}
+                tabIndex={-1}
+                className="scroll-mt-4 rounded-sm font-display text-2xl font-bold tracking-tight focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
                 โน้ตในสำรับ ({detail.notes.length})
               </h2>
               {detail.notes.length > 0 && (
@@ -225,7 +291,10 @@ export function DeckDetailPage() {
                     isEditing={editing?.id === note.id}
                     onEdit={() => handleEditNote(note)}
                     onDeleted={() => {
-                      if (editing?.id === note.id) setEditing(null)
+                      if (editing?.id === note.id) {
+                        handleDirtyChange(false)
+                        setEditing(null)
+                      }
                     }}
                   />
                 ))}
@@ -234,7 +303,129 @@ export function DeckDetailPage() {
           </>
         )}
       </section>
+      <UnsavedNavigationGuard dirtyRef={editorDirtyRef} />
+      <UnsavedChangesDialog
+        open={pendingNote !== null}
+        title="ยังไม่ได้บันทึกการแก้ไข"
+        message="คุณมีการแก้ไขที่ยังไม่ได้บันทึก ต้องการละทิ้งและแก้ไขโน้ตอื่นหรือไม่?"
+        confirmLabel="ละทิ้งและเปลี่ยนโน้ต"
+        cancelLabel="อยู่โน้ตเดิมต่อ"
+        onCancel={() => setPendingNote(null)}
+        onConfirm={() => {
+          const next = pendingNote
+          handleDirtyChange(false)
+          setPendingNote(null)
+          if (next) {
+            setEditing(next)
+            editorRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
+          }
+        }}
+      />
     </>
+  )
+}
+
+/** Guards in-app navigation and browser Back when running inside a data router. */
+function UnsavedNavigationGuard({ dirtyRef }: { dirtyRef: RefObject<boolean> }) {
+  const dataRouter = useContext(UNSAFE_DataRouterContext)
+  if (!dataRouter) return null
+  return <DataRouterUnsavedGuard dirtyRef={dirtyRef} />
+}
+
+function DataRouterUnsavedGuard({ dirtyRef }: { dirtyRef: RefObject<boolean> }) {
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      Boolean(dirtyRef.current) &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentLocation.search !== nextLocation.search),
+  )
+
+  return (
+    <UnsavedChangesDialog
+      open={blocker.state === 'blocked'}
+      title="ยังไม่ได้บันทึกการแก้ไข"
+      message="ข้อมูลที่คุณพิมพ์ไว้ในฟอร์มการ์ดจะหายไปหากออกจากหน้านี้"
+      confirmLabel="ละทิ้งและออก"
+      cancelLabel="อยู่หน้านี้ต่อ"
+      onCancel={() => {
+        if (blocker.state === 'blocked') blocker.reset()
+      }}
+      onConfirm={() => {
+        dirtyRef.current = false
+        if (blocker.state === 'blocked') blocker.proceed()
+      }}
+    />
+  )
+}
+
+function UnsavedChangesDialog({
+  open,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean
+  title: string
+  message: string
+  confirmLabel: string
+  cancelLabel: string
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const stayBtnRef = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
+  const descId = useId()
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) {
+      dialog.showModal()
+      stayBtnRef.current?.focus()
+    } else if (!open && dialog.open) {
+      dialog.close()
+    }
+  }, [open])
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      onCancel={(event) => {
+        event.preventDefault()
+        onCancel()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onCancel()
+      }}
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-[24px] border border-border bg-card p-6 text-foreground shadow-2xl backdrop:bg-black/50"
+    >
+      <h2 id={titleId} className="font-display text-xl font-bold tracking-tight">
+        {title}
+      </h2>
+      <p id={descId} className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        {message}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
+        <button
+          ref={stayBtnRef}
+          type="button"
+          className={secondaryButton}
+          onClick={onCancel}
+        >
+          {cancelLabel}
+        </button>
+        <button type="button" className={dangerButton} onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+      </div>
+    </dialog>
   )
 }
 
