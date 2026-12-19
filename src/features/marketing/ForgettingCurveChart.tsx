@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useT } from '@/lib/i18n'
 import { retrievability } from '@/lib/memory'
 
 const WIDTH = 640
@@ -7,9 +8,7 @@ const PAD = { top: 16, right: 16, bottom: 34, left: 48 }
 const Y_MIN = 0.5
 const Y_MAX = 1
 
-/**
- * ค่าเสถียรภาพตัวอย่าง (วัน) หลังการทบทวนแต่ละครั้ง รูปทรงของเส้นโค้งคำนวณตาม FSRS-6
- */
+/** Sample stabilities (days) after each review; curve shape follows FSRS-6. */
 const STABILITIES = [2, 5, 12, 28]
 const TOTAL_DAYS = STABILITIES.reduce((sum, s) => sum + s, 0)
 const STEP = 0.25
@@ -35,7 +34,7 @@ function buildPaths() {
     const points = curvePoints(start, stability, stability)
     reviewed.push(`${reviewed.length === 0 ? 'M' : 'L'}${points.join(' L')}`)
     start += stability
-    // ที่เป้าหมาย 90% การทบทวนแต่ละครั้งจะเกิดขึ้นพอดีเมื่อโอกาสนึกออกลดลงถึง 90%
+    // At 90% target retention, each review occurs exactly when retrievability hits 90%.
     reviews.push({ day: start, r: retrievability(stability, stability) })
     reviewed.push(`L${pt(start, 1)}`)
   }
@@ -51,6 +50,7 @@ const Y_TICKS = [1, 0.9, 0.7, 0.5]
 const X_TICKS = [0, 10, 20, 30, 40]
 
 export function ForgettingCurveChart({ className }: { className?: string }) {
+  const { t } = useT()
   const titleId = useId()
   const descId = useId()
 
@@ -62,11 +62,17 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
         aria-labelledby={`${titleId} ${descId}`}
         className="h-auto w-full"
       >
-        <title id={titleId}>เส้นโค้งแห่งการลืมเมื่อทบทวนและไม่ทบทวน</title>
+        <title id={titleId}>
+          {t(
+            'เส้นโค้งแห่งการลืมเมื่อทบทวนและไม่ทบทวน',
+            'Forgetting curve with and without scheduled reviews',
+          )}
+        </title>
         <desc id={descId}>
-          หากไม่ทบทวน โอกาสจำได้จะลดลงต่อเนื่องเหลือราว 61% หลังผ่านไปเจ็ดสัปดาห์
-          แต่เมื่อทบทวนทุกครั้งที่ความจำลดลงเหลือ 90% ความจำจะถูกฟื้นฟูและเสื่อมช้าลงเรื่อยๆ
-          ทำให้ระยะห่างขยายเป็น 2, 5 และ 12 วัน
+          {t(
+            'หากไม่ทบทวน โอกาสจำได้จะลดลงต่อเนื่องเหลือราว 61% หลังผ่านไปเจ็ดสัปดาห์ แต่เมื่อทบทวนทุกครั้งที่ความจำลดลงเหลือ 90% ความจำจะถูกฟื้นฟูและเสื่อมช้าลงเรื่อยๆ ทำให้ระยะห่างขยายเป็น 2, 5 และ 12 วัน',
+            'Without review, recall drops continuously to about 61% after seven weeks. Reviewing whenever recall reaches 90% refreshes memory and slows decay, growing intervals from 2 to 5 to 12 days.',
+          )}
         </desc>
 
         {Y_TICKS.map((r) => (
@@ -99,7 +105,7 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
             textAnchor="middle"
             className="fill-muted-foreground font-mono text-[11px]"
           >
-            {d === 0 ? 'วันที่ 0' : d}
+            {d === 0 ? t('วันที่ 0', 'Day 0') : d}
           </text>
         ))}
 
@@ -130,18 +136,19 @@ export function ForgettingCurveChart({ className }: { className?: string }) {
       </svg>
       <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-0.5 w-5 bg-foreground" /> ทบทวนตามตาราง
+          <span aria-hidden="true" className="h-0.5 w-5 bg-foreground" />{' '}
+          {t('ทบทวนตามตาราง', 'Reviewed on schedule')}
         </span>
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="size-2 rounded-full bg-brand" />{' '}
-          ทบทวนเมื่อความจำเหลือ 90%
+          {t('ทบทวนเมื่อความจำเหลือ 90%', 'Review at 90% recall')}
         </span>
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className="h-0 w-5 border-t border-dashed border-ink-faint"
           />
-          ไม่ได้ทบทวน
+          {t('ไม่ได้ทบทวน', 'Not reviewed')}
         </span>
       </figcaption>
     </figure>

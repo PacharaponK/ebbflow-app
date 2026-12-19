@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, ArrowUp, Check, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
+import { type Locale, setLocale, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type DemoMode = 'studio' | 'review'
@@ -16,53 +17,72 @@ interface SuggestionItem {
   stability: string
 }
 
-const FIRST_SUGGESTION: SuggestionItem = {
-  id: 'medicine',
-  category: 'การแพทย์',
-  badgeClass: 'bg-[#A78BFA]/20 text-[#5B35B8]',
-  prompt: 'เส้นประสาทสมองและช่องเปิดกะโหลกศีรษะ',
-  front: 'เส้นประสาทสมองคู่ที่ 7 (Facial nerve) ออกจากกะโหลกผ่านช่องใด?',
-  back: 'Stylomastoid foramen — ควบคุมกล้ามเนื้อแสดงสีหน้า',
-  interval: '4 วัน',
-  stability: '4.1 วัน',
+const SUGGESTIONS_BY_LOCALE: Record<Locale, readonly SuggestionItem[]> = {
+  th: [
+    {
+      id: 'medicine',
+      category: 'การแพทย์',
+      badgeClass: 'bg-[#A78BFA]/20 text-[#5B35B8]',
+      prompt: 'เส้นประสาทสมองและช่องเปิดกะโหลกศีรษะ',
+      front: 'เส้นประสาทสมองคู่ที่ 7 (Facial nerve) ออกจากกะโหลกผ่านช่องใด?',
+      back: 'Stylomastoid foramen — ควบคุมกล้ามเนื้อแสดงสีหน้า',
+      interval: '4 วัน',
+      stability: '4.1 วัน',
+    },
+    {
+      id: 'languages',
+      category: 'ภาษา',
+      badgeClass: 'bg-[#F06CA8]/20 text-[#9D225C]',
+      prompt: 'คันจิ JLPT N3 พร้อมระดับเสียงสูง-ต่ำ (Pitch Accent)',
+      front: '記憶 (きおく) · [0] — มีความหมายว่าอะไร?',
+      back: 'ความทรงจำ, การจดจำ — ออกเสียงราบ (Heiban)',
+      interval: '6 วัน',
+      stability: '6.2 วัน',
+    },
+    {
+      id: 'cs',
+      category: 'วิทยาการคอมพิวเตอร์',
+      badgeClass: 'bg-[#F5A63B]/20 text-state-learn-ink',
+      prompt: 'อัลกอริทึมกราฟและการวิเคราะห์ Big-O',
+      front: 'Time complexity ของ Dijkstra เมื่อใช้ Binary heap คือเท่าใด?',
+      back: 'O((V + E) log V) สำหรับกราฟที่น้ำหนักเส้นเชื่อมไม่ติดลบ',
+      interval: '9 วัน',
+      stability: '9.4 วัน',
+    },
+  ],
+  en: [
+    {
+      id: 'medicine',
+      category: 'Medicine',
+      badgeClass: 'bg-[#A78BFA]/20 text-[#5B35B8]',
+      prompt: 'Cranial nerves & skull foramina',
+      front: 'Which foramen does cranial nerve VII (Facial nerve) exit through?',
+      back: 'Stylomastoid foramen — innervates muscles of facial expression',
+      interval: '4 days',
+      stability: '4.1 days',
+    },
+    {
+      id: 'languages',
+      category: 'Languages',
+      badgeClass: 'bg-[#F06CA8]/20 text-[#9D225C]',
+      prompt: 'JLPT N3 Kanji with pitch accent',
+      front: '記憶 (きおく) · [0] — what does it mean?',
+      back: 'Memory, recollection — flat pitch accent (Heiban)',
+      interval: '6 days',
+      stability: '6.2 days',
+    },
+    {
+      id: 'cs',
+      category: 'Computer Science',
+      badgeClass: 'bg-[#F5A63B]/20 text-state-learn-ink',
+      prompt: 'Graph algorithms & Big-O analysis',
+      front: "What is Dijkstra's time complexity with a binary heap?",
+      back: 'O((V + E) log V) for graphs with non-negative edge weights',
+      interval: '9 days',
+      stability: '9.4 days',
+    },
+  ],
 }
-
-const SUGGESTIONS: readonly SuggestionItem[] = [
-  FIRST_SUGGESTION,
-  {
-    id: 'languages',
-    category: 'ภาษา',
-    badgeClass: 'bg-[#F06CA8]/20 text-[#9D225C]',
-    prompt: 'คันจิ JLPT N3 พร้อมระดับเสียงสูง-ต่ำ (Pitch Accent)',
-    front: '記憶 (きおく) · [0] — มีความหมายว่าอะไร?',
-    back: 'ความทรงจำ, การจดจำ — ออกเสียงราบ (Heiban)',
-    interval: '6 วัน',
-    stability: '6.2 วัน',
-  },
-  {
-    id: 'cs',
-    category: 'วิทยาการคอมพิวเตอร์',
-    badgeClass: 'bg-[#F5A63B]/20 text-state-learn-ink',
-    prompt: 'อัลกอริทึมกราฟและการวิเคราะห์ Big-O',
-    front: 'Time complexity ของ Dijkstra เมื่อใช้ Binary heap คือเท่าใด?',
-    back: 'O((V + E) log V) สำหรับกราฟที่น้ำหนักเส้นเชื่อมไม่ติดลบ',
-    interval: '9 วัน',
-    stability: '9.4 วัน',
-  },
-]
-
-const IMPORT_LINKS = [
-  {
-    label: 'นำเข้า .apkg',
-    description: 'นำเข้าสำรับ Anki พร้อมรูปภาพ เสียง และประวัติการทบทวนเดิม',
-    to: '/app/import',
-  },
-  {
-    label: 'นำเข้า CSV',
-    description: 'อ่านคอลัมน์ด้านหน้า ด้านหลัง และแท็กในเบราว์เซอร์',
-    to: '/app/import',
-  },
-] as const
 
 interface ReviewCard {
   id: string
@@ -75,103 +95,178 @@ interface ReviewCard {
   ratings: { label: string; next: string; stabilityAfter: string }[]
 }
 
-const FIRST_REVIEW_CARD: ReviewCard = {
-  id: 'ebbinghaus',
-  deck: 'วิทยาศาสตร์ความจำ',
-  tag: 'FSRS-6',
-  prompt: 'ในโมเดล FSRS ค่าเสถียรภาพ (Stability: S) หมายถึงช่วงเวลากี่วัน?',
-  answer: 'ระยะเวลาที่โอกาสจำได้ (Retrievability) ลดลงจาก 100% เหลือ 90% หลังการทบทวน',
-  stability: '14.0 วัน',
-  recall: '90%',
-  ratings: [
-    { label: 'ทวนใหม่', next: '10 นาที', stabilityAfter: '2.1 วัน' },
-    { label: 'ยาก', next: '8 วัน', stabilityAfter: '19.4 วัน' },
-    { label: 'ดี', next: '18 วัน', stabilityAfter: '29.2 วัน' },
-    { label: 'ง่าย', next: '34 วัน', stabilityAfter: '45.0 วัน' },
+const REVIEW_CARDS_BY_LOCALE: Record<Locale, readonly ReviewCard[]> = {
+  th: [
+    {
+      id: 'ebbinghaus',
+      deck: 'วิทยาศาสตร์ความจำ',
+      tag: 'FSRS-6',
+      prompt: 'ในโมเดล FSRS ค่าเสถียรภาพ (Stability: S) หมายถึงช่วงเวลากี่วัน?',
+      answer: 'ระยะเวลาที่โอกาสจำได้ (Retrievability) ลดลงจาก 100% เหลือ 90% หลังการทบทวน',
+      stability: '14.0 วัน',
+      recall: '90%',
+      ratings: [
+        { label: 'ทวนใหม่', next: '10 นาที', stabilityAfter: '2.1 วัน' },
+        { label: 'ยาก', next: '8 วัน', stabilityAfter: '19.4 วัน' },
+        { label: 'ดี', next: '18 วัน', stabilityAfter: '29.2 วัน' },
+        { label: 'ง่าย', next: '34 วัน', stabilityAfter: '45.0 วัน' },
+      ],
+    },
+    {
+      id: 'kanji',
+      deck: 'JLPT N3 แกนหลัก',
+      tag: 'ภาษา',
+      prompt: '復習 (ふくしゅう) — ทายความหมายและเสียงอ่าน',
+      answer: 'การทบทวนบทเรียน · ฟุ-คุ-ชู [0]',
+      stability: '6.5 วัน',
+      recall: '91%',
+      ratings: [
+        { label: 'ทวนใหม่', next: '10 นาที', stabilityAfter: '1.4 วัน' },
+        { label: 'ยาก', next: '4 วัน', stabilityAfter: '9.1 วัน' },
+        { label: 'ดี', next: '9 วัน', stabilityAfter: '14.8 วัน' },
+        { label: 'ง่าย', next: '16 วัน', stabilityAfter: '23.0 วัน' },
+      ],
+    },
+    {
+      id: 'anatomy',
+      deck: 'ประสาทกายวิภาคศาสตร์',
+      tag: 'การแพทย์',
+      prompt: 'โครงสร้างใดแยกแอ่งกะโหลกศีรษะส่วนหน้าและส่วนกลางออกจากกัน?',
+      answer: 'ปีกเล็กของกระดูกสฟีนอยด์ (Lesser wings of the sphenoid bone)',
+      stability: '21.3 วัน',
+      recall: '89%',
+      ratings: [
+        { label: 'ทวนใหม่', next: '15 นาที', stabilityAfter: '3.2 วัน' },
+        { label: 'ยาก', next: '12 วัน', stabilityAfter: '27.5 วัน' },
+        { label: 'ดี', next: '26 วัน', stabilityAfter: '41.0 วัน' },
+        { label: 'ง่าย', next: '48 วัน', stabilityAfter: '62.4 วัน' },
+      ],
+    },
+  ],
+  en: [
+    {
+      id: 'ebbinghaus',
+      deck: 'Memory Science',
+      tag: 'FSRS-6',
+      prompt: 'In FSRS, what duration does Stability (S) represent?',
+      answer:
+        'The number of days it takes for recall probability (Retrievability) to fall from 100% to 90%.',
+      stability: '14.0d',
+      recall: '90%',
+      ratings: [
+        { label: 'Again', next: '10m', stabilityAfter: '2.1d' },
+        { label: 'Hard', next: '8d', stabilityAfter: '19.4d' },
+        { label: 'Good', next: '18d', stabilityAfter: '29.2d' },
+        { label: 'Easy', next: '34d', stabilityAfter: '45.0d' },
+      ],
+    },
+    {
+      id: 'kanji',
+      deck: 'JLPT N3 Core',
+      tag: 'Languages',
+      prompt: '復習 (ふくしゅう) — recall meaning and reading',
+      answer: 'Review of learned material · fu-ku-shuu [0]',
+      stability: '6.5d',
+      recall: '91%',
+      ratings: [
+        { label: 'Again', next: '10m', stabilityAfter: '1.4d' },
+        { label: 'Hard', next: '4d', stabilityAfter: '9.1d' },
+        { label: 'Good', next: '9d', stabilityAfter: '14.8d' },
+        { label: 'Easy', next: '16d', stabilityAfter: '23.0d' },
+      ],
+    },
+    {
+      id: 'anatomy',
+      deck: 'Neuroanatomy',
+      tag: 'Medicine',
+      prompt: 'Which structure separates the anterior and middle cranial fossae?',
+      answer: 'Lesser wings of the sphenoid bone',
+      stability: '21.3d',
+      recall: '89%',
+      ratings: [
+        { label: 'Again', next: '15m', stabilityAfter: '3.2d' },
+        { label: 'Hard', next: '12d', stabilityAfter: '27.5d' },
+        { label: 'Good', next: '26d', stabilityAfter: '41.0d' },
+        { label: 'Easy', next: '48d', stabilityAfter: '62.4d' },
+      ],
+    },
   ],
 }
 
-const REVIEW_CARDS: readonly ReviewCard[] = [
-  FIRST_REVIEW_CARD,
-  {
-    id: 'kanji',
-    deck: 'JLPT N3 แกนหลัก',
-    tag: 'ภาษา',
-    prompt: '復習 (ふくしゅう) — ทายความหมายและเสียงอ่าน',
-    answer: 'การทบทวนบทเรียน · ฟุ-คุ-ชู [0]',
-    stability: '6.5 วัน',
-    recall: '91%',
-    ratings: [
-      { label: 'ทวนใหม่', next: '10 นาที', stabilityAfter: '1.4 วัน' },
-      { label: 'ยาก', next: '4 วัน', stabilityAfter: '9.1 วัน' },
-      { label: 'ดี', next: '9 วัน', stabilityAfter: '14.8 วัน' },
-      { label: 'ง่าย', next: '16 วัน', stabilityAfter: '23.0 วัน' },
-    ],
-  },
-  {
-    id: 'anatomy',
-    deck: 'ประสาทกายวิภาคศาสตร์',
-    tag: 'การแพทย์',
-    prompt: 'โครงสร้างใดแยกแอ่งกะโหลกศีรษะส่วนหน้าและส่วนกลางออกจากกัน?',
-    answer: 'ปีกเล็กของกระดูกสฟีนอยด์ (Lesser wings of the sphenoid bone)',
-    stability: '21.3 วัน',
-    recall: '89%',
-    ratings: [
-      { label: 'ทวนใหม่', next: '15 นาที', stabilityAfter: '3.2 วัน' },
-      { label: 'ยาก', next: '12 วัน', stabilityAfter: '27.5 วัน' },
-      { label: 'ดี', next: '26 วัน', stabilityAfter: '41.0 วัน' },
-      { label: 'ง่าย', next: '48 วัน', stabilityAfter: '62.4 วัน' },
-    ],
-  },
-]
-
 export function ProductDemoCard() {
+  const { locale, t } = useT()
+  const suggestions = SUGGESTIONS_BY_LOCALE[locale]
+  const reviewCards = REVIEW_CARDS_BY_LOCALE[locale]
+  const firstSuggestion = suggestions[0]!
+
   const [mode, setMode] = useState<DemoMode>('studio')
   const [inputValue, setInputValue] = useState('')
-  const [selectedCard, setSelectedCard] = useState<{
-    category: string
-    front: string
-    back: string
-    interval: string
-  }>({
-    category: FIRST_SUGGESTION.category,
-    front: FIRST_SUGGESTION.front,
-    back: FIRST_SUGGESTION.back,
-    interval: FIRST_SUGGESTION.interval,
-  })
+  const [selectedSuggestionId, setSelectedSuggestionId] = useState<string>(
+    firstSuggestion.id,
+  )
+  const [customFront, setCustomFront] = useState<string | null>(null)
 
   const [reviewIndex, setReviewIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [lastRated, setLastRated] = useState<string | null>(null)
 
-  const currentReview = REVIEW_CARDS[reviewIndex] ?? FIRST_REVIEW_CARD
+  const activeSuggestion =
+    suggestions.find((item) => item.id === selectedSuggestionId) ?? firstSuggestion
+  const selectedCard = customFront
+    ? {
+        category: t('การ์ดใหม่', 'New card'),
+        front: customFront,
+        back: t(
+          'จัดตารางทบทวนอัตโนมัติด้วย FSRS-7 ที่เป้าหมายการจำ 90%',
+          'Automatically scheduled with FSRS-7 at 90% target retention',
+        ),
+        interval: t('3 วัน', '3 days'),
+      }
+    : {
+        category: activeSuggestion.category,
+        front: activeSuggestion.front,
+        back: activeSuggestion.back,
+        interval: activeSuggestion.interval,
+      }
+
+  const currentReview = reviewCards[reviewIndex] ?? reviewCards[0]!
+
+  const importLinks = [
+    {
+      label: t('นำเข้า .apkg', 'Import .apkg'),
+      description: t(
+        'นำเข้าสำรับ Anki พร้อมรูปภาพ เสียง และประวัติการทบทวนเดิม',
+        'Import Anki packages with images, audio, and review history',
+      ),
+      to: '/app/import',
+    },
+    {
+      label: t('นำเข้า CSV', 'Import CSV'),
+      description: t(
+        'อ่านคอลัมน์ด้านหน้า ด้านหลัง และแท็กในเบราว์เซอร์',
+        'Map front, back, and tag columns directly in your browser',
+      ),
+      to: '/app/import',
+    },
+  ]
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = inputValue.trim()
     if (!trimmed) return
-    setSelectedCard({
-      category: 'การ์ดใหม่',
-      front: trimmed,
-      back: 'จัดตารางทบทวนอัตโนมัติด้วย FSRS-7 ที่เป้าหมายการจำ 90%',
-      interval: '3 วัน',
-    })
+    setCustomFront(trimmed)
   }
 
   function handleSuggestionClick(item: SuggestionItem) {
     setInputValue(item.prompt)
-    setSelectedCard({
-      category: item.category,
-      front: item.front,
-      back: item.back,
-      interval: item.interval,
-    })
+    setCustomFront(null)
+    setSelectedSuggestionId(item.id)
   }
 
   function handleRate(ratingLabel: string, nextInterval: string) {
     setLastRated(`${ratingLabel} -> ${nextInterval}`)
     setRevealed(false)
-    setReviewIndex((prev) => (prev + 1) % REVIEW_CARDS.length)
+    setReviewIndex((prev) => (prev + 1) % reviewCards.length)
   }
 
   return (
@@ -189,15 +284,18 @@ export function ProductDemoCard() {
           {mode === 'studio' ? (
             <div className="flex flex-col items-center">
               <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-                ตัวอย่างการใช้งานแบบโต้ตอบ · จำลองบนหน้าแรกเท่านั้น (ไม่บันทึกข้อมูลลงเครื่อง)
+                {t(
+                  'ตัวอย่างการใช้งานแบบโต้ตอบ · จำลองบนหน้าแรกเท่านั้น (ไม่บันทึกข้อมูลลงเครื่อง)',
+                  'Interactive preview · simulated here only (not saved to your device)',
+                )}
               </p>
               <h2 className="mt-2 text-center font-display text-2xl leading-snug font-bold tracking-tight text-foreground sm:text-3xl">
-                คุณอยากจดจำเรื่องอะไร?
+                {t('คุณอยากจดจำเรื่องอะไร?', 'What do you want to remember?')}
               </h2>
 
               <form onSubmit={handleSubmit} className="mt-6 w-full max-w-2xl">
                 <label htmlFor="ebbflow-demo-prompt" className="sr-only">
-                  พิมพ์คำถามหรือหัวข้อแฟลชการ์ด
+                  {t('พิมพ์คำถามหรือหัวข้อแฟลชการ์ด', 'Enter a flashcard question or topic')}
                 </label>
                 <div className="flex flex-col gap-3 rounded-2xl border border-border bg-[#FAF7F2] p-3 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 sm:flex-row sm:items-center sm:pl-5">
                   <input
@@ -205,20 +303,22 @@ export function ProductDemoCard() {
                     type="text"
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
-                    placeholder="พิมพ์คำถาม วางโน้ต หรือเลือกตัวอย่างสำรับด้านล่าง..."
+                    placeholder={t(
+                      'พิมพ์คำถาม วางโน้ต หรือเลือกตัวอย่างสำรับด้านล่าง...',
+                      'Type a question, paste a note, or pick a sample deck below...',
+                    )}
                     className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-ink-faint sm:text-base"
                   />
                   <button
                     type="submit"
                     className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
-                    <span>ดูตัวอย่างการ์ด</span>
+                    <span>{t('ดูตัวอย่างการ์ด', 'Preview card')}</span>
                     <ArrowUp className="size-4" aria-hidden="true" />
                   </button>
                 </div>
               </form>
 
-              {/* แถบตัวอย่างการ์ดแบบเรียลไทม์ */}
               <div className="mt-4 flex w-full max-w-2xl flex-col justify-between gap-3 rounded-2xl border border-l-4 border-border-strong border-l-kage-blue bg-[#FFFDF9] px-4 py-3.5 shadow-[0_2px_0_rgba(46,10,46,0.05)] sm:flex-row sm:items-center">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -227,7 +327,10 @@ export function ProductDemoCard() {
                     </span>
                     <span className="text-xs text-ink-faint">·</span>
                     <span className="text-xs text-muted-foreground">
-                      ช่วงเวลารอบแรก (ดี): {selectedCard.interval}
+                      {t(
+                        `ช่วงเวลารอบแรก (ดี): ${selectedCard.interval}`,
+                        `First interval (Good): ${selectedCard.interval}`,
+                      )}
                     </span>
                   </div>
                   <p className="mt-1 truncate text-sm font-medium text-foreground">
@@ -238,13 +341,12 @@ export function ProductDemoCard() {
                   </p>
                 </div>
                 <span className="inline-flex shrink-0 items-center self-start rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground sm:self-center">
-                  เป้าหมาย 90%
+                  {t('เป้าหมาย 90%', '90% target')}
                 </span>
               </div>
 
-              {/* การ์ดคำแนะนำ 3 ใบ */}
               <div className="mt-6 grid w-full gap-3 sm:grid-cols-3">
-                {SUGGESTIONS.map((item) => (
+                {suggestions.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -263,20 +365,23 @@ export function ProductDemoCard() {
                       {item.prompt}
                     </span>
                     <span className="mt-auto text-xs text-muted-foreground">
-                      ค่าเสถียรภาพตั้งต้น {item.stability}
+                      {t(
+                        `ค่าเสถียรภาพตั้งต้น ${item.stability}`,
+                        `Initial stability ${item.stability}`,
+                      )}
                     </span>
                   </button>
                 ))}
               </div>
 
-              {/* แถวทางลัดนำเข้าไฟล์ในแอปจริง */}
               <div className="mt-6 flex w-full flex-col items-center gap-3 border-t border-border pt-5 text-xs text-muted-foreground">
                 <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-                  <span>พร้อมใช้งานจริงในแอป:</span>
-                  {IMPORT_LINKS.map((item) => (
+                  <span>{t('พร้อมใช้งานจริงในแอป:', 'Available now in the app:')}</span>
+                  {importLinks.map((item) => (
                     <Link
                       key={item.label}
                       to={item.to}
+                      onClick={() => setLocale(locale)}
                       title={item.description}
                       className="inline-flex items-center gap-1 rounded-full border border-border bg-[#FAF7F2] px-3 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
@@ -286,8 +391,10 @@ export function ProductDemoCard() {
                   ))}
                 </div>
                 <p className="text-center text-muted-foreground">
-                  ในแอปจริงรองรับการสร้างสำรับ เก็บข้อมูลในเครื่อง ปรับน้ำหนัก FSRS และนำเข้าไฟล์ .apkg
-                  / CSV
+                  {t(
+                    'ในแอปจริงรองรับการสร้างสำรับ เก็บข้อมูลในเครื่อง ปรับน้ำหนัก FSRS และนำเข้าไฟล์ .apkg / CSV',
+                    'In the full app you can create decks, store data locally, optimise FSRS weights, and import .apkg or CSV files.',
+                  )}
                 </p>
               </div>
             </div>
@@ -302,7 +409,10 @@ export function ProductDemoCard() {
                     {currentReview.deck}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    ใบที่ {reviewIndex + 1} จาก {REVIEW_CARDS.length}
+                    {t(
+                      `ใบที่ ${reviewIndex + 1} จาก ${reviewCards.length}`,
+                      `Card ${reviewIndex + 1} of ${reviewCards.length}`,
+                    )}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 font-mono text-xs">
@@ -317,7 +427,7 @@ export function ProductDemoCard() {
 
               <div className="paper-ruled my-6 rounded-2xl border border-t-2 border-border-strong border-t-[#F06CA8]/50 bg-[#FFFDF9] px-6 py-8 text-center shadow-[0_4px_12px_-6px_rgba(46,10,46,0.14)] sm:py-10">
                 <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-                  คำถาม
+                  {t('คำถาม', 'Question')}
                 </p>
                 <p className="mx-auto mt-3 max-w-lg font-display text-xl leading-snug font-bold tracking-tight text-foreground sm:text-2xl">
                   {currentReview.prompt}
@@ -326,7 +436,7 @@ export function ProductDemoCard() {
                 {revealed ? (
                   <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-border bg-[#FAF7F2] px-5 py-4">
                     <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-                      คำตอบ
+                      {t('คำตอบ', 'Answer')}
                     </p>
                     <p className="mt-1.5 text-sm leading-relaxed text-foreground sm:text-base">
                       {currentReview.answer}
@@ -339,7 +449,7 @@ export function ProductDemoCard() {
                       onClick={() => setRevealed(true)}
                       className="rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
                     >
-                      เฉลยคำตอบ
+                      {t('เฉลยคำตอบ', 'Show answer')}
                     </button>
                   </div>
                 )}
@@ -370,10 +480,16 @@ export function ProductDemoCard() {
                       {lastRated ? (
                         <span className="inline-flex items-center gap-1.5 font-medium text-state-review-ink">
                           <Check className="size-3.5" aria-hidden="true" />
-                          จัดตารางใบก่อนหน้าแล้ว ({lastRated})
+                          {t(
+                            `จัดตารางใบก่อนหน้าแล้ว (${lastRated})`,
+                            `Scheduled previous card (${lastRated})`,
+                          )}
                         </span>
                       ) : (
-                        'ลองนึกคำตอบในใจ แล้วประเมินความยากง่ายของการจำ'
+                        t(
+                          'ลองนึกคำตอบในใจ แล้วประเมินความยากง่ายของการจำ',
+                          'Recall the answer, then rate how easily you remembered it',
+                        )
                       )}
                     </span>
                     <button
@@ -386,7 +502,7 @@ export function ProductDemoCard() {
                       className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-foreground transition-colors hover:bg-secondary"
                     >
                       <RotateCcw className="size-3" aria-hidden="true" />
-                      รีเซ็ตตัวอย่าง
+                      {t('รีเซ็ตตัวอย่าง', 'Reset demo')}
                     </button>
                   </div>
                 )}
@@ -396,10 +512,9 @@ export function ProductDemoCard() {
         </div>
       </div>
 
-      {/* ปุ่มสลับโหมดด้านล่างการ์ด */}
       <div className="mt-7 flex justify-center">
         <fieldset
-          aria-label="เลือกโหมดตัวอย่าง"
+          aria-label={t('เลือกโหมดตัวอย่าง', 'Select demo mode')}
           className="relative grid w-[336px] min-w-0 grid-cols-2 rounded-full border border-border bg-card p-1"
         >
           <span
@@ -418,7 +533,7 @@ export function ProductDemoCard() {
               mode === 'studio' ? 'text-primary-foreground' : 'text-foreground',
             )}
           >
-            สตูดิโอสร้างการ์ด
+            {t('สตูดิโอสร้างการ์ด', 'Card studio')}
           </button>
           <button
             type="button"
@@ -429,7 +544,7 @@ export function ProductDemoCard() {
               mode === 'review' ? 'text-primary-foreground' : 'text-foreground',
             )}
           >
-            เซสชันทบทวน
+            {t('เซสชันทบทวน', 'Review session')}
           </button>
         </fieldset>
       </div>
