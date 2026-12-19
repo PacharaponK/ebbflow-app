@@ -5,6 +5,8 @@ export default [
   layout('routes/marketing-layout.tsx', [
     index('routes/home.tsx'),
     route('how-fsrs-works', 'routes/how-fsrs-works.tsx'),
+    route('en', 'routes/en-home.tsx'),
+    route('en/how-fsrs-works', 'routes/en-how-fsrs-works.tsx'),
     route('*', 'routes/not-found.tsx'),
   ]),
   // The app itself: prerendered deck navigation, SPA fallback for deep links, noindex.

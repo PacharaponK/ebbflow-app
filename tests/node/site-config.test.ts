@@ -22,12 +22,15 @@ describe('resolveSiteUrl', () => {
 })
 
 describe('publicRoutes', () => {
-  it('are unique, root-relative and dated', () => {
+  it('are unique, root-relative, dated, and paired with alternates', () => {
     const paths = publicRoutes.map((r) => r.path)
     expect(new Set(paths).size).toBe(paths.length)
     for (const r of publicRoutes) {
-      expect(r.path).toMatch(/^\/([a-z0-9-]+)?$/)
+      expect(r.path).toMatch(/^\/([a-z0-9-]+(\/[a-z0-9-]+)*)?$/)
       expect(r.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(['th', 'en']).toContain(r.locale)
+      expect(paths).toContain(r.alternates.th)
+      expect(paths).toContain(r.alternates.en)
     }
   })
 })

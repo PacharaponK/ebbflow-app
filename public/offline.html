@@ -95,16 +95,27 @@
   </head>
   <body>
     <main>
-      <h1>ไม่ได้เชื่อมต่ออินเทอร์เน็ต</h1>
-      <p>
+      <h1 id="heading">ไม่ได้เชื่อมต่ออินเทอร์เน็ต</h1>
+      <p id="message">
         หน้านี้ต้องใช้อินเทอร์เน็ต แต่แอปทบทวนการ์ดยังใช้ได้ตามปกติ การ์ดและผลการทบทวนทั้งหมดเก็บอยู่ในเครื่องนี้
       </p>
       <div class="actions">
-        <a href="/app">เปิดแอป</a>
+        <a id="open-app" href="/app">เปิดแอป</a>
         <button type="button" id="retry">ลองอีกครั้ง</button>
       </div>
     </main>
     <script>
+      try {
+        if (localStorage.getItem('ebbflow.locale') === 'en') {
+          document.documentElement.lang = 'en'
+          document.title = 'You are offline · Ebbflow'
+          document.getElementById('heading').textContent = 'You are offline'
+          document.getElementById('message').textContent =
+            'This page needs an internet connection, but the flashcard app still works offline. Your cards and review history are stored on this device.'
+          document.getElementById('open-app').textContent = 'Open app'
+          document.getElementById('retry').textContent = 'Try again'
+        }
+      } catch {}
       document.getElementById('retry').addEventListener('click', () => location.reload())
     </script>
   </body>

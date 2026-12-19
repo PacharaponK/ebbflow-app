@@ -9,12 +9,36 @@ export interface PublicRoute {
   path: string
   /** ISO date of the last meaningful content change, for sitemap <lastmod>. */
   lastModified: string
+  locale: 'th' | 'en'
+  alternates: { th: string; en: string }
 }
 
 /** Pages that are prerendered to static HTML and listed in sitemap.xml. */
 export const publicRoutes: PublicRoute[] = [
-  { path: '/', lastModified: '2026-12-17' },
-  { path: '/how-fsrs-works', lastModified: '2026-12-07' },
+  {
+    path: '/',
+    lastModified: '2026-12-19',
+    locale: 'th',
+    alternates: { th: '/', en: '/en' },
+  },
+  {
+    path: '/how-fsrs-works',
+    lastModified: '2026-12-19',
+    locale: 'th',
+    alternates: { th: '/how-fsrs-works', en: '/en/how-fsrs-works' },
+  },
+  {
+    path: '/en',
+    lastModified: '2026-12-19',
+    locale: 'en',
+    alternates: { th: '/', en: '/en' },
+  },
+  {
+    path: '/en/how-fsrs-works',
+    lastModified: '2026-12-19',
+    locale: 'en',
+    alternates: { th: '/how-fsrs-works', en: '/en/how-fsrs-works' },
+  },
 ]
 
 /** Paths prerendered but kept out of the sitemap (moved/renamed after build). */

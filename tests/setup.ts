@@ -2,9 +2,14 @@ import '@testing-library/jest-dom/vitest'
 import 'fake-indexeddb/auto'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
+import { LOCALE_KEY, resetLocale } from '@/lib/i18n'
 
 afterEach(() => {
   cleanup()
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(LOCALE_KEY)
+  }
+  resetLocale('th')
 })
 
 // jsdom has no layout. ProseMirror (TipTap) measures text for selection and scrolling, so

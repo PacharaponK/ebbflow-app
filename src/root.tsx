@@ -6,10 +6,12 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
 } from 'react-router'
 import thaiUrl from '@fontsource-variable/google-sans/files/google-sans-thai-wght-normal.woff2?url'
 import { BrandMark } from '@/components/BrandMark'
 import { Toaster } from '@/components/Toaster'
+import { localeFromPath, useT } from '@/lib/i18n'
 import { registerServiceWorker } from '@/lib/pwa'
 import { SITE } from '@/lib/site'
 import { THEME_BOOT_SCRIPT } from '@/lib/theme'
@@ -34,9 +36,12 @@ export const links: Route.LinksFunction = () => [
 ]
 
 export function Layout({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const lang = localeFromPath(pathname)
+
   return (
     // The boot script may add the `dark` class before React hydrates.
-    <html lang="th" suppressHydrationWarning>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -68,23 +73,31 @@ export default function App() {
 
 /** Rendered into __spa-fallback.html: what /app shows while the bundle loads. */
 export function HydrateFallback() {
+  const { t } = useT()
   return (
     <div className="flex min-h-svh items-center justify-center" aria-busy="true">
       <title>{SITE.name}</title>
       <meta name="robots" content="noindex" />
       <BrandMark className="h-7 w-10 animate-pulse" />
-      <span className="sr-only">กำลังโหลด Ebbflow</span>
+      <span className="sr-only">{t('กำลังโหลด Ebbflow', 'Loading Ebbflow')}</span>
     </div>
   )
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = 'เกิดข้อผิดพลาด'
-  let details = 'เกิดข้อผิดพลาดที่ไม่คาดคิด ลองรีโหลดหน้าเว็บอีกครั้ง'
+  const { t } = useT()
+  let message = t('เกิดข้อผิดพลาด', 'Something went wrong')
+  let details = t(
+    'เกิดข้อผิดพลาดที่ไม่คาดคิด ลองรีโหลดหน้าเว็บอีกครั้ง',
+    'An unexpected error occurred. Try reloading the page.',
+  )
   let stack: string | undefined
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? 'ไม่พบหน้านี้' : `ข้อผิดพลาด ${error.status}`
+    message =
+      error.status === 404
+        ? t('ไม่พบหน้านี้', 'Page not found')
+        : t(`ข้อผิดพลาด ${error.status}`, `Error ${error.status}`)
     details = error.statusText || details
   } else if (import.meta.env.DEV && error instanceof Error) {
     details = error.message

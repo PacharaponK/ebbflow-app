@@ -1,4 +1,5 @@
-import { absoluteUrl, SITE } from '@/lib/site'
+import { type Locale, useLocale } from '@/lib/i18n'
+import { absoluteUrl, SITE, siteCopy } from '@/lib/site'
 
 export type JsonLd = Record<string, unknown>
 
@@ -11,6 +12,9 @@ export interface SeoProps {
   path?: string
   /** Keep the page out of search results (app screens, 404). */
   noindex?: boolean
+  locale?: Locale
+  /** Alternate language paths for public indexable pages (emits hreflang links). */
+  alternates?: { th: string; en: string }
   ogType?: 'website' | 'article'
   image?: { path: string; alt: string; width: number; height: number }
   article?: { publishedTime: string; modifiedTime: string; section?: string }
@@ -27,14 +31,23 @@ export function Seo({
   description,
   path,
   noindex = false,
+  locale: localeProp,
+  alternates,
   ogType = 'website',
-  image = SITE.ogImage,
+  image,
   article,
   jsonLd,
 }: SeoProps) {
+  const activeLocale = useLocale()
+  const locale = localeProp ?? activeLocale
+  const copy = siteCopy(locale)
+  const resolvedImage = image ?? {
+    ...SITE.ogImage,
+    alt: copy.ogImageAlt,
+  }
   const documentTitle = fullTitle ? title : `${title} · ${SITE.name}`
   const url = path ? absoluteUrl(path) : undefined
-  const imageUrl = absoluteUrl(image.path)
+  const imageUrl = absoluteUrl(resolvedImage.path)
   const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
 
   return (
@@ -50,17 +63,30 @@ export function Seo({
         />
       )}
       {url && !noindex && <link rel="canonical" href={url} />}
+      {alternates && !noindex && (
+        <>
+          <link rel="alternate" hrefLang="th" href={absoluteUrl(alternates.th)} />
+          <link rel="alternate" hrefLang="en" href={absoluteUrl(alternates.en)} />
+          <link rel="alternate" hrefLang="x-default" href={absoluteUrl(alternates.th)} />
+        </>
+      )}
 
       <meta property="og:site_name" content={SITE.name} />
-      <meta property="og:locale" content={SITE.locale} />
+      <meta property="og:locale" content={copy.ogLocale} />
+      {alternates && (
+        <meta
+          property="og:locale:alternate"
+          content={locale === 'en' ? 'th_TH' : 'en_US'}
+        />
+      )}
       <meta property="og:type" content={ogType} />
       <meta property="og:title" content={documentTitle} />
       <meta property="og:description" content={description} />
       {url && <meta property="og:url" content={url} />}
       <meta property="og:image" content={imageUrl} />
-      <meta property="og:image:width" content={String(image.width)} />
-      <meta property="og:image:height" content={String(image.height)} />
-      <meta property="og:image:alt" content={image.alt} />
+      <meta property="og:image:width" content={String(resolvedImage.width)} />
+      <meta property="og:image:height" content={String(resolvedImage.height)} />
+      <meta property="og:image:alt" content={resolvedImage.alt} />
       {article && (
         <>
           <meta property="article:published_time" content={article.publishedTime} />
@@ -75,7 +101,7 @@ export function Seo({
       <meta name="twitter:title" content={documentTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={imageUrl} />
-      <meta name="twitter:image:alt" content={image.alt} />
+      <meta name="twitter:image:alt" content={resolvedImage.alt} />
 
       {schemas.map((schema, i) => (
         <script

@@ -47,6 +47,38 @@ describe('<Seo>', () => {
     expect(document.title).toBe('Ebbflow: flashcards')
   })
 
+  it('emits hreflang alternates and localized og:locale when provided', () => {
+    render(
+      <Seo
+        title="How FSRS works"
+        description="English guide."
+        path="/en/how-fsrs-works"
+        locale="en"
+        alternates={{ th: '/how-fsrs-works', en: '/en/how-fsrs-works' }}
+      />,
+    )
+
+    expect(head().querySelector('meta[property="og:locale"]')).toHaveAttribute(
+      'content',
+      'en_US',
+    )
+    expect(head().querySelector('meta[property="og:locale:alternate"]')).toHaveAttribute(
+      'content',
+      'th_TH',
+    )
+    expect(head().querySelector('link[rel="alternate"][hreflang="th"]')).toHaveAttribute(
+      'href',
+      'https://ebbflow.test/how-fsrs-works',
+    )
+    expect(head().querySelector('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+      'href',
+      'https://ebbflow.test/en/how-fsrs-works',
+    )
+    expect(
+      head().querySelector('link[rel="alternate"][hreflang="x-default"]'),
+    ).toHaveAttribute('href', 'https://ebbflow.test/how-fsrs-works')
+  })
+
   it('serialises JSON-LD safely', () => {
     const { container } = render(
       <Seo

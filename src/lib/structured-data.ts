@@ -1,5 +1,6 @@
 import type { JsonLd } from '@/components/Seo'
-import { absoluteUrl, SITE } from './site'
+import { type Locale, marketingPath } from './i18n'
+import { absoluteUrl, SITE, siteCopy } from './site'
 
 const ORGANIZATION_ID = `${SITE.url}/#organization`
 const WEBSITE_ID = `${SITE.url}/#website`
@@ -15,26 +16,27 @@ export function organizationSchema(): JsonLd {
   }
 }
 
-export function websiteSchema(): JsonLd {
+export function websiteSchema(locale: Locale = 'th'): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': WEBSITE_ID,
     name: SITE.name,
-    url: absoluteUrl('/'),
-    description: SITE.description,
-    inLanguage: 'th',
+    url: absoluteUrl(marketingPath('/', locale)),
+    description: siteCopy(locale).description,
+    inLanguage: locale,
     publisher: { '@id': ORGANIZATION_ID },
   }
 }
 
-export function webApplicationSchema(): JsonLd {
+export function webApplicationSchema(locale: Locale = 'th'): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: SITE.name,
     url: absoluteUrl('/app'),
-    description: SITE.description,
+    description: siteCopy(locale).description,
+    inLanguage: ['th', 'en'],
     applicationCategory: 'EducationalApplication',
     operatingSystem: 'Any (runs in a web browser)',
     browserRequirements: 'Requires JavaScript and IndexedDB.',
@@ -61,6 +63,7 @@ export function articleSchema(args: {
   imagePath: string
   datePublished: string
   dateModified: string
+  locale?: Locale
 }): JsonLd {
   return {
     '@context': 'https://schema.org',
@@ -70,7 +73,7 @@ export function articleSchema(args: {
     image: absoluteUrl(args.imagePath),
     datePublished: args.datePublished,
     dateModified: args.dateModified,
-    inLanguage: 'th',
+    inLanguage: args.locale ?? 'th',
     mainEntityOfPage: absoluteUrl(args.path),
     author: { '@id': ORGANIZATION_ID },
     publisher: { '@id': ORGANIZATION_ID },

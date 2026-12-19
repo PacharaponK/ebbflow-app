@@ -35,6 +35,8 @@ describe('writeServiceWorker', () => {
     const files: Record<string, string> = {
       'index.html': 'home',
       'how-fsrs-works/index.html': 'guide',
+      'en/index.html': 'home-en',
+      'en/how-fsrs-works/index.html': 'guide-en',
       '__spa-fallback.html': 'shell',
       'offline.html': 'offline',
       'manifest.webmanifest': '{}',
@@ -62,13 +64,15 @@ describe('writeServiceWorker', () => {
     for (const url of [
       '"/"',
       '"/how-fsrs-works"',
+      '"/en"',
+      '"/en/how-fsrs-works"',
       '"/__spa-fallback.html"',
       '"/assets/entry-abc.js"',
     ]) {
       expect(worker).toContain(url)
     }
     expect(worker).not.toContain('arabic')
-    expect(first.files).toBe(10)
+    expect(first.files).toBe(12)
 
     expect((await writeServiceWorker(dir, source)).version).toBe(first.version)
     await writeFile(path.join(dir, '__spa-fallback.html'), 'new shell')

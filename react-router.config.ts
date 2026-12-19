@@ -36,15 +36,27 @@ export default {
     await rename(path.join(notFoundDir, 'index.html'), path.join(clientDir, '404.html'))
     await rm(notFoundDir, { recursive: true, force: true })
 
+    const toAbs = (routePath: string) =>
+      routePath === '/' ? `${siteUrl}/` : `${siteUrl}${routePath}`
     const urls = publicRoutes
       .map((r) => {
-        const loc = r.path === '/' ? `${siteUrl}/` : `${siteUrl}${r.path}`
-        return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${r.lastModified}</lastmod>\n  </url>`
+        const loc = toAbs(r.path)
+        const thHref = toAbs(r.alternates.th)
+        const enHref = toAbs(r.alternates.en)
+        return [
+          '  <url>',
+          `    <loc>${loc}</loc>`,
+          `    <lastmod>${r.lastModified}</lastmod>`,
+          `    <xhtml:link rel="alternate" hreflang="th" href="${thHref}"/>`,
+          `    <xhtml:link rel="alternate" hreflang="en" href="${enHref}"/>`,
+          `    <xhtml:link rel="alternate" hreflang="x-default" href="${thHref}"/>`,
+          '  </url>',
+        ].join('\n')
       })
       .join('\n')
     await writeFile(
       path.join(clientDir, 'sitemap.xml'),
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`,
     )
 
     // Crawling stays open everywhere: the app pages opt out with noindex instead, because a
