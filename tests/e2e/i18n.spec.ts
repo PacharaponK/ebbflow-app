@@ -66,8 +66,11 @@ test('switches language live inside the app across decks, starter decks, review,
   await page.goto('/app')
   await expect(page.getByRole('heading', { level: 1, name: 'สำรับการ์ด' })).toBeVisible()
 
-  // Switch to English in the app sidebar
-  await page.getByRole('complementary').getByRole('button', { name: 'EN' }).click()
+  // Switch to English in the desktop app utility bar
+  await page
+    .getByRole('group', { name: 'ภาษา' })
+    .getByRole('button', { name: 'EN' })
+    .click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('heading', { level: 1, name: 'Decks' })).toBeVisible()
 
@@ -102,7 +105,10 @@ test('switches language live inside the app across decks, starter decks, review,
   ).toBeVisible()
 
   // Switch back to Thai
-  await page.getByRole('complementary').getByRole('button', { name: 'ไทย' }).click()
+  await page
+    .getByRole('group', { name: 'Language' })
+    .getByRole('button', { name: 'ไทย' })
+    .click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'th')
   await expect(
     page.getByRole('heading', { level: 1, name: 'นำเข้าและสำรองข้อมูล' }),

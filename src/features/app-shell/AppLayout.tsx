@@ -262,51 +262,37 @@ export function AppLayout() {
             </nav>
           </div>
 
-          <div className="flex flex-col gap-4 border-t border-border pt-4">
-            <InstallAppButton />
-
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2 pl-1">
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {t('ภาษา', 'Language')}
-                </span>
-                <LanguageSwitcher mode="app" />
-              </div>
-              <ThemeSwitcher value={theme} onChange={setTheme} />
+          <div className="flex flex-col gap-0.5 border-t border-border pt-4">
+            <div className="mb-1.5 flex items-center gap-1.5 px-3" aria-hidden="true">
+              {ACCENT_DOTS.map((color) => (
+                <span
+                  key={color}
+                  className="size-1.5 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+              ))}
             </div>
 
-            <div className="flex flex-col gap-0.5 border-t border-border/70 pt-3">
-              <div className="mb-1.5 flex items-center gap-1.5 px-3" aria-hidden="true">
-                {ACCENT_DOTS.map((color) => (
-                  <span
-                    key={color}
-                    className="size-1.5 rounded-full"
-                    style={{ backgroundColor: color }}
-                  />
-                ))}
-              </div>
-
-              <Link
-                to={guidePath}
-                className={cn(
-                  'inline-flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground',
-                  focusRing,
-                )}
-              >
-                <BookOpen className="size-4 shrink-0" aria-hidden="true" />
-                <span>{t('การทำงานของ FSRS', 'How FSRS works')}</span>
-              </Link>
-              <Link
-                to={homePath}
-                className={cn(
-                  'inline-flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground',
-                  focusRing,
-                )}
-              >
-                <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-                <span>{t('กลับไปหน้าเว็บไซต์', 'Back to website')}</span>
-              </Link>
-            </div>
+            <Link
+              to={guidePath}
+              className={cn(
+                'inline-flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground',
+                focusRing,
+              )}
+            >
+              <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t('การทำงานของ FSRS', 'How FSRS works')}</span>
+            </Link>
+            <Link
+              to={homePath}
+              className={cn(
+                'inline-flex items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground',
+                focusRing,
+              )}
+            >
+              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t('กลับไปหน้าเว็บไซต์', 'Back to website')}</span>
+            </Link>
           </div>
         </aside>
       )}
@@ -320,6 +306,16 @@ export function AppLayout() {
           <Suspense fallback={null}>
             <SyncPanel />
           </Suspense>
+        )}
+        {!isReviewRoute && (
+          <section
+            aria-label={t('การตั้งค่าการแสดงผล', 'Display settings')}
+            className="hidden items-center justify-end gap-2 px-6 pt-5 sm:px-10 lg:flex"
+          >
+            <InstallAppButton />
+            <LanguageSwitcher mode="app" />
+            <ThemeSwitcher value={theme} onChange={setTheme} />
+          </section>
         )}
         <Outlet />
       </main>

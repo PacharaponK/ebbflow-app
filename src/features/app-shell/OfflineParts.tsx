@@ -32,10 +32,10 @@ export function InstallAppButton({ compact = false }: { compact?: boolean }) {
       aria-label={compact ? t('ติดตั้งแอป', 'Install app') : undefined}
       title={compact ? t('ติดตั้งแอปบนเครื่องนี้', 'Install app on this device') : undefined}
       className={cn(
-        'inline-flex items-center gap-2 rounded-full transition-colors',
+        'inline-flex items-center gap-1.5 rounded-full transition-colors',
         compact
           ? 'p-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground'
-          : 'w-full justify-center border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-2xs hover:border-border-strong hover:bg-secondary',
+          : 'border border-border bg-card px-3 py-1.5 text-xs leading-4 font-semibold whitespace-nowrap text-foreground hover:border-border-strong hover:bg-secondary',
         focusRing,
       )}
     >

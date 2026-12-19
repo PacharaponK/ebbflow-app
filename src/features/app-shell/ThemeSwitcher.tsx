@@ -21,7 +21,7 @@ function useThemeLabels(): Record<ThemePreference, string> {
   }
 }
 
-/** Three-way switch for the sidebar: follow the system, light, or dark. */
+/** Three-way switch for the desktop top bar: follow the system, light, or dark. */
 export function ThemeSwitcher({
   value,
   onChange,
@@ -34,10 +34,8 @@ export function ThemeSwitcher({
 
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1.5 pl-1 text-xs font-semibold text-muted-foreground">
-        {t('ธีม', 'Theme')}
-      </legend>
-      <div className="grid grid-cols-3 gap-0.5 rounded-[14px] border border-border bg-card p-1">
+      <legend className="sr-only">{t('ธีม', 'Theme')}</legend>
+      <div className="inline-flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5">
         {THEME_PREFERENCES.map((option) => {
           const Icon = ICONS[option]
           const label = labels[option]
@@ -49,14 +47,14 @@ export function ThemeSwitcher({
               aria-pressed={active}
               onClick={() => onChange(option)}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-1.5 text-[11px] leading-tight font-semibold whitespace-nowrap transition-colors',
+                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap transition-colors',
                 focusRing,
                 active
                   ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              <Icon className="size-3.5" aria-hidden="true" />
+              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{label}</span>
             </button>
           )
