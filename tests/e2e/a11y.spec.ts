@@ -29,6 +29,14 @@ async function visitEveryPage(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expectNoViolations(page, 'how-fsrs-works')
 
+  await page.goto('/en')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expectNoViolations(page, 'home (en)')
+
+  await page.goto('/en/how-fsrs-works')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expectNoViolations(page, 'how-fsrs-works (en)')
+
   await page.goto('/offline.html')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expectNoViolations(page, 'offline page')

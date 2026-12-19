@@ -1,15 +1,25 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import { THEME_PREFERENCES, type ThemePreference } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
-const OPTIONS: Record<ThemePreference, { label: string; icon: typeof Sun }> = {
-  system: { label: 'ตามระบบ', icon: Monitor },
-  light: { label: 'สว่าง', icon: Sun },
-  dark: { label: 'มืด', icon: Moon },
+const ICONS: Record<ThemePreference, typeof Sun> = {
+  system: Monitor,
+  light: Sun,
+  dark: Moon,
 }
 
 const focusRing =
   'focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+
+function useThemeLabels(): Record<ThemePreference, string> {
+  const { t } = useT()
+  return {
+    system: t('ตามระบบ', 'System'),
+    light: t('สว่าง', 'Light'),
+    dark: t('มืด', 'Dark'),
+  }
+}
 
 /** Three-way switch for the sidebar: follow the system, light, or dark. */
 export function ThemeSwitcher({
@@ -19,14 +29,18 @@ export function ThemeSwitcher({
   value: ThemePreference
   onChange: (next: ThemePreference) => void
 }) {
+  const { t } = useT()
+  const labels = useThemeLabels()
+
   return (
-    <fieldset className="flex flex-col gap-1.5 px-1">
-      <legend className="mb-1.5 px-2 text-xs font-semibold text-muted-foreground">
-        ธีม
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 pl-1 text-xs font-semibold text-muted-foreground">
+        {t('ธีม', 'Theme')}
       </legend>
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-secondary p-1">
+      <div className="grid grid-cols-3 gap-0.5 rounded-[14px] border border-border bg-card p-1">
         {THEME_PREFERENCES.map((option) => {
-          const { label, icon: Icon } = OPTIONS[option]
+          const Icon = ICONS[option]
+          const label = labels[option]
           const active = value === option
           return (
             <button
@@ -35,15 +49,15 @@ export function ThemeSwitcher({
               aria-pressed={active}
               onClick={() => onChange(option)}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors',
+                'flex flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-1.5 text-[11px] leading-tight font-semibold whitespace-nowrap transition-colors',
                 focusRing,
                 active
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
               )}
             >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
+              <Icon className="size-3.5" aria-hidden="true" />
+              <span>{label}</span>
             </button>
           )
         })}
@@ -62,14 +76,20 @@ export function ThemeCycleButton({
   onChange: (next: ThemePreference) => void
   className?: string
 }) {
+  const { t } = useT()
+  const labels = useThemeLabels()
   const next = THEME_PREFERENCES[(THEME_PREFERENCES.indexOf(value) + 1) % 3] ?? 'system'
-  const { label, icon: Icon } = OPTIONS[value]
+  const Icon = ICONS[value]
+  const label = labels[value]
   return (
     <button
       type="button"
       onClick={() => onChange(next)}
-      aria-label={`ธีม: ${label} (กดเพื่อเปลี่ยนเป็น${OPTIONS[next].label})`}
-      title={`ธีม: ${label}`}
+      aria-label={t(
+        `ธีม: ${label} (กดเพื่อเปลี่ยนเป็น${labels[next]})`,
+        `Theme: ${label} (click to switch to ${labels[next]})`,
+      )}
+      title={t(`ธีม: ${label}`, `Theme: ${label}`)}
       className={cn(
         'rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground',
         focusRing,
