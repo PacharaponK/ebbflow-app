@@ -8,6 +8,7 @@ import {
   Pencil,
   Play,
   Search,
+  SlidersHorizontal,
   Tags,
   Trash2,
   X,
@@ -136,6 +137,8 @@ export function BrowsePage() {
 
   const [selected, setSelected] = useState<ReadonlySet<ID>>(() => new Set())
   const [infoCardId, setInfoCardId] = useState<ID | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filtersPanelId = useId()
   const selectedRows = results.filter((row) => selected.has(row.card.id))
   const allSelected = results.length > 0 && selectedRows.length === results.length
 
@@ -143,6 +146,7 @@ export function BrowsePage() {
   const [shown, setShown] = useState({ key: filterKey, count: PAGE_SIZE })
   const shownCount = shown.key === filterKey ? shown.count : PAGE_SIZE
   const hasFilters = Boolean(query || deckId || status)
+  const activeFilterCount = Number(Boolean(deck)) + Number(Boolean(status))
 
   function update(changes: Record<string, string | null>) {
     setParams(
@@ -181,118 +185,179 @@ export function BrowsePage() {
   return (
     <>
       <Seo title="การ์ดทั้งหมด" description="ค้นหาและจัดการการ์ดทุกใบใน Ebbflow" noindex />
-      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
-        <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
+      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-5 sm:px-10 sm:py-14">
+        <h1 className="font-display text-3xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
           การ์ดทั้งหมด
         </h1>
 
-        <div className="mt-8 flex flex-col gap-3">
-          <div className="relative">
-            <label htmlFor={searchId} className="sr-only">
-              ค้นหาการ์ด
-            </label>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              id={searchId}
-              type="search"
-              className={cn(fieldClass, 'pl-11')}
-              value={query}
-              onChange={(event) => update({ q: event.target.value })}
-              placeholder="ค้นหาคำในการ์ด หรือ tag:แท็ก, is:due"
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex min-w-40 flex-1 flex-col gap-1">
-              <label htmlFor={deckFilterId} className={labelClass}>
-                สำรับ
+        <div className="mt-4 flex flex-col gap-2.5 sm:mt-8 sm:gap-3">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <label htmlFor={searchId} className="sr-only">
+                ค้นหาการ์ด
               </label>
-              <select
-                id={deckFilterId}
-                className={fieldClass}
-                value={deck ? deckId : ''}
-                onChange={(event) => update({ deck: event.target.value })}
-              >
-                <option value="">ทุกสำรับ</option>
-                {orderedDecks.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {displayDeckName(item.name)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex min-w-40 flex-1 flex-col gap-1">
-              <label htmlFor={statusFilterId} className={labelClass}>
-                สถานะ
-              </label>
-              <select
-                id={statusFilterId}
-                className={fieldClass}
-                value={status ?? ''}
-                onChange={(event) => update({ status: event.target.value })}
-              >
-                <option value="">ทุกสถานะ</option>
-                {CARD_STATUSES.map((item) => (
-                  <option key={item} value={item}>
-                    {STATUS_LABELS[item]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex min-w-40 flex-1 flex-col gap-1">
-              <label htmlFor={sortId} className={labelClass}>
-                เรียงตาม
-              </label>
-              <select
-                id={sortId}
-                className={fieldClass}
-                value={sort}
-                onChange={(event) => update({ sort: event.target.value, dir: null })}
-              >
-                {SORT_KEYS.map((item) => (
-                  <option key={item} value={item}>
-                    {SORT_LABELS[item]}
-                  </option>
-                ))}
-              </select>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                id={searchId}
+                type="search"
+                className={cn(fieldClass, 'pl-11')}
+                value={query}
+                onChange={(event) => update({ q: event.target.value })}
+                placeholder="ค้นหาคำในการ์ด หรือ tag:แท็ก, is:due"
+                autoComplete="off"
+                spellCheck={false}
+              />
             </div>
             <button
               type="button"
-              className={secondaryButton}
-              onClick={() => update({ dir: direction === 'asc' ? 'desc' : 'asc' })}
-              aria-label={`ลำดับการเรียง: ${direction === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'} (กดเพื่อสลับ)`}
-            >
-              {direction === 'asc' ? (
-                <ArrowUpNarrowWide className="size-4" aria-hidden="true" />
-              ) : (
-                <ArrowDownWideNarrow className="size-4" aria-hidden="true" />
+              aria-expanded={filtersOpen}
+              aria-controls={filtersPanelId}
+              onClick={() => setFiltersOpen((open) => !open)}
+              className={cn(
+                secondaryButton,
+                'shrink-0 px-3.5 py-2.5 sm:hidden',
+                (filtersOpen || activeFilterCount > 0) && 'border-ring',
               )}
-              {direction === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'}
+            >
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              <span>ตัวกรอง</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
           </div>
 
-          <details className="text-sm text-muted-foreground">
-            <summary className="w-fit cursor-pointer rounded-full font-medium hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-              วิธีค้นหา
-            </summary>
-            <dl className="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-[auto_1fr]">
-              {SEARCH_EXAMPLES.map((example) => (
-                <div key={example.term} className="contents">
-                  <dt>
-                    <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
-                      {example.term}
-                    </code>
-                  </dt>
-                  <dd>{example.meaning}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
+          {(deck || status) && (
+            <div
+              aria-label="ตัวกรองที่ใช้งานอยู่"
+              className="flex flex-wrap items-center gap-1.5 text-xs"
+            >
+              {deck && (
+                <button
+                  type="button"
+                  onClick={() => update({ deck: null })}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  <span>สำรับ: {displayDeckName(deck.name)}</span>
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              )}
+              {status && (
+                <button
+                  type="button"
+                  onClick={() => update({ status: null })}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  <span>สถานะ: {STATUS_LABELS[status]}</span>
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => update({ q: null, deck: null, status: null })}
+                className="rounded-full px-2 py-1 font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                ล้างตัวกรอง
+              </button>
+            </div>
+          )}
+
+          <div
+            id={filtersPanelId}
+            className={cn('flex flex-col gap-3', !filtersOpen && 'max-sm:hidden')}
+          >
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex min-w-40 flex-1 flex-col gap-1">
+                <label htmlFor={deckFilterId} className={labelClass}>
+                  สำรับ
+                </label>
+                <select
+                  id={deckFilterId}
+                  className={fieldClass}
+                  value={deck ? deckId : ''}
+                  onChange={(event) => update({ deck: event.target.value })}
+                >
+                  <option value="">ทุกสำรับ</option>
+                  {orderedDecks.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {displayDeckName(item.name)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex min-w-40 flex-1 flex-col gap-1">
+                <label htmlFor={statusFilterId} className={labelClass}>
+                  สถานะ
+                </label>
+                <select
+                  id={statusFilterId}
+                  className={fieldClass}
+                  value={status ?? ''}
+                  onChange={(event) => update({ status: event.target.value })}
+                >
+                  <option value="">ทุกสถานะ</option>
+                  {CARD_STATUSES.map((item) => (
+                    <option key={item} value={item}>
+                      {STATUS_LABELS[item]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex min-w-40 flex-1 flex-col gap-1">
+                <label htmlFor={sortId} className={labelClass}>
+                  เรียงตาม
+                </label>
+                <select
+                  id={sortId}
+                  className={fieldClass}
+                  value={sort}
+                  onChange={(event) => update({ sort: event.target.value, dir: null })}
+                >
+                  {SORT_KEYS.map((item) => (
+                    <option key={item} value={item}>
+                      {SORT_LABELS[item]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={() => update({ dir: direction === 'asc' ? 'desc' : 'asc' })}
+                aria-label={`ลำดับการเรียง: ${direction === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'} (กดเพื่อสลับ)`}
+              >
+                {direction === 'asc' ? (
+                  <ArrowUpNarrowWide className="size-4" aria-hidden="true" />
+                ) : (
+                  <ArrowDownWideNarrow className="size-4" aria-hidden="true" />
+                )}
+                {direction === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'}
+              </button>
+            </div>
+
+            <details className="text-sm text-muted-foreground">
+              <summary className="w-fit cursor-pointer rounded-full font-medium hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                วิธีค้นหา
+              </summary>
+              <dl className="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-[auto_1fr]">
+                {SEARCH_EXAMPLES.map((example) => (
+                  <div key={example.term} className="contents">
+                    <dt>
+                      <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                        {example.term}
+                      </code>
+                    </dt>
+                    <dd>{example.meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </div>
         </div>
 
         {data === undefined ? (
@@ -319,7 +384,7 @@ export function BrowsePage() {
           </div>
         ) : (
           <>
-            <div className="sticky top-0 z-10 -mx-2 mt-6 flex flex-col gap-3 bg-background/95 px-2 py-3 backdrop-blur">
+            <div className="sticky top-0 z-10 -mx-2 mt-3 flex flex-col gap-2 bg-background/95 px-2 py-2 backdrop-blur sm:mt-6 sm:gap-3 sm:py-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-foreground">
                   <input
@@ -470,7 +535,7 @@ function CardRow({
     <li
       aria-label={question}
       className={cn(
-        'flex items-start gap-3 rounded-2xl border bg-card px-4 py-4 sm:px-5',
+        'flex items-start gap-3 rounded-2xl border bg-card px-3.5 py-3 sm:px-5 sm:py-4',
         selected ? 'border-ring' : 'border-border',
       )}
     >
@@ -488,7 +553,7 @@ function CardRow({
             {answer}
           </p>
         )}
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground sm:mt-2.5 sm:gap-x-3 sm:gap-y-1.5">
           <span
             className={cn('rounded-full px-2.5 py-0.5 font-semibold', state.className)}
           >
@@ -638,15 +703,17 @@ function BulkActions({
       })
     })
 
+  const bulkBtn = cn(ghostButton, 'px-2.5 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm')
+
   return (
     <fieldset
       aria-label="จัดการการ์ดที่เลือก"
-      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3"
+      className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-border bg-card p-2 sm:gap-3 sm:p-3"
     >
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1 sm:gap-1.5">
         <button
           type="button"
-          className={ghostButton}
+          className={bulkBtn}
           disabled={busy || !canSuspend}
           onClick={() => void suspend(true)}
         >
@@ -655,7 +722,7 @@ function BulkActions({
         </button>
         <button
           type="button"
-          className={ghostButton}
+          className={bulkBtn}
           disabled={busy || !canUnsuspend}
           onClick={() => void suspend(false)}
         >
@@ -664,7 +731,7 @@ function BulkActions({
         </button>
         <button
           type="button"
-          className={cn(ghostButton, mode === 'move' && 'bg-secondary text-foreground')}
+          className={cn(bulkBtn, mode === 'move' && 'bg-secondary text-foreground')}
           aria-expanded={mode === 'move'}
           onClick={() => setMode(mode === 'move' ? 'idle' : 'move')}
         >
@@ -673,7 +740,7 @@ function BulkActions({
         </button>
         <button
           type="button"
-          className={cn(ghostButton, mode === 'tags' && 'bg-secondary text-foreground')}
+          className={cn(bulkBtn, mode === 'tags' && 'bg-secondary text-foreground')}
           aria-expanded={mode === 'tags'}
           onClick={() => setMode(mode === 'tags' ? 'idle' : 'tags')}
         >
@@ -682,7 +749,7 @@ function BulkActions({
         </button>
         <button
           type="button"
-          className={cn(ghostButton, mode === 'delete' && 'bg-secondary text-foreground')}
+          className={cn(bulkBtn, mode === 'delete' && 'bg-secondary text-foreground')}
           aria-expanded={mode === 'delete'}
           onClick={() => setMode(mode === 'delete' ? 'idle' : 'delete')}
         >

@@ -1,9 +1,9 @@
 # Remaining tasks
 
-Phases 0–6 are implemented. Sync is optional and [self-hosted](server/README.md).
-Start with the UX/UI review below. The original phase checklist follows
+Phases 0–6 and the UX/UI review (UX-01–UX-09) are implemented. Sync is optional and
+[self-hosted](server/README.md). The original phase checklist follows
 [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) §7. Device checks and the FSRS-7 trainer remain open.
-Last updated 2026-12-17.
+Last updated 2026-12-19.
 
 ## UX/UI review
 
@@ -13,13 +13,13 @@ Keep the Thai labels and the four review buttons with their next intervals visib
 
 ### P1 — Prevent lost work and blocked actions
 
-- [ ] **UX-01 · Protect unsaved cards** (`/app/decks/:id`). Type in the front field, follow
+- [x] **UX-01 · Protect unsaved cards** (`/app/decks/:id`). Type in the front field, follow
       “สำรับการ์ด” and go back. The draft disappears without warning. Switching notes already
       has a confirmation, but leaving the page bypasses it.
   - Preserve the draft or let the user stay or discard it before leaving. Cover new cards,
     existing notes, in-app links and browser Back. Staying keeps all entered content.
   - Add browser tests for leaving with edits and after saving. A clean editor should never prompt.
-- [ ] **UX-02 · Make the first answer immediately tappable** (`/app/starter-decks` → review).
+- [x] **UX-02 · Make the first answer immediately tappable** (`/app/starter-decks` → review).
       Add “รู้จัก Ebbflow ใน 5 ใบ” on a phone. The success message covers “แสดงคำตอบ”
       and receives the tap at the centre of the button until it disappears.
   - Omit the redundant “เปิดสำรับ” action when review starts automatically or move the message
@@ -29,33 +29,33 @@ Keep the Thai labels and the four review buttons with their next intervals visib
 
 ### P2 — Make first steps and frequent actions easier to find
 
-- [ ] **UX-03 · Align the demo, feature list, pricing and FAQ** (`/`). The demo calls CSV and
+- [x] **UX-03 · Align the demo, feature list, pricing and FAQ** (`/`). The demo calls CSV and
       Anki imports unavailable. Pricing lists them as available, labels sync as planned and
       lists the optimiser and forecast that the feature panel calls “เร็ว ๆ นี้”.
   - Link both import examples to `/app/import`. Distinguish any demo limitations from app
     capabilities and describe the current optimiser and 30-day forecast consistently.
   - Check both local-only and sync-enabled builds. Explain that sync is optional and depends
     on the host. Only offer sign-in methods such as Google when configured.
-- [ ] **UX-04 · Fit the public navigation on small phones** (`/`, `/how-fsrs-works`).
+- [x] **UX-04 · Fit the public navigation on small phones** (`/`, `/how-fsrs-works`).
       “การทำงานของ FSRS” wraps to four lines at 320 px. The header also hides the how-to,
       pricing and FAQ links at phone widths.
   - Keep the logo and “เปิดแอป” on one row. Provide a compact way to reach the guide and
     all three sections from either page. Check touch and keyboard navigation at 320 and
     390 px, including visible focus, accurate anchor positions and no clipping.
-- [ ] **UX-05 · Give new users a direct tutorial start** (`/app`, `/app/starter-decks`).
+- [x] **UX-05 · Give new users a direct tutorial start** (`/app`, `/app/starter-decks`).
       The empty state repeats the header's create and starter actions. It names a tutorial
       users must then find in a grid. “เพิ่มสำรับนี้” starts review only for that deck.
   - Offer one clearly labelled action to add the five tutorial cards and start review from
     the empty state. Explain the same outcome in the grid. A double tap adds only one deck.
   - Keep manual creation, import and the full catalogue easy to find on desktop and mobile.
     Verify the normal deck list returns after the first deck is added.
-- [ ] **UX-06 · Expose hidden editor tools** (`/app/decks/:id`). At 390 px the toolbar has
+- [x] **UX-06 · Expose hidden editor tools** (`/app/decks/:id`). At 390 px the toolbar has
       488 px of controls in 290 px of space. Equations, audio and images sit offscreen
       without a visible cue.
   - Make additional tools discoverable with a labelled overflow control or a visible scroll
     cue. Test inserting all three types in both fields by touch and keyboard. Keep focus
     visible, preserve the insertion point and keep the cloze control accessible.
-- [ ] **UX-07 · Shorten the path to existing notes** (`/app/decks/:id`). On the tutorial
+- [x] **UX-07 · Shorten the path to existing notes** (`/app/decks/:id`). On the tutorial
       deck at 390 × 844 the first input starts near the bottom of the screen. Finding a
       saved note requires scrolling past the entire new-card form.
   - Provide direct access to adding a card and finding existing notes from the deck heading.
@@ -64,13 +64,13 @@ Keep the Thai labels and the four review buttons with their next intervals visib
 
 ### P3 — Reduce scrolling on mobile
 
-- [ ] **UX-08 · Keep more results visible when selecting cards** (`/app/browse`). At
+- [x] **UX-08 · Keep more results visible when selecting cards** (`/app/browse`). At
       390 × 844, filters and bulk actions leave room for just one full tutorial card
       after selecting the first result.
   - Keep search, active filters and the selection count visible. Condense less-used controls
     so at least two full tutorial rows fit after selection at that size. Verify filter changes,
     clearing filters and selecting multiple cards still show the correct action scope.
-- [ ] **UX-09 · Make backup and restore easy to locate** (`/app/import`). The full backup
+- [x] **UX-09 · Make backup and restore easy to locate** (`/app/import`). The full backup
       controls follow two import panels and CSV export, below the first phone screen.
   - Add a visible route to “สำรองและกู้คืนข้อมูล” near the top. Explain what a full backup
     preserves compared with CSV. Test a keyboard and touch jump to the section, restoring

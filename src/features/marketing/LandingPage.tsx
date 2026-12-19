@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Clock } from 'lucide-react'
+import { Check, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { SITE } from '@/lib/site'
@@ -47,15 +47,13 @@ const FORMAT_ROW_2 = [
 
 const PRICING_AVAILABLE = [
   'จัดตารางความจำด้วยอัลกอริทึม FSRS-7 ตั้งแต่เริ่มต้น',
-  'สร้างสำรับและแฟลชการ์ดได้ไม่จำกัด ทั้งแบบพื้นฐาน แบบไป-กลับ และแบบเติมคำ พร้อมสมการ LaTeX และรูปภาพ',
-  'เก็บข้อมูลไว้ในเครื่องของคุณ พร้อมสำรองเป็นไฟล์ได้ทุกเมื่อ',
+  'สร้างสำรับและแฟลชการ์ดได้ไม่จำกัด ทั้งแบบพื้นฐาน แบบไป-กลับ และแบบเติมคำ พร้อมสมการ LaTeX รูปภาพ และเสียง',
+  'เก็บข้อมูลไว้ในเครื่องของคุณ พร้อมสำรองและกู้คืนด้วยไฟล์ JSON ได้ทุกเมื่อ',
   'นำเข้าไฟล์ CSV และสำรับ Anki .apkg พร้อมรูปภาพ เสียง และประวัติการทบทวนเดิม และส่งออกการ์ดเป็นไฟล์ CSV',
-  'ปรับ FSRS ให้เข้ากับความจำของคุณ พร้อมสถิติและการคาดการณ์การ์ดที่ต้องทบทวน 30 วัน',
+  'ปรับน้ำหนัก FSRS ในเบราว์เซอร์จากประวัติการทบทวนจริง (ครบ 1,000 ครั้งขึ้นไป) พร้อมสถิติและคาดการณ์การ์ดครบกำหนดล่วงหน้า 30 วัน',
   'ติดตั้งเป็นแอป และใช้งานได้แม้ไม่มีอินเทอร์เน็ต',
   'ไม่ต้องสมัครบัญชี ไม่มีการติดตามข้อมูล และไม่มีเพย์วอลล์รายเดือน',
 ] as const
-
-const PRICING_PLANNED = ['ซิงค์ข้ามอุปกรณ์แบบเลือกเปิดเอง'] as const
 
 const DECK_QUEUE_ROWS = [
   {
@@ -170,7 +168,11 @@ function FormatTagRow({
   )
 }
 
-export function LandingPage() {
+export function LandingPage({
+  syncEnabled = import.meta.env.VITE_SYNC === 'true',
+}: {
+  syncEnabled?: boolean
+} = {}) {
   const [audience, setAudience] = useState<AudienceMode>('students')
 
   return (
@@ -261,7 +263,11 @@ export function LandingPage() {
 
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground">
               <span aria-hidden="true" className="size-2 rounded-full bg-kage-green" />
-              <span>FSRS-7 · เก็บข้อมูลในเครื่องและใช้ออฟไลน์ได้ · กำลังพัฒนา</span>
+              <span>
+                {syncEnabled
+                  ? 'FSRS-7 · ใช้ออฟไลน์ได้ · ซิงก์ข้ามอุปกรณ์แบบเลือกเปิดได้'
+                  : 'FSRS-7 · เก็บข้อมูลในเครื่องและใช้ออฟไลน์ได้'}
+              </span>
             </div>
           </div>
         </div>
@@ -271,7 +277,7 @@ export function LandingPage() {
       <section
         id="demo"
         aria-label="ตัวอย่างการใช้งานแบบโต้ตอบ"
-        className="mx-auto w-full max-w-[1200px] px-6 pb-20 sm:pb-28"
+        className="mx-auto w-full max-w-[1200px] scroll-mt-6 px-6 pb-20 sm:pb-28"
       >
         <Reveal>
           <ProductDemoCard />
@@ -282,7 +288,7 @@ export function LandingPage() {
       <section
         id="formats"
         aria-label="รูปแบบไฟล์ที่รองรับและสาขาวิชา"
-        className="mx-auto w-full max-w-[1200px] px-6 py-8 sm:py-12"
+        className="mx-auto w-full max-w-[1200px] scroll-mt-6 px-6 py-8 sm:py-12"
       >
         <Reveal>
           <p className="text-center text-xs font-semibold tracking-wide text-muted-foreground">
@@ -311,7 +317,7 @@ export function LandingPage() {
       <section
         id="how-it-works"
         aria-label="ขั้นตอนการทำงานของ Ebbflow"
-        className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-6 pt-12 pb-28 sm:gap-12 sm:pt-16 sm:pb-36"
+        className="mx-auto flex w-full max-w-[1200px] scroll-mt-6 flex-col gap-8 px-6 pt-12 pb-28 sm:gap-12 sm:pt-16 sm:pb-36"
       >
         {/* แผง 01 — สีม่วง */}
         <Reveal
@@ -457,15 +463,16 @@ export function LandingPage() {
             <span className="font-display text-6xl leading-none font-bold tracking-tight text-[#b86e12] sm:text-7xl">
               03
             </span>
-            <span className="rounded-full border border-dashed border-border-strong px-3 py-1 text-xs font-semibold text-muted-foreground">
-              กำลังพัฒนา · เร็ว ๆ นี้
+            <span className="rounded-full bg-[#35C98E]/18 px-3 py-1 text-xs font-semibold text-state-review-ink">
+              พร้อมใช้งานในเครื่อง
             </span>
             <h3 className="font-display text-3xl leading-[1.18] font-bold tracking-tight text-balance text-foreground sm:text-4xl">
               ลดภาระทบทวนซ้ำ ปรับโมเดลให้เข้ากับสมองของคุณ
             </h3>
             <p className="max-w-md text-base leading-relaxed text-muted-foreground">
-              ปรับ FSRS ให้เข้ากับสถิติการทบทวนจริงของคุณ พร้อมดูคาดการณ์ภาระงานล่วงหน้า 30
-              วันเพื่อไม่ให้การ์ดค้างสะสม
+              ปรับน้ำหนัก FSRS ในเบราว์เซอร์จากประวัติการทบทวนจริงของคุณ (เริ่มปรับได้เมื่อมีประวัติครบ
+              1,000 ครั้ง และแสดงคะแนนทำนายให้เปรียบเทียบก่อนบันทึก)
+              พร้อมดูคาดการณ์การ์ดที่จะถึงกำหนดล่วงหน้า 30 วันเพื่อไม่ให้การ์ดค้างสะสม
             </p>
           </div>
 
@@ -517,7 +524,7 @@ export function LandingPage() {
             <div className="mt-4 border-t border-dashed border-border pt-4">
               <div className="flex items-center justify-between rounded-xl border border-border-strong/70 bg-[#FFFDF9] px-4 py-2.5 text-xs">
                 <span className="font-medium text-foreground">
-                  ตัวปรับแต่ง FSRS ในเครื่อง · ตัวอย่างแนวคิด
+                  ตัวปรับแต่ง FSRS ในเครื่อง · ตัวอย่างข้อมูล
                 </span>
                 <span className="font-mono font-semibold text-state-review-ink">
                   ภาระต่อวัน -18%
@@ -550,7 +557,7 @@ export function LandingPage() {
       <section
         id="pricing"
         aria-labelledby="pricing-heading"
-        className="mx-auto w-full max-w-[1200px] px-6 py-12 sm:py-20"
+        className="mx-auto w-full max-w-[1200px] scroll-mt-6 px-6 py-12 sm:py-20"
       >
         <Reveal className="card-tactile grid gap-12 rounded-[28px] border border-border-strong bg-[#FFFBF5] p-8 sm:p-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div className="lg:border-r lg:border-dashed lg:border-border-strong lg:pr-12">
@@ -588,20 +595,21 @@ export function LandingPage() {
               ))}
             </ul>
 
-            <p className="mt-7 text-xs font-semibold tracking-wide text-muted-foreground">
-              กำลังพัฒนา · เร็ว ๆ นี้
-            </p>
-            <ul className="mt-3 flex flex-col gap-2.5" aria-label="กำลังพัฒนา">
-              {PRICING_PLANNED.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-start gap-3 text-sm text-muted-foreground"
-                >
-                  <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-7 w-full rounded-2xl border border-border bg-card p-4">
+              <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-foreground">
+                <RefreshCw className="size-3.5 text-kage-blue" aria-hidden="true" />
+                <span>
+                  {syncEnabled
+                    ? 'ซิงก์ข้ามอุปกรณ์แบบเลือกเปิดได้ (เปิดให้บริการบนโฮสต์นี้)'
+                    : 'ซิงก์ข้ามอุปกรณ์แบบเลือกเปิดได้ (ขึ้นอยู่กับผู้ให้บริการโฮสต์)'}
+                </span>
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                {syncEnabled
+                  ? 'โฮสต์นี้เปิดบริการซิงก์แบบไม่บังคับ เปิดใช้ได้ในเมนู “บัญชีและซิงก์” ภายในแอป โดยวิธีเข้าสู่ระบบที่มีให้เลือกขึ้นอยู่กับการตั้งค่าของโฮสต์นี้'
+                  : 'ซิงก์ข้ามอุปกรณ์เป็นส่วนเสริมแบบโฮสต์เองและขึ้นอยู่กับผู้ให้บริการโฮสต์ เวอร์ชันนี้เก็บข้อมูลในเครื่องเท่านั้น ไม่มีการเข้าสู่ระบบ แต่สำรองและย้ายข้อมูลด้วยไฟล์ JSON ได้ทุกเมื่อ'}
+              </p>
+            </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-5">
               <Link
@@ -628,7 +636,7 @@ export function LandingPage() {
       <section
         id="faq"
         aria-labelledby="faq-heading"
-        className="mx-auto w-full max-w-[960px] px-6 pt-14 pb-8 sm:pt-20 sm:pb-12"
+        className="mx-auto w-full max-w-[960px] scroll-mt-6 px-6 pt-14 pb-8 sm:pt-20 sm:pb-12"
       >
         <Reveal>
           <h2

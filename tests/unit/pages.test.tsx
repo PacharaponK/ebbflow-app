@@ -21,6 +21,24 @@ describe('marketing pages', () => {
     expect(types).toEqual(['Organization', 'WebSite', 'WebApplication', 'FAQPage'])
   })
 
+  it('aligns demo import links, optimiser copy, and local-only vs sync-enabled build notes', () => {
+    const local = wrap(<LandingPage syncEnabled={false} />)
+    const apkgLink = screen.getByRole('link', { name: 'นำเข้า .apkg' })
+    const csvLink = screen.getByRole('link', { name: 'นำเข้า CSV' })
+    expect(apkgLink).toHaveAttribute('href', '/app/import')
+    expect(csvLink).toHaveAttribute('href', '/app/import')
+    expect(screen.queryByText(/เร็ว ๆ นี้/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/ยังไม่พร้อมใช้งาน/)).not.toBeInTheDocument()
+    expect(screen.getByText(/เวอร์ชันนี้เก็บข้อมูลในเครื่องเท่านั้น/)).toBeInTheDocument()
+    local.unmount()
+
+    wrap(<LandingPage syncEnabled={true} />)
+    expect(screen.getByText(/โฮสต์นี้เปิดบริการซิงก์แบบไม่บังคับ/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/วิธีเข้าสู่ระบบที่มีให้เลือกขึ้นอยู่กับการตั้งค่าของโฮสต์นี้/),
+    ).toBeInTheDocument()
+  })
+
   it('landing page renders the hero workflow preview and switches steps', async () => {
     const user = userEvent.setup()
     wrap(<LandingPage />)

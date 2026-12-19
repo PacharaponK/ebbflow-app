@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ArrowDown, HardDriveDownload } from 'lucide-react'
+import { useRef } from 'react'
 import { cleanUnusedMedia } from '@/lib/media'
 import { toast } from '@/lib/toast'
 import { secondaryButton, panelClass } from '@/features/app-shell/styles'
@@ -11,12 +13,18 @@ import { CsvImportSection } from './CsvImportSection'
 
 /** Bring cards in (a backup, a CSV file, an Anki deck), export them as CSV and back them up. */
 export function ImportPage() {
+  const backupHeadingRef = useRef<HTMLHeadingElement>(null)
   const hasData = useLiveQuery(
     async () =>
       (await db.decks.filter((deck) => deck.deletedAt === undefined).count()) > 0,
     [],
     false,
   )
+
+  function jumpToBackup() {
+    backupHeadingRef.current?.scrollIntoView?.({ behavior: 'auto', block: 'start' })
+    backupHeadingRef.current?.focus({ preventScroll: true })
+  }
 
   return (
     <>
@@ -33,11 +41,42 @@ export function ImportPage() {
           นำการ์ดจากไฟล์สำรอง ไฟล์ CSV หรือสำรับของ Anki เข้ามาใช้ใน Ebbflow ส่งออกการ์ดเป็นไฟล์ CSV
           และสำรองข้อมูลทั้งหมดเก็บไว้
         </p>
-        <div className="mt-8 flex flex-col gap-6">
+
+        <nav
+          aria-label="ทางลัดไปยังส่วนสำรองข้อมูล"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 sm:px-5"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <HardDriveDownload
+                className="size-4 shrink-0 text-kage-blue"
+                aria-hidden="true"
+              />
+              ต้องการสำรองหรือกู้คืนข้อมูลทั้งคลัง?
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              ไฟล์สำรอง JSON เก็บครบทั้งรูปภาพ เสียง การตั้งค่า FSRS และประวัติการทบทวน (ต่างจาก CSV
+              ที่เก็บเฉพาะข้อความและแท็ก)
+            </p>
+          </div>
+          <a
+            href="#backup"
+            onClick={(event) => {
+              event.preventDefault()
+              jumpToBackup()
+            }}
+            className={secondaryButton}
+          >
+            <ArrowDown className="size-4" aria-hidden="true" />
+            ไปที่สำรองและกู้คืนข้อมูล
+          </a>
+        </nav>
+
+        <div className="mt-6 flex flex-col gap-6">
           <AnkiImportSection />
           <CsvImportSection />
           <CsvExportSection />
-          <BackupSection hasData={hasData} />
+          <BackupSection hasData={hasData} headingRef={backupHeadingRef} />
           <section className={panelClass}>
             <h2 className="font-display text-2xl font-bold">รูปภาพและเสียงที่ไม่ได้ใช้</h2>
             <p className="my-3 text-sm">บันทึกโน้ตที่กำลังแก้ไขในทุกแท็บก่อนลบไฟล์ออกจากเครื่องนี้</p>

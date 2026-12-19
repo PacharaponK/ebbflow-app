@@ -1,5 +1,5 @@
 import { Download, RotateCcw } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { type RefObject, useEffect, useId, useRef, useState } from 'react'
 import {
   dangerButton,
   ghostButton,
@@ -39,7 +39,13 @@ function summary(bundle: ImportBundle): string {
 }
 
 /** Back up to a file, and restore from one: merged in, or in place of everything. */
-export function BackupSection({ hasData }: { hasData: boolean }) {
+export function BackupSection({
+  hasData,
+  headingRef,
+}: {
+  hasData: boolean
+  headingRef?: RefObject<HTMLHeadingElement | null>
+}) {
   const headingId = useId()
   const [exporting, setExporting] = useState(false)
   const [file, setFile] = useState<{ name: string; backup: BackupFile } | null>(null)
@@ -117,13 +123,23 @@ export function BackupSection({ hasData }: { hasData: boolean }) {
 
   const exportedAt = file?.backup.exportedAt
   return (
-    <section aria-labelledby={headingId} className={panelClass}>
-      <h2 id={headingId} className="font-display text-2xl font-bold tracking-tight">
+    <section
+      id="backup"
+      aria-labelledby={headingId}
+      className={cn(panelClass, 'scroll-mt-6')}
+    >
+      <h2
+        id={headingId}
+        ref={headingRef}
+        tabIndex={-1}
+        className="scroll-mt-6 rounded-sm font-display text-2xl font-bold tracking-tight focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
         สำรองและกู้คืนข้อมูล
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        การ์ดทั้งหมดเก็บอยู่ในเครื่องนี้ ดาวน์โหลดไฟล์สำรองไว้เป็นระยะ
-        แล้วใช้ไฟล์นั้นกู้คืนหรือย้ายไปใช้ในเครื่องอื่นได้
+        ไฟล์สำรอง JSON เก็บข้อมูลทั้งหมดในเครื่องนี้ครบทุกส่วน ทั้งสำรับ การ์ด รูปภาพ เสียง การตั้งค่า FSRS
+        และประวัติการทบทวน (ต่างจากไฟล์ CSV ที่เก็บเฉพาะข้อความและแท็กของโน้ต)
+        ดาวน์โหลดเก็บไว้เป็นระยะเพื่อใช้กู้คืนหรือย้ายไปใช้ในเครื่องอื่นได้
       </p>
 
       <div className="mt-5 flex flex-wrap gap-2">

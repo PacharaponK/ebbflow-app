@@ -68,7 +68,7 @@ try {
   await a.goto('/app/starter-decks')
   await a
     .getByRole('listitem', { name: /รู้จัก Ebbflow/ })
-    .getByRole('button', { name: 'เพิ่มสำรับนี้' })
+    .getByRole('button', { name: 'เพิ่มและเริ่มทบทวน' })
     .click()
   await a.getByTestId('card-prompt').waitFor()
   await a.context().setOffline(true)

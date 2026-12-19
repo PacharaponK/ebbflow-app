@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, Check, Play, Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { listDecks } from '@/db/repositories'
@@ -27,6 +27,7 @@ export function StarterDecksPage() {
   const decks = useLiveQuery(() => listDecks(), [])
   const [category, setCategory] = useState<'ทั้งหมด' | StarterDeckCategory>('ทั้งหมด')
   const [installingId, setInstallingId] = useState<string | null>(null)
+  const installingRef = useRef(false)
 
   const existingDeckNames = new Set((decks ?? []).map((deck) => deck.name.trim()))
   const visibleTemplates =
@@ -35,21 +36,27 @@ export function StarterDecksPage() {
       : STARTER_DECKS.filter((template) => template.category === category)
 
   async function handleInstall(template: StarterDeckTemplate) {
-    if (installingId) return
+    if (installingRef.current) return
+    installingRef.current = true
     setInstallingId(template.id)
     try {
       const { deck, cardCount } = await installStarterDeck(template)
       void requestPersistentStorage()
-      if (template.id === 'tutorial') void navigate(`/app/decks/${deck.id}/review`)
-      toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `พร้อมใช้งาน ${cardCount} การ์ด`, {
-        action: {
-          label: 'เปิดสำรับ',
-          onClick: () => navigate(`/app/decks/${deck.id}`),
-        },
-      })
+      if (template.id === 'tutorial') {
+        void navigate(`/app/decks/${deck.id}/review`)
+        toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `เริ่มทบทวนได้เลย ${cardCount} การ์ด`)
+      } else {
+        toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `พร้อมใช้งาน ${cardCount} การ์ด`, {
+          action: {
+            label: 'เปิดสำรับ',
+            onClick: () => navigate(`/app/decks/${deck.id}`),
+          },
+        })
+      }
     } catch (err) {
       toast.error(errorMessage(err))
     } finally {
+      installingRef.current = false
       setInstallingId(null)
     }
   }
@@ -137,6 +144,11 @@ export function StarterDecksPage() {
                   <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                     {template.description}
                   </p>
+                  {template.id === 'tutorial' && (
+                    <p className="mt-2 text-xs font-medium text-foreground/80">
+                      เพิ่มการ์ดสอนใช้งาน 5 ใบและเปิดหน้าทบทวนทันที
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
@@ -149,8 +161,20 @@ export function StarterDecksPage() {
                     onClick={() => void handleInstall(template)}
                     className={alreadyAdded ? secondaryButton : primaryButton}
                   >
-                    <Plus className="size-4" aria-hidden="true" />
-                    {isInstalling ? 'กำลังเพิ่ม…' : alreadyAdded ? 'เพิ่มซ้ำอีกชุด' : 'เพิ่มสำรับนี้'}
+                    {template.id === 'tutorial' ? (
+                      <Play className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Plus className="size-4" aria-hidden="true" />
+                    )}
+                    {isInstalling
+                      ? 'กำลังเพิ่ม…'
+                      : template.id === 'tutorial'
+                        ? alreadyAdded
+                          ? 'เพิ่มชุดใหม่และเริ่มทบทวน'
+                          : 'เพิ่มและเริ่มทบทวน'
+                        : alreadyAdded
+                          ? 'เพิ่มซ้ำอีกชุด'
+                          : 'เพิ่มสำรับนี้'}
                   </button>
                 </div>
               </li>

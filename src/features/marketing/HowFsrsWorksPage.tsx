@@ -422,11 +422,17 @@ export function HowFsrsWorksPage() {
             นำ FSRS ไปใช้งานจริง
           </h2>
           <p className="text-muted-foreground">
-            Ebbflow คือแอปแฟลชการ์ดที่ขับเคลื่อนด้วย FSRS กำลังอยู่ในช่วงเริ่มต้นการพัฒนา
+            Ebbflow คือแอปแฟลชการ์ดที่ขับเคลื่อนด้วย FSRS
+            ใช้งานได้ฟรีในเบราว์เซอร์และรองรับการใช้งานออฟไลน์
           </p>
-          <Button asChild className="rounded-full px-6">
-            <Link to="/">ทำความรู้จัก Ebbflow</Link>
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild className="rounded-full px-6">
+              <Link to="/app">เปิด Ebbflow</Link>
+            </Button>
+            <Button asChild variant="secondary" className="rounded-full px-6">
+              <Link to="/">ทำความรู้จัก Ebbflow</Link>
+            </Button>
+          </div>
         </aside>
       </article>
     </>

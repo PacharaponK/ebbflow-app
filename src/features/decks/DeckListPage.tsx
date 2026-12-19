@@ -12,10 +12,11 @@ import {
   Trash2,
 } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { deleteDeck, restoreDeck, updateDeck } from '@/db/repositories'
 import { type DeckNode, DECK_SEPARATOR, flattenTree, leafName } from '@/lib/deck-tree'
+import { requestPersistentStorage } from '@/lib/backup'
 import { toast } from '@/lib/toast'
 import { useNow } from '@/lib/use-now'
 import { cn } from '@/lib/utils'
@@ -30,6 +31,7 @@ import {
 } from '@/features/app-shell/styles'
 import { type DeckOverview, loadDeckOverview } from './deck-data'
 import { DueCounts } from './DueCounts'
+import { installStarterDeck, TUTORIAL_DECK } from './starter-decks'
 import { timedAsync } from '@/lib/perf'
 
 function errorMessage(error: unknown): string {
@@ -67,13 +69,33 @@ function useCollapsedDecks(): [ReadonlySet<string>, (id: string) => void] {
 }
 
 export function DeckListPage() {
+  const navigate = useNavigate()
   const now = useNow()
   const overview = useLiveQuery(
     () => timedAsync('decks-load', () => loadDeckOverview(now)),
     [now],
   )
   const [collapsed, toggleCollapsed] = useCollapsedDecks()
+  const [startingTutorial, setStartingTutorial] = useState(false)
+  const startingTutorialRef = useRef(false)
   const totalDecks = overview?.summaries.size ?? 0
+
+  async function handleStartTutorial() {
+    if (startingTutorialRef.current) return
+    startingTutorialRef.current = true
+    setStartingTutorial(true)
+    try {
+      const { deck, cardCount } = await installStarterDeck(TUTORIAL_DECK)
+      void requestPersistentStorage()
+      void navigate(`/app/decks/${deck.id}/review`)
+      toast.success(`เพิ่มสำรับ "${deck.name}" แล้ว`, `เริ่มทบทวนได้เลย ${cardCount} การ์ด`)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      startingTutorialRef.current = false
+      setStartingTutorial(false)
+    }
+  }
 
   return (
     <>
@@ -95,11 +117,16 @@ export function DeckListPage() {
               <ArrowDownUp className="size-4" aria-hidden="true" />
               นำเข้าและสำรองข้อมูล
             </Link>
-            <Link to="/app/starter-decks" className={secondaryButton}>
-              <Library className="size-4" aria-hidden="true" />
-              สำรับพร้อมใช้งาน
-            </Link>
-            <Link to="/app/decks/new" className={primaryButton}>
+            {totalDecks > 0 && (
+              <Link to="/app/starter-decks" className={secondaryButton}>
+                <Library className="size-4" aria-hidden="true" />
+                สำรับพร้อมใช้งาน
+              </Link>
+            )}
+            <Link
+              to="/app/decks/new"
+              className={totalDecks > 0 ? primaryButton : secondaryButton}
+            >
               <Plus className="size-4" aria-hidden="true" />
               สร้างสำรับใหม่
             </Link>
@@ -115,18 +142,25 @@ export function DeckListPage() {
               >
                 {overview ? 'ยังไม่มีสำรับ' : 'กำลังโหลดสำรับ…'}
               </h2>
-              <p className="mt-2 text-muted-foreground">
-                สร้างสำรับของคุณเอง หรือเลือก “รู้จัก Ebbflow ใน 5 ใบ” จากสำรับพร้อมใช้งานเพื่อลองทบทวน
+              <p className="mx-auto mt-2 max-w-lg text-muted-foreground">
+                เพิ่มสำรับ “รู้จัก Ebbflow ใน 5 ใบ” เพื่อลองทบทวนทันที หรือเลือกจากคลังสำรับพร้อมใช้งาน
               </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Link to="/app/decks/new" className={primaryButton}>
-                  <Plus className="size-4" aria-hidden="true" />
-                  {overview ? 'สร้างสำรับแรก' : 'สร้างสำรับ'}
-                </Link>
-                <Link to="/app/starter-decks" className={secondaryButton}>
-                  <Library className="size-4" aria-hidden="true" />
-                  เลือกสำรับพร้อมใช้งาน
-                </Link>
+              <div className="mt-6 flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  disabled={!overview || startingTutorial}
+                  onClick={() => void handleStartTutorial()}
+                  className={primaryButton}
+                >
+                  <Play className="size-4" aria-hidden="true" />
+                  {startingTutorial ? 'กำลังเพิ่มสำรับสอนใช้งาน…' : 'เริ่มสำรับสอนใช้งาน 5 ใบ'}
+                </button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link to="/app/starter-decks" className={ghostButton}>
+                    <Library className="size-4" aria-hidden="true" />
+                    เลือกสำรับพร้อมใช้งาน
+                  </Link>
+                </div>
               </div>
             </div>
           ) : (

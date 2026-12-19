@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowUp, Check, RotateCcw } from 'lucide-react'
+import { ArrowRight, ArrowUp, Check, RotateCcw } from 'lucide-react'
+import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
 
 type DemoMode = 'studio' | 'review'
@@ -50,20 +51,16 @@ const SUGGESTIONS: readonly SuggestionItem[] = [
   },
 ]
 
-const ALT_FORMATS = [
+const IMPORT_LINKS = [
   {
     label: 'นำเข้า .apkg',
-    prompt: 'นำเข้าสำรับ Anki .apkg พร้อมประวัติการทบทวนเดิม',
-    front: 'แผนพัฒนา: แปลงการ์ดและประวัติเดิมสู่ค่าเสถียรภาพ FSRS-6',
-    back: 'ยังไม่พร้อมใช้งาน — ระหว่างนี้เริ่มจากสำรับพร้อมใช้งานหรือสร้างการ์ดเองได้',
-    interval: 'เร็ว ๆ นี้',
+    description: 'นำเข้าสำรับ Anki พร้อมรูปภาพ เสียง และประวัติการทบทวนเดิม',
+    to: '/app/import',
   },
   {
     label: 'นำเข้า CSV',
-    prompt: 'สร้างสำรับจากไฟล์ CSV: ด้านหน้า, ด้านหลัง, แท็ก',
-    front: 'แผนพัฒนา: อ่านด้านหน้า ด้านหลัง และแท็กในเบราว์เซอร์',
-    back: 'ยังไม่พร้อมใช้งาน — จะบันทึกไว้ในเครื่องของคุณ ไม่อัปโหลดขึ้นอินเทอร์เน็ต',
-    interval: 'เร็ว ๆ นี้',
+    description: 'อ่านคอลัมน์ด้านหน้า ด้านหลัง และแท็กในเบราว์เซอร์',
+    to: '/app/import',
   },
 ] as const
 
@@ -192,7 +189,7 @@ export function ProductDemoCard() {
           {mode === 'studio' ? (
             <div className="flex flex-col items-center">
               <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-                ตัวอย่างการใช้งานแบบโต้ตอบ
+                ตัวอย่างการใช้งานแบบโต้ตอบ · จำลองบนหน้าแรกเท่านั้น (ไม่บันทึกข้อมูลลงเครื่อง)
               </p>
               <h2 className="mt-2 text-center font-display text-2xl leading-snug font-bold tracking-tight text-foreground sm:text-3xl">
                 คุณอยากจดจำเรื่องอะไร?
@@ -272,27 +269,26 @@ export function ProductDemoCard() {
                 ))}
               </div>
 
-              {/* แถวทางลัดนำเข้าไฟล์และรูปแบบอื่น */}
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-border pt-5 text-xs text-muted-foreground">
-                <span>รูปแบบที่กำลังพัฒนา (เร็ว ๆ นี้):</span>
-                {ALT_FORMATS.map((alt) => (
-                  <button
-                    key={alt.label}
-                    type="button"
-                    onClick={() => {
-                      setInputValue(alt.prompt)
-                      setSelectedCard({
-                        category: alt.label,
-                        front: alt.front,
-                        back: alt.back,
-                        interval: alt.interval,
-                      })
-                    }}
-                    className="rounded-full bg-[#FAF7F2] px-3 py-1 font-medium text-foreground transition-colors hover:bg-secondary"
-                  >
-                    {alt.label}
-                  </button>
-                ))}
+              {/* แถวทางลัดนำเข้าไฟล์ในแอปจริง */}
+              <div className="mt-6 flex w-full flex-col items-center gap-3 border-t border-border pt-5 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                  <span>พร้อมใช้งานจริงในแอป:</span>
+                  {IMPORT_LINKS.map((item) => (
+                    <Link
+                      key={item.label}
+                      to={item.to}
+                      title={item.description}
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-[#FAF7F2] px-3 py-1 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      <span>{item.label}</span>
+                      <ArrowRight className="size-3" aria-hidden="true" />
+                    </Link>
+                  ))}
+                </div>
+                <p className="text-center text-muted-foreground">
+                  ในแอปจริงรองรับการสร้างสำรับ เก็บข้อมูลในเครื่อง ปรับน้ำหนัก FSRS และนำเข้าไฟล์ .apkg
+                  / CSV
+                </p>
               </div>
             </div>
           ) : (

@@ -321,6 +321,8 @@ export const STARTER_DECKS: readonly StarterDeckTemplate[] = [
   },
 ]
 
+export const TUTORIAL_DECK: StarterDeckTemplate = STARTER_DECKS[0]!
+
 export function countStarterCards(template: StarterDeckTemplate): number {
   return template.notes.reduce(
     (sum, note) => sum + (note.type === 'basic-reversed' ? 2 : 1),

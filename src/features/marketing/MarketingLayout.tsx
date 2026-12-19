@@ -1,12 +1,25 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { Menu, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/utils'
 import { FooterRibbonWave } from './RibbonMotif'
 
+const focusRing =
+  'focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
+
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground',
+    'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-foreground/80 transition-colors hover:text-foreground',
+    focusRing,
     isActive && 'bg-card/80 text-foreground',
+  )
+
+const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground',
+    focusRing,
+    isActive && 'bg-secondary font-semibold text-foreground',
   )
 
 const FOOTER_COLUMNS = [
@@ -60,31 +73,85 @@ const FOOTER_COLUMNS = [
   },
 ] as const
 
+function scrollToAnchor(hash: string) {
+  if (!hash) return
+  const id = hash.slice(1)
+  requestAnimationFrame(() => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'auto', block: 'start' })
+  })
+}
+
 export function MarketingLayout() {
+  const { pathname, hash, key } = useLocation()
+  const [openedKey, setOpenedKey] = useState<string | null>(null)
+  const menuOpen = openedKey === key
+  const menuId = useId()
+  const toggleRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!hash) return
+    const id = hash.slice(1)
+    const frame = requestAnimationFrame(() => {
+      if (window.location.pathname === pathname) {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'auto', block: 'start' })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [pathname, hash])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setOpenedKey(null)
+      toggleRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
+
+  function handleSectionLinkClick(targetHash: string) {
+    setOpenedKey(null)
+    if (pathname === '/' && hash === targetHash) {
+      scrollToAnchor(targetHash)
+    }
+  }
+
   return (
     <div className="marketing flex min-h-svh flex-col overflow-x-clip bg-background text-foreground">
       <a
         href="#main"
-        className="sr-only z-50 rounded-full bg-card px-4 py-2 text-sm font-medium text-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className={cn(
+          'sr-only z-50 rounded-full bg-card px-4 py-2 text-sm font-medium text-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3',
+          focusRing,
+        )}
       >
         ข้ามไปยังเนื้อหา
       </a>
 
       <header className="relative z-20">
-        <div className="mx-auto flex h-20 w-full max-w-[1200px] items-center justify-between gap-4 px-6">
+        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-2 px-4 sm:h-20 sm:gap-4 sm:px-6">
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2.5 rounded-full font-display text-2xl font-bold tracking-tight text-foreground"
+            className={cn(
+              'flex shrink-0 items-center gap-2 rounded-full font-display text-xl font-bold tracking-tight whitespace-nowrap text-foreground sm:gap-2.5 sm:text-2xl',
+              focusRing,
+            )}
             aria-label="หน้าหลัก Ebbflow"
           >
-            <BrandMark className="h-4 w-6" />
+            <BrandMark className="h-4 w-6 shrink-0" />
             <span>ebbflow</span>
           </Link>
 
-          <nav aria-label="เมนูหลัก" className="flex items-center gap-1 sm:gap-2">
+          <nav aria-label="เมนูหลัก" className="hidden items-center gap-1 md:flex lg:gap-2">
             <Link
               to="/#how-it-works"
-              className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground md:inline-flex"
+              onClick={() => handleSectionLinkClick('#how-it-works')}
+              className={cn(
+                'inline-flex rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-foreground/80 transition-colors hover:text-foreground',
+                focusRing,
+              )}
             >
               วิธีใช้งาน
             </Link>
@@ -93,27 +160,104 @@ export function MarketingLayout() {
             </NavLink>
             <Link
               to="/#pricing"
-              className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground md:inline-flex"
+              onClick={() => handleSectionLinkClick('#pricing')}
+              className={cn(
+                'inline-flex rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-foreground/80 transition-colors hover:text-foreground',
+                focusRing,
+              )}
             >
               ราคา
             </Link>
             <Link
               to="/#faq"
-              className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground lg:inline-flex"
+              onClick={() => handleSectionLinkClick('#faq')}
+              className={cn(
+                'inline-flex rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-foreground/80 transition-colors hover:text-foreground',
+                focusRing,
+              )}
             >
               คำถามที่พบบ่อย
             </Link>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <button
+              ref={toggleRef}
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls={menuId}
+              onClick={() => setOpenedKey(menuOpen ? null : key)}
+              className={cn(
+                'inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card/85 px-3 text-sm font-medium whitespace-nowrap text-foreground transition-colors hover:bg-secondary md:hidden',
+                focusRing,
+              )}
+            >
+              {menuOpen ? (
+                <X className="size-4" aria-hidden="true" />
+              ) : (
+                <Menu className="size-4" aria-hidden="true" />
+              )}
+              <span>เมนู</span>
+              <span className="sr-only"> นำทาง</span>
+            </button>
             <Link
               to="/app"
-              className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              className={cn(
+                'inline-flex items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-semibold whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-90 sm:px-5 sm:py-2.5',
+                focusRing,
+              )}
             >
               เปิดแอป
             </Link>
           </div>
         </div>
+
+        {menuOpen && (
+          <nav
+            id={menuId}
+            aria-label="เมนูหลักบนมือถือ"
+            className="border-y border-border bg-card/95 px-4 py-3 shadow-sm backdrop-blur md:hidden"
+          >
+            <ul className="mx-auto flex max-w-[1200px] flex-col gap-1">
+              <li>
+                <Link
+                  to="/#how-it-works"
+                  onClick={() => handleSectionLinkClick('#how-it-works')}
+                  className={mobileNavLinkClass({ isActive: false })}
+                >
+                  วิธีใช้งาน
+                </Link>
+              </li>
+              <li>
+                <NavLink
+                  to="/how-fsrs-works"
+                  onClick={() => setOpenedKey(null)}
+                  className={mobileNavLinkClass}
+                >
+                  การทำงานของ FSRS
+                </NavLink>
+              </li>
+              <li>
+                <Link
+                  to="/#pricing"
+                  onClick={() => handleSectionLinkClick('#pricing')}
+                  className={mobileNavLinkClass({ isActive: false })}
+                >
+                  ราคา
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/#faq"
+                  onClick={() => handleSectionLinkClick('#faq')}
+                  className={mobileNavLinkClass({ isActive: false })}
+                >
+                  คำถามที่พบบ่อย
+                </Link>
+              </li>
+            </ul>
+          </nav>
+        )}
       </header>
 
       <main id="main" className="flex flex-1 flex-col">
