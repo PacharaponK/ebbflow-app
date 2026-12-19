@@ -119,6 +119,18 @@ describe('storing images', () => {
     expect(await db.media.count()).toBe(0)
   })
 
+  it('takes phone photos that come without a type, and explains ones it cannot open', async () => {
+    const name = await storeImage(
+      file([new Uint8Array([255, 216, 255, 1, 2])], 'IMG_0042.JPG', ''),
+    )
+    expect(name).toMatch(/^[0-9a-f]{32}\.jpg$/)
+    expect(await db.media.get(name)).toMatchObject({ mime: 'image/jpeg' })
+    // A HEIC photo is redrawn as JPEG where the browser can open it; here it cannot.
+    await expect(storeImage(file(['x'], 'IMG_0043.HEIC', 'image/heic'))).rejects.toThrow(
+      'เปิดรูปนี้ไม่ได้',
+    )
+  })
+
   it('saves an image-only side and shows it on the card', async () => {
     const name = await storeImage(PNG())
     const deck = await createDeck({ name: 'Anatomy' })
@@ -158,5 +170,29 @@ describe('storing images', () => {
     expect(payload.media).toEqual([
       { name: used, mime: 'image/png', data: btoa('\x89PNG\x01\x02\x03') },
     ])
+  })
+})
+
+describe('storing sounds from a phone', () => {
+  it('uses the type when the name has no extension', async () => {
+    const name = await storeSound(file(['rec'], '1000012345', 'audio/x-m4a'))
+    expect(name).toMatch(/^[0-9a-f]{32}\.m4a$/)
+    expect(await db.media.get(name)).toMatchObject({ mime: 'audio/mp4' })
+    expect(await storeSound(file(['webm'], 'voice', 'audio/webm;codecs=opus'))).toMatch(
+      /\.webm$/,
+    )
+  })
+
+  it('trusts a sound extension over an odd type', async () => {
+    expect(await storeSound(file(['m4a'], 'Recording.m4a', 'video/mp4'))).toMatch(
+      /\.m4a$/,
+    )
+    expect(await storeSound(file(['ogg'], 'note.opus', ''))).toMatch(/\.opus$/)
+  })
+
+  it('still refuses what is not a sound', async () => {
+    await expect(storeSound(file(['x'], 'clip', 'video/mp4'))).rejects.toThrow(/เสียง/)
+    await expect(storeSound(file(['x'], 'a.mp3', 'text/plain'))).rejects.toThrow(/เสียง/)
+    await expect(storeSound(file([], 'empty.mp3', 'audio/mpeg'))).rejects.toThrow(/เสียง/)
   })
 })

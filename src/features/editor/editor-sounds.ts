@@ -1,6 +1,7 @@
 import { Node, type Editor } from '@tiptap/react'
 import { isSoundName, playSounds, SOUND_REF, storeSound } from '@/lib/media'
 import { toast } from '@/lib/toast'
+import { pickFiles } from './pick-files'
 
 // Parse references in text nodes only, leaving attributes and stored Anki HTML intact.
 export function soundMarkup(value: string) {
@@ -57,12 +58,11 @@ export const StoredSound = Node.create({
     },
 })
 
+/** Sound types for the picker: extensions too, for phone files that report no type. */
+const SOUND_ACCEPT = 'audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.webm'
+
 export function pickSound(editor: Editor) {
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = 'audio/*'
-  input.addEventListener('change', async () => {
-    const file = input.files?.[0]
+  pickFiles(SOUND_ACCEPT, false, async ([file]) => {
     if (!file) return
     try {
       const name = await storeSound(file)
@@ -72,5 +72,4 @@ export function pickSound(editor: Editor) {
       toast.error(error instanceof Error ? error.message : 'เพิ่มเสียงไม่สำเร็จ')
     }
   })
-  input.click()
 }

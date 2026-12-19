@@ -162,16 +162,57 @@ export function getMediaUrl(
   return pending
 }
 
+/**
+ * The extension a sound type gets, for files without a usable extension: phones often
+ * name a picked file by number only ("1000012345"), and report types like `audio/x-m4a`.
+ */
+const SOUND_TYPE_EXTENSIONS: Record<string, string> = {
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/ogg': 'ogg',
+  'application/ogg': 'ogg',
+  'audio/opus': 'opus',
+  'audio/wav': 'wav',
+  'audio/wave': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/vnd.wave': 'wav',
+  'audio/mp4': 'm4a',
+  'audio/m4a': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/mp4a-latm': 'm4a',
+  'audio/aac': 'aac',
+  'audio/x-aac': 'aac',
+  'audio/aacp': 'aac',
+  'audio/flac': 'flac',
+  'audio/x-flac': 'flac',
+  'audio/webm': 'webm',
+}
+
+/** A file's extension, lower case, or '' when its name has none. */
+function extensionOf(file: Blob): string {
+  const name = 'name' in file && typeof file.name === 'string' ? file.name : ''
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+}
+
+/** A blob's type without parameters (`audio/webm;codecs=opus` → `audio/webm`). */
+function baseType(file: Blob): string {
+  return file.type.split(';')[0]!.trim().toLowerCase()
+}
+
 export async function storeSound(file: File, database: EbbflowDB = db) {
-  const ext = file.name.split('.').at(-1)?.toLowerCase() ?? ''
+  const fromName = extensionOf(file)
+  const ext = AUDIO_MIME[fromName]
+    ? fromName
+    : (SOUND_TYPE_EXTENSIONS[baseType(file)] ?? '')
   const mime = AUDIO_MIME[ext]
   if (
-    !isSoundName('sound.' + ext) ||
     !mime ||
+    !isSoundName('sound.' + ext) ||
     !file.size ||
-    (file.type && !file.type.startsWith('audio/'))
+    /^(image|text)\//.test(file.type)
   )
-    throw new Error('เลือกรูปแบบเสียงที่รองรับ เช่น MP3, WAV หรือ OGG')
+    throw new Error('เลือกรูปแบบเสียงที่รองรับ เช่น MP3, M4A, WAV หรือ OGG')
   if (file.size > MAX_SOUND_BYTES) throw new Error('ไฟล์เสียงใหญ่เกิน 10 MB')
   const name = (await sha256Hex(file)).slice(0, 32) + '.' + ext
   await database.media.put({ id: name, name, mime, blob: file.slice(0, file.size, mime) })
@@ -211,53 +252,139 @@ async function sha256Hex(blob: Blob): Promise<string> {
     .join('')
 }
 
-/**
- * Scales a large JPEG or PNG down to `MAX_DIMENSION`. Other types (GIFs may be animated,
- * SVGs have no pixels) and browsers without image decoding keep the original.
- */
-async function shrinkImage(blob: Blob): Promise<Blob> {
-  if (blob.type !== 'image/jpeg' && blob.type !== 'image/png') return blob
-  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined')
-    return blob
+/** Image types by extension, for files that come without a type. */
+const EXTENSION_IMAGE_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  svg: 'image/svg+xml',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  bmp: 'image/bmp',
+}
 
-  const bitmap = await createImageBitmap(blob)
+/** A decoded image, ready to draw on a canvas; `close` frees it. */
+interface DecodedImage {
+  source: CanvasImageSource
+  width: number
+  height: number
+  close: () => void
+}
+
+/**
+ * Decodes an image, or returns null when the browser cannot. `createImageBitmap` comes
+ * first; an `<img>` is the fallback, for phones where that fails on a large photo.
+ */
+async function decodeImage(blob: Blob): Promise<DecodedImage | null> {
+  if (typeof document === 'undefined') return null
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(blob)
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        close: () => bitmap.close(),
+      }
+    } catch {
+      // Try the <img> below.
+    }
+  }
+  if (typeof Image === 'undefined' || typeof URL.createObjectURL !== 'function')
+    return null
+  const image = new Image()
+  if (typeof image.decode !== 'function') return null
+  const url = URL.createObjectURL(blob)
   try {
-    const scale = MAX_DIMENSION / Math.max(bitmap.width, bitmap.height)
-    if (scale >= 1) return blob
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bitmap.width * scale)
-    canvas.height = Math.round(bitmap.height * scale)
-    const context = canvas.getContext('2d')
-    if (!context) return blob
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    const smaller = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, blob.type, 0.85),
-    )
-    return smaller && smaller.size < blob.size ? smaller : blob
-  } finally {
-    bitmap.close()
+    image.src = url
+    await image.decode()
+    return {
+      source: image,
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+      close: () => URL.revokeObjectURL(url),
+    }
+  } catch {
+    URL.revokeObjectURL(url)
+    return null
   }
 }
 
 /**
+ * Draws the image again as `type`, at most `MAX_DIMENSION` pixels on its longer side.
+ * With `onlyIfLarger`, an image already small enough is left alone. Null when the image
+ * cannot be decoded or drawn (or was small enough).
+ */
+async function redrawImage(
+  blob: Blob,
+  type: string,
+  onlyIfLarger: boolean,
+): Promise<Blob | null> {
+  const image = await decodeImage(blob)
+  if (!image) return null
+  try {
+    if (!image.width || !image.height) return null
+    const scale = Math.min(1, MAX_DIMENSION / Math.max(image.width, image.height))
+    if (onlyIfLarger && scale >= 1) return null
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(image.width * scale)
+    canvas.height = Math.round(image.height * scale)
+    const context = canvas.getContext('2d')
+    if (!context) return null
+    if (type === 'image/jpeg') {
+      // JPEG has no transparency: give see-through parts a white background, not black.
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+    }
+    context.drawImage(image.source, 0, 0, canvas.width, canvas.height)
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85))
+  } catch {
+    return null
+  } finally {
+    image.close()
+  }
+}
+
+/**
+ * Scales a large JPEG or PNG down to `MAX_DIMENSION`. Other types (GIFs may be animated,
+ * SVGs have no pixels) and images the browser cannot redraw keep the original.
+ */
+async function shrinkImage(blob: Blob): Promise<Blob> {
+  if (blob.type !== 'image/jpeg' && blob.type !== 'image/png') return blob
+  const smaller = await redrawImage(blob, blob.type, true)
+  return smaller && smaller.size < blob.size ? smaller : blob
+}
+
+/**
  * Stores an image file and returns the name to put in `src`. Throws a message for the user
- * when the file is not a supported image or is too large.
+ * when the file is not a supported image or is too large. Phone photos in other types
+ * (HEIC, BMP) are turned into JPEG when the browser can open them.
  */
 export async function storeImage(file: Blob, database: EbbflowDB = db): Promise<string> {
-  const extension = IMAGE_TYPES[file.type]
-  if (!extension) {
+  const type = baseType(file) || (EXTENSION_IMAGE_TYPES[extensionOf(file)] ?? '')
+  if (!type.startsWith('image/')) {
     throw new Error('รองรับเฉพาะไฟล์รูปภาพ PNG, JPG, GIF, WebP, AVIF และ SVG')
   }
   if (file.size > MAX_INPUT_BYTES) {
     throw new Error('รูปภาพใหญ่เกิน 20 MB')
   }
 
-  const blob = await shrinkImage(file)
+  let blob: Blob
+  if (IMAGE_TYPES[type]) {
+    blob = await shrinkImage(file.type === type ? file : file.slice(0, file.size, type))
+  } else {
+    const jpeg = await redrawImage(file, 'image/jpeg', false)
+    if (!jpeg) throw new Error('เปิดรูปนี้ไม่ได้ ลองเลือกรูปแบบ JPG หรือ PNG')
+    blob = jpeg
+  }
   if (blob.size > MAX_STORED_BYTES) {
     throw new Error('รูปภาพใหญ่เกิน 5 MB ลองย่อขนาดก่อนแล้วใส่ใหม่')
   }
 
-  const name = `${(await sha256Hex(blob)).slice(0, 32)}.${extension}`
+  const name = `${(await sha256Hex(blob)).slice(0, 32)}.${IMAGE_TYPES[blob.type]}`
   if (!(await database.media.get(name))) {
     await database.media.put({ id: name, name, blob, mime: blob.type })
   }

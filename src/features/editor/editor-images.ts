@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { type Editor, Extension } from '@tiptap/react'
 import { getMediaUrl, isMediaName, storeImage } from '@/lib/media'
 import { toast } from '@/lib/toast'
+import { pickFiles } from './pick-files'
 
 /**
  * Images in the editor. The document (and `getHTML()`) keeps `<img src="name.png">`, the
@@ -69,14 +70,8 @@ export async function insertImages(
 
 /** Opens the file picker and inserts the chosen images at the cursor. */
 export function pickImages(editor: Editor): void {
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = 'image/png,image/jpeg,image/gif,image/webp,image/avif,image/svg+xml'
-  input.multiple = true
-  input.addEventListener('change', () => {
-    void insertImages(editor, [...(input.files ?? [])])
-  })
-  input.click()
+  // `image/*` opens the photo gallery on phones; iOS then hands over HEIC photos as JPEG.
+  pickFiles('image/*', true, (files) => void insertImages(editor, files))
 }
 
 /** Pasting or dropping image files stores them and inserts them where they land. */
