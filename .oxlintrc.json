@@ -28,7 +28,14 @@
       }
     ]
   },
-  "ignorePatterns": ["build", ".react-router", "dist", "coverage", "docs"],
+  "ignorePatterns": [
+    "build",
+    ".react-router",
+    "dist",
+    "coverage",
+    "docs",
+    ".agents/skills"
+  ],
   "overrides": [
     {
       "files": ["src/components/ui/**", "src/root.tsx", "src/routes/**"],
