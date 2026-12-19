@@ -40,6 +40,12 @@ describe('deck options page', () => {
     const skip = screen.getByRole('checkbox', { name: /ให้ FSRS ข้ามขั้นตอนที่เหลือได้/ })
     expect(skip).toBeChecked()
     await user.click(skip)
+    const shuffleReviews = screen.getByRole('checkbox', { name: 'สุ่มลำดับการ์ดทบทวน' })
+    expect(shuffleReviews).not.toBeChecked()
+    await user.click(shuffleReviews)
+    const shuffleNew = screen.getByRole('checkbox', { name: 'สุ่มลำดับการ์ดใหม่' })
+    expect(shuffleNew).not.toBeChecked()
+    await user.click(shuffleNew)
     const audio = screen.getByLabelText('เล่นเสียงอัตโนมัติเมื่อทบทวน')
     expect(audio).toBeChecked()
     await user.click(audio)
@@ -59,6 +65,8 @@ describe('deck options page', () => {
       desiredRetention: 0.88,
       autoplayAudio: false,
       allowModelOverride: false,
+      reviewCardOrder: 'random',
+      newCardOrder: 'random',
     })
     expect((await getDeck(other.id))?.configId).toBe(DEFAULT_CONFIG_ID)
     expect(await screen.findByText('สำรับนี้มีการตั้งค่าของตัวเอง')).toBeInTheDocument()
@@ -67,6 +75,8 @@ describe('deck options page', () => {
     expect(await screen.findByText('คืนค่าเริ่มต้นแล้ว')).toBeInTheDocument()
     // The form takes the reset values a moment after the message appears.
     await waitFor(() => expect(screen.getByLabelText('การ์ดใหม่ต่อวัน')).toHaveValue(20))
+    expect(screen.getByRole('checkbox', { name: 'สุ่มลำดับการ์ดทบทวน' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'สุ่มลำดับการ์ดใหม่' })).not.toBeChecked()
     expect((await getDeck(deck.id))?.configId).toBe(DEFAULT_CONFIG_ID)
   })
 

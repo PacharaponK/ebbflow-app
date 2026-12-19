@@ -12,7 +12,7 @@ import { listCardsInDecks, listTodayLogsInDecks } from '@/features/decks/deck-da
 import { subtreeIds } from '@/lib/deck-tree'
 import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
 import { getScheduler } from '@/scheduler/fsrs'
-import { buildQueue, type Queue } from '@/scheduler/queue'
+import { buildQueue, type Queue, type QueueOrder } from '@/scheduler/queue'
 import type { PreviewOutcome, Scheduler } from '@/scheduler/types'
 import { measure, timed, timedAsync } from '@/lib/perf'
 import { t } from '@/lib/i18n'
@@ -47,9 +47,11 @@ export interface ReviewSession {
   revealed: boolean
   sessionNow: number
   canUndo: boolean
+  shuffled: boolean
   reveal: () => void
   rate: (rating: Rating) => Promise<void>
   undo: () => Promise<void>
+  toggleShuffle: () => void
 }
 
 /** Loads a deck for review, together with the decks inside it. */
@@ -103,6 +105,8 @@ export function useReviewSession(deckId: ID): ReviewSession {
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([])
   /** After an undo, the restored card is shown next even if others would come first. */
   const [priorityId, setPriorityId] = useState<ID | null>(null)
+  /** Session-only shuffle override: null follows the deck's saved card-order options. */
+  const [shuffleOverride, setShuffleOverride] = useState<boolean | null>(null)
   const pendingSync = useRef(false)
   const busyRef = useRef(false)
   /** When the current card was shown; reset whenever the next card appears. */
@@ -135,6 +139,17 @@ export function useReviewSession(deckId: ID): ReviewSession {
     }
   }, [deckId])
 
+  const queueOrder = useMemo<QueueOrder>(() => {
+    if (shuffleOverride === true) return { new: 'random', review: 'random' }
+    if (shuffleOverride === false) return { new: 'sequential', review: 'due' }
+    return {
+      new: data?.config.newCardOrder,
+      review: data?.config.reviewCardOrder,
+    }
+  }, [data, shuffleOverride])
+
+  const shuffled = queueOrder.new === 'random' || queueOrder.review === 'random'
+
   const queue = useMemo(
     () =>
       data
@@ -143,11 +158,12 @@ export function useReviewSession(deckId: ID): ReviewSession {
               cards: data.cards,
               todayLogs: data.todayLogs,
               limits: data.config,
+              order: queueOrder,
               now: sessionNow,
             }),
           )
         : null,
-    [data, sessionNow],
+    [data, queueOrder, sessionNow],
   )
 
   const current = useMemo(() => {
@@ -298,6 +314,17 @@ export function useReviewSession(deckId: ID): ReviewSession {
     }
   }, [undoStack])
 
+  const toggleShuffle = useCallback(() => {
+    setShuffleOverride(!shuffled)
+    if (revealed && current) {
+      // Keep the flipped card on screen until rated; the next card follows the new order.
+      setPriorityId(current.id)
+    } else {
+      setPriorityId(null)
+      shownAtRef.current = Date.now()
+    }
+  }, [shuffled, revealed, current])
+
   return {
     data,
     error,
@@ -307,8 +334,10 @@ export function useReviewSession(deckId: ID): ReviewSession {
     revealed,
     sessionNow,
     canUndo: undoStack.length > 0,
+    shuffled,
     reveal,
     rate,
     undo,
+    toggleShuffle,
   }
 }

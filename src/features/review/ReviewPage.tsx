@@ -1,4 +1,4 @@
-import { ArrowLeft, Info, PartyPopper, Plus, Undo2 } from 'lucide-react'
+import { ArrowLeft, Info, PartyPopper, Plus, Shuffle, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { RichContent } from '@/components/RichContent'
@@ -132,7 +132,7 @@ export function ReviewPage() {
 function ReviewScreen({ deckId }: { deckId: string }) {
   const { t } = useT()
   const session = useReviewSession(deckId)
-  const { data, current, revealed, reveal, rate, undo, canUndo } = session
+  const { data, current, revealed, reveal, rate, undo, canUndo, toggleShuffle } = session
   const hasInteractedRef = useRef(false)
   const [infoOpen, setInfoOpen] = useState(false)
 
@@ -245,6 +245,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
             onRate={handleRate}
             onUndo={handleUndo}
             onInfo={() => setInfoOpen(true)}
+            onToggleShuffle={toggleShuffle}
           />
         )}
       </section>
@@ -263,6 +264,7 @@ function ReviewBody({
   onRate,
   onUndo,
   onInfo,
+  onToggleShuffle,
 }: {
   session: ReviewSession
   hasInteractedRef: React.RefObject<boolean>
@@ -270,9 +272,10 @@ function ReviewBody({
   onRate: (rating: Rating) => Promise<void>
   onUndo: () => Promise<void>
   onInfo: () => void
+  onToggleShuffle: () => void
 }) {
   const { t } = useT()
-  const { data, queue, current, previews, revealed, canUndo, error } = session
+  const { data, queue, current, previews, revealed, canUndo, shuffled, error } = session
   if (!data || !queue) return null
   const { deck } = data
   const modKey = modKeyLabel()
@@ -297,6 +300,33 @@ function ReviewBody({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DueCounts counts={queue.counts} />
+          {current && (
+            <button
+              type="button"
+              className={cn(
+                ghostButton,
+                'max-sm:px-2.5',
+                shuffled &&
+                  'bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground',
+              )}
+              aria-pressed={shuffled}
+              onClick={onToggleShuffle}
+              title={
+                shuffled
+                  ? t(
+                      'ปิดการสุ่มคิวสำหรับรอบนี้ (การ์ดที่กำลังเรียนยังมาก่อนตาม FSRS)',
+                      'Turn off shuffle for this session (due learning cards still come first)',
+                    )
+                  : t(
+                      'สุ่มลำดับคิวสำหรับรอบนี้ (การ์ดที่กำลังเรียนยังมาก่อนตาม FSRS)',
+                      'Shuffle queue for this session (due learning cards still come first)',
+                    )
+              }
+            >
+              <Shuffle className="size-4" aria-hidden="true" />
+              <span className="max-sm:sr-only">{t('สุ่มคิว', 'Shuffle')}</span>
+            </button>
+          )}
           {current && (
             <button
               type="button"

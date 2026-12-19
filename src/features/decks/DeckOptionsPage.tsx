@@ -147,6 +147,8 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
   const ids = {
     newPerDay: useId(),
     reviewsPerDay: useId(),
+    shuffleReviews: useId(),
+    shuffleNew: useId(),
     retention: useId(),
     learningSteps: useId(),
     relearningSteps: useId(),
@@ -155,6 +157,10 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
   }
   const [newPerDay, setNewPerDay] = useState(String(config.newPerDay))
   const [reviewsPerDay, setReviewsPerDay] = useState(String(config.reviewsPerDay))
+  const [shuffleReviews, setShuffleReviews] = useState(
+    config.reviewCardOrder === 'random',
+  )
+  const [shuffleNew, setShuffleNew] = useState(config.newCardOrder === 'random')
   const [retention, setRetention] = useState(Math.round(config.desiredRetention * 100))
   const [learningSteps, setLearningSteps] = useState(formatSteps(config.learningSteps))
   const [relearningSteps, setRelearningSteps] = useState(
@@ -208,6 +214,8 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
       relearningSteps: parseSteps(relearningSteps),
       autoplayAudio,
       allowModelOverride: skipSteps,
+      reviewCardOrder: shuffleReviews ? ('random' as const) : ('due' as const),
+      newCardOrder: shuffleNew ? ('random' as const) : ('sequential' as const),
     }
     const stepsError = t(
       'ใช้ตัวเลขตามด้วย m, h หรือ d คั่นด้วยช่องว่าง เช่น 1m 10m',
@@ -323,6 +331,54 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
             aria-invalid={invalid('reviewsPerDay')}
           />
         </Field>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-5">
+        <legend className="mb-4 font-display text-xl font-bold tracking-tight">
+          {t('ลำดับการ์ด', 'Card order')}
+        </legend>
+        <div className="flex flex-col gap-1.5">
+          <label className="flex items-start gap-2.5 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={shuffleReviews}
+              onChange={(e) => setShuffleReviews(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+              aria-describedby={`${ids.shuffleReviews}-hint`}
+            />
+            {t('สุ่มลำดับการ์ดทบทวน', 'Shuffle review cards')}
+          </label>
+          <p
+            id={`${ids.shuffleReviews}-hint`}
+            className="pl-6.5 text-sm text-muted-foreground"
+          >
+            {t(
+              'สุ่มลำดับการ์ดที่ถึงกำหนดทบทวนในแต่ละวันเพื่อลดการจำตามลำดับเดิม และนิ่งตลอดวันนั้น การ์ดที่เพิ่งกด "อีกครั้ง" จะยังมาก่อนตามจังหวะ FSRS',
+              'Randomize due review cards each day (stable throughout the day) to avoid position cues. Due learning and relearning cards still come first to preserve FSRS timing.',
+            )}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="flex items-start gap-2.5 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={shuffleNew}
+              onChange={(e) => setShuffleNew(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+              aria-describedby={`${ids.shuffleNew}-hint`}
+            />
+            {t('สุ่มลำดับการ์ดใหม่', 'Shuffle new cards')}
+          </label>
+          <p
+            id={`${ids.shuffleNew}-hint`}
+            className="pl-6.5 text-sm text-muted-foreground"
+          >
+            {t(
+              'สุ่มเลือกการ์ดที่ยังไม่เคยเรียนจากทั้งสำรับ เหมาะกับสำรับคำศัพท์หรือคลังข้อสอบขนาดใหญ่ (ปิดไว้สำหรับสำรับที่เรียงตามบทเรียน)',
+              'Pick unseen cards in random order across the deck. Helpful for large vocabulary or question banks; keep off for lesson-ordered decks.',
+            )}
+          </p>
+        </div>
       </fieldset>
 
       <fieldset className="flex flex-col gap-5">
