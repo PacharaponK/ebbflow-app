@@ -32,7 +32,7 @@ import {
 } from '@/features/app-shell/styles'
 import { type DeckOverview, loadDeckOverview } from './deck-data'
 import { DueCounts } from './DueCounts'
-import { getTutorialDeck, installStarterDeck } from './starter-decks'
+import { getTutorialDeck, installStarterDeck } from './tutorial-deck'
 import { timedAsync } from '@/lib/perf'
 
 const COLLAPSED_KEY = 'ebbflow.collapsed-decks'

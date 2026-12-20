@@ -1,0 +1,490 @@
+import type { CreateDeckNoteInput } from '@/db/repositories'
+import type { Locale } from '@/lib/i18n'
+
+/** Notes for the four original non-tutorial sample decks, loaded on demand. */
+export const CORE_STARTER_NOTES: Record<
+  string,
+  Record<Locale, readonly CreateDeckNoteInput[]>
+> = {
+  'jlpt-n5-basics': {
+    th: [
+      {
+        type: 'basic-reversed',
+        front: '食べる (たべる)',
+        back: 'กิน, รับประทาน',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '飲む (のむ)',
+        back: 'ดื่ม',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '行く (いく)',
+        back: 'ไป',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '見る (みる)',
+        back: 'ดู, มอง',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '読む (よむ)',
+        back: 'อ่าน',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '書く (かく)',
+        back: 'เขียน',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '学校 (がっこう)',
+        back: 'โรงเรียน',
+        tags: ['jlpt-n5', 'noun'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '時間 (じかん)',
+        back: 'เวลา',
+        tags: ['jlpt-n5', 'noun'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '友達 (ともだち)',
+        back: 'เพื่อน',
+        tags: ['jlpt-n5', 'noun'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '新しい (あたらしい)',
+        back: 'ใหม่',
+        tags: ['jlpt-n5', 'adjective'],
+      },
+    ],
+    en: [
+      {
+        type: 'basic-reversed',
+        front: '食べる (たべる)',
+        back: 'to eat',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '飲む (のむ)',
+        back: 'to drink',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '行く (いく)',
+        back: 'to go',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '見る (みる)',
+        back: 'to see, to watch',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '読む (よむ)',
+        back: 'to read',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '書く (かく)',
+        back: 'to write',
+        tags: ['jlpt-n5', 'verb'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '学校 (がっこう)',
+        back: 'school',
+        tags: ['jlpt-n5', 'noun'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '時間 (じかん)',
+        back: 'time',
+        tags: ['jlpt-n5', 'noun'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '友達 (ともだち)',
+        back: 'friend',
+        tags: ['jlpt-n5', 'noun'],
+      },
+      {
+        type: 'basic-reversed',
+        front: '新しい (あたらしい)',
+        back: 'new',
+        tags: ['jlpt-n5', 'adjective'],
+      },
+    ],
+  },
+  'academic-english-vocab': {
+    th: [
+      {
+        type: 'basic',
+        front: 'Ubiquitous (adj.)',
+        back: 'มีอยู่ทั่วไปทุกหนทุกแห่ง',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Mitigate (v.)',
+        back: 'บรรเทา, ลดความรุนแรงของปัญหาหรือผลกระทบ',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Empirical (adj.)',
+        back: 'เชิงประจักษ์ — อิงจากการสังเกตและการทดลองจริง',
+        tags: ['academic', 'research'],
+      },
+      {
+        type: 'basic',
+        front: 'Ambiguous (adj.)',
+        back: 'กำกวม, ตีความได้หลายความหมาย',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Corroborate (v.)',
+        back: 'ยืนยันหรือสนับสนุนด้วยหลักฐานเพิ่มเติม',
+        tags: ['academic', 'research'],
+      },
+      {
+        type: 'basic',
+        front: 'Discrepancy (n.)',
+        back: 'ความคลาดเคลื่อน, ความไม่สอดคล้องกันของข้อมูล',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Pragmatic (adj.)',
+        back: 'เน้นผลลัพธ์และการใช้งานจริงมากกว่าทฤษฎีล้วน',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Synthesize (v.)',
+        back: 'สังเคราะห์, รวมแนวคิดหรือข้อมูลหลายส่วนเข้าด้วยกัน',
+        tags: ['academic', 'research'],
+      },
+      {
+        type: 'basic',
+        front: 'Prevalent (adj.)',
+        back: 'แพร่หลาย, พบเห็นได้ทั่วไปในวงกว้าง',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Inherent (adj.)',
+        back: 'ติดตัวมาแต่เดิม, เป็นธรรมชาติของสิ่งนั้นเอง',
+        tags: ['academic', 'ielts'],
+      },
+    ],
+    en: [
+      {
+        type: 'basic',
+        front: 'Ubiquitous (adj.)',
+        back: 'Present, appearing, or found everywhere',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Mitigate (v.)',
+        back: 'To make less severe, serious, or painful',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Empirical (adj.)',
+        back: 'Based on observation and experiment rather than theory alone',
+        tags: ['academic', 'research'],
+      },
+      {
+        type: 'basic',
+        front: 'Ambiguous (adj.)',
+        back: 'Open to more than one interpretation; unclear',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Corroborate (v.)',
+        back: 'To confirm or support a statement or finding with evidence',
+        tags: ['academic', 'research'],
+      },
+      {
+        type: 'basic',
+        front: 'Discrepancy (n.)',
+        back: 'An unexpected difference or inconsistency between facts',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Pragmatic (adj.)',
+        back: 'Dealing with things sensibly and realistically based on practical considerations',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Synthesize (v.)',
+        back: 'To combine separate ideas or information into a coherent whole',
+        tags: ['academic', 'research'],
+      },
+      {
+        type: 'basic',
+        front: 'Prevalent (adj.)',
+        back: 'Widespread in a particular area or at a particular time',
+        tags: ['academic', 'ielts'],
+      },
+      {
+        type: 'basic',
+        front: 'Inherent (adj.)',
+        back: 'Existing in something as a permanent, essential attribute',
+        tags: ['academic', 'ielts'],
+      },
+    ],
+  },
+  'medical-anatomy-vocab': {
+    th: [
+      {
+        type: 'basic',
+        front: 'Anterior vs. Posterior',
+        back: 'Anterior = ด้านหน้า (Ventral) / Posterior = ด้านหลัง (Dorsal)',
+        tags: ['anatomy', 'directional'],
+      },
+      {
+        type: 'basic',
+        front: 'Proximal vs. Distal',
+        back: 'Proximal = ใกล้จุดเริ่มต้นของรยางค์มากกว่า / Distal = ไกลจุดเริ่มต้นมากกว่า',
+        tags: ['anatomy', 'directional'],
+      },
+      {
+        type: 'basic',
+        front: 'CN VII (Facial nerve) ออกจากกะโหลกศีรษะผ่านช่องใด?',
+        back: 'Stylomastoid foramen — ควบคุมกล้ามเนื้อแสดงสีหน้าและการรับรส 2/3 หน้าของลิ้น',
+        tags: ['neuroanatomy', 'cranial-nerve'],
+      },
+      {
+        type: 'basic',
+        front: 'CN X (Vagus nerve) มีบทบาทหลักอย่างไร?',
+        back: 'เส้นประสาทสมองคู่ที่ 10 — ควบคุมระบบพาราซิมพาเทติกไปยังหัวใจ ปอด และทางเดินอาหาร',
+        tags: ['neuroanatomy', 'cranial-nerve'],
+      },
+      {
+        type: 'basic',
+        front: 'SA Node (Sinoatrial node) อยู่ที่ใดและทำหน้าที่อะไร?',
+        back: 'ผนังหัวใจห้องบนขวา (Right atrium) — ทำหน้าที่เป็นตัวกำหนดจังหวะการเต้นหัวใจหลัก (Pacemaker)',
+        tags: ['cardiology'],
+      },
+      {
+        type: 'basic',
+        front: 'Homeostasis หมายถึงอะไร?',
+        back: 'การรักษาสมดุลของสภาพแวดล้อมภายในร่างกาย เช่น อุณหภูมิ ค่า pH และระดับน้ำตาล',
+        tags: ['physiology'],
+      },
+      {
+        type: 'basic',
+        front: 'Tachycardia กับ Bradycardia ต่างกันอย่างไร?',
+        back: 'Tachycardia = หัวใจเต้นเร็วกว่าปกติ (>100 ครั้ง/นาที) / Bradycardia = ช้ากว่าปกติ (<60 ครั้ง/นาที)',
+        tags: ['cardiology', 'terminology'],
+      },
+      {
+        type: 'basic',
+        front: 'Dyspnea หมายถึงอาการใด?',
+        back: 'อาการหายใจลำบาก หรือรู้สึกเหนื่อยหอบ',
+        tags: ['terminology'],
+      },
+      {
+        type: 'basic',
+        front: 'Nephron คืออะไร?',
+        back: 'หน่วยทำงานพื้นฐานของไต ทำหน้าที่กรองเลือด ดูดกลับ และขับของเสียออกเป็นปัสสาวะ',
+        tags: ['renal', 'anatomy'],
+      },
+      {
+        type: 'basic',
+        front: 'Mitral (Bicuspid) valve กั้นระหว่างห้องใดของหัวใจ?',
+        back: 'กั้นระหว่างหัวใจห้องบนซ้าย (Left atrium) และหัวใจห้องล่างซ้าย (Left ventricle)',
+        tags: ['cardiology', 'anatomy'],
+      },
+    ],
+    en: [
+      {
+        type: 'basic',
+        front: 'Anterior vs. Posterior',
+        back: 'Anterior = toward the front (ventral) / Posterior = toward the back (dorsal)',
+        tags: ['anatomy', 'directional'],
+      },
+      {
+        type: 'basic',
+        front: 'Proximal vs. Distal',
+        back: 'Proximal = closer to the point of attachment / Distal = farther from the point of attachment',
+        tags: ['anatomy', 'directional'],
+      },
+      {
+        type: 'basic',
+        front: 'Through which foramen does CN VII (Facial nerve) exit the skull?',
+        back: 'Stylomastoid foramen — controls muscles of facial expression and taste to the anterior 2/3 of the tongue',
+        tags: ['neuroanatomy', 'cranial-nerve'],
+      },
+      {
+        type: 'basic',
+        front: 'What is the main role of CN X (Vagus nerve)?',
+        back: 'Cranial nerve X — provides primary parasympathetic innervation to the heart, lungs, and digestive tract',
+        tags: ['neuroanatomy', 'cranial-nerve'],
+      },
+      {
+        type: 'basic',
+        front: 'Where is the SA Node (Sinoatrial node) located and what does it do?',
+        back: 'Upper wall of the right atrium — serves as the heart’s primary natural pacemaker',
+        tags: ['cardiology'],
+      },
+      {
+        type: 'basic',
+        front: 'What is homeostasis?',
+        back: 'Maintenance of a stable internal environment such as body temperature, pH, and blood glucose',
+        tags: ['physiology'],
+      },
+      {
+        type: 'basic',
+        front: 'How do tachycardia and bradycardia differ?',
+        back: 'Tachycardia = abnormally fast heart rate (>100 bpm) / Bradycardia = abnormally slow heart rate (<60 bpm)',
+        tags: ['cardiology', 'terminology'],
+      },
+      {
+        type: 'basic',
+        front: 'What does dyspnea mean?',
+        back: 'Difficult or laboured breathing; shortness of breath',
+        tags: ['terminology'],
+      },
+      {
+        type: 'basic',
+        front: 'What is a nephron?',
+        back: 'The basic functional unit of the kidney that filters blood, reabsorbs essentials, and produces urine',
+        tags: ['renal', 'anatomy'],
+      },
+      {
+        type: 'basic',
+        front: 'Which heart chambers does the mitral (bicuspid) valve separate?',
+        back: 'The left atrium and the left ventricle',
+        tags: ['cardiology', 'anatomy'],
+      },
+    ],
+  },
+  'algorithms-data-structures': {
+    th: [
+      {
+        type: 'basic',
+        front: 'Time complexity ของ Binary Search ในอาร์เรย์ที่เรียงลำดับแล้วคือเท่าใด?',
+        back: 'O(log n) ในกรณีเฉลี่ยและกรณีแย่ที่สุด เพราะตัดขอบเขตการค้นหาลงครึ่งหนึ่งทุกรอบ',
+        tags: ['algorithms', 'search'],
+      },
+      {
+        type: 'basic',
+        front: 'Time complexity ของ Dijkstra เมื่อใช้ Binary Heap คือเท่าใด?',
+        back: 'O((V + E) log V) สำหรับกราฟที่น้ำหนักเส้นเชื่อมไม่ติดลบ',
+        tags: ['algorithms', 'graph'],
+      },
+      {
+        type: 'basic',
+        front: 'Hash Table มี Time complexity ของการค้นหาและแทรกข้อมูลเป็นเท่าใด?',
+        back: 'เฉลี่ย O(1) และกรณีแย่ที่สุด O(n) เมื่อเกิด Hash collision จำนวนมาก',
+        tags: ['data-structures'],
+      },
+      {
+        type: 'basic',
+        front: 'Stack กับ Queue แตกต่างกันที่หลักการลำดับข้อมูลอย่างไร?',
+        back: 'Stack ใช้ LIFO (เข้าหลังออกก่อน) ส่วน Queue ใช้ FIFO (เข้าก่อนออกก่อน)',
+        tags: ['data-structures'],
+      },
+      {
+        type: 'basic',
+        front: 'Merge Sort มี Time และ Space complexity เท่าใด?',
+        back: 'Time: O(n log n) ทุกกรณี (Best, Average, Worst) และ Space: O(n)',
+        tags: ['algorithms', 'sorting'],
+      },
+      {
+        type: 'basic',
+        front: 'การท่องต้นไม้แบบ BFS (Breadth-First Search) ใช้โครงสร้างข้อมูลใดช่วยจำลองคิว?',
+        back: 'Queue เพื่อเยี่ยมชมโหนดทีละระดับจากใกล้รากที่สุดออกไป',
+        tags: ['algorithms', 'graph'],
+      },
+      {
+        type: 'basic',
+        front: 'In-order traversal บน Binary Search Tree (BST) จะให้ลำดับค่าแบบใด?',
+        back: 'ให้ลำดับค่าที่เรียงจากน้อยไปมาก (Sorted ascending order)',
+        tags: ['data-structures', 'tree'],
+      },
+      {
+        type: 'basic',
+        front: 'Dynamic Programming ใช้แก้ปัญหาที่มีคุณสมบัติสำคัญ 2 ข้อใด?',
+        back: 'Optimal Substructure (ปัญหาย่อยดีที่สุด) และ Overlapping Subproblems (ปัญหาย่อยซ้ำซ้อน)',
+        tags: ['algorithms', 'dp'],
+      },
+    ],
+    en: [
+      {
+        type: 'basic',
+        front: 'What is the time complexity of Binary Search on a sorted array?',
+        back: 'O(log n) average and worst case, halving the search range each step',
+        tags: ['algorithms', 'search'],
+      },
+      {
+        type: 'basic',
+        front: "What is Dijkstra's time complexity using a binary heap?",
+        back: 'O((V + E) log V) for graphs with non-negative edge weights',
+        tags: ['algorithms', 'graph'],
+      },
+      {
+        type: 'basic',
+        front: 'What are the average and worst-case lookup complexities of a Hash Table?',
+        back: 'Average O(1); worst case O(n) under heavy hash collisions',
+        tags: ['data-structures'],
+      },
+      {
+        type: 'basic',
+        front: 'How do a Stack and a Queue differ in ordering?',
+        back: 'Stack is LIFO (Last In, First Out); Queue is FIFO (First In, First Out)',
+        tags: ['data-structures'],
+      },
+      {
+        type: 'basic',
+        front: 'What are the time and space complexities of Merge Sort?',
+        back: 'Time: O(n log n) in best, average, and worst cases; Space: O(n)',
+        tags: ['algorithms', 'sorting'],
+      },
+      {
+        type: 'basic',
+        front: 'Which data structure does Breadth-First Search (BFS) use?',
+        back: 'A Queue, to explore nodes level by level from the root',
+        tags: ['algorithms', 'graph'],
+      },
+      {
+        type: 'basic',
+        front:
+          'What order does an in-order traversal of a Binary Search Tree (BST) produce?',
+        back: 'Sorted ascending order',
+        tags: ['data-structures', 'tree'],
+      },
+      {
+        type: 'basic',
+        front: 'Which two properties make a problem suitable for Dynamic Programming?',
+        back: 'Optimal substructure and overlapping subproblems',
+        tags: ['algorithms', 'dp'],
+      },
+    ],
+  },
+}
