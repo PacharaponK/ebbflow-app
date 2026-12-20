@@ -131,10 +131,10 @@ export function AppLayout() {
       ) : (
         <aside
           aria-label={t('เมนูหลัก', 'Main navigation')}
-          className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col justify-between border-r border-border bg-rail/70 px-4 py-6 lg:flex"
+          className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col justify-between border-r border-border bg-rail/70 lg:flex"
         >
-          <div>
-            <div className="flex items-center justify-between gap-2 pb-7">
+          <div className="flex flex-col">
+            <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
               <Link
                 to={homePath}
                 className={cn(
@@ -162,7 +162,10 @@ export function AppLayout() {
               )}
             </div>
 
-            <nav aria-label={t('พื้นที่ทำงาน', 'Workspace')} className="flex flex-col gap-1">
+            <nav
+              aria-label={t('พื้นที่ทำงาน', 'Workspace')}
+              className="flex flex-col gap-1 px-4 py-4"
+            >
               <NavLink
                 to="/app"
                 end
@@ -262,7 +265,7 @@ export function AppLayout() {
             </nav>
           </div>
 
-          <div className="flex flex-col gap-0.5 border-t border-border pt-4">
+          <div className="flex flex-col gap-0.5 border-t border-border px-4 py-4">
             <div className="mb-1.5 flex items-center gap-1.5 px-3" aria-hidden="true">
               {ACCENT_DOTS.map((color) => (
                 <span
@@ -310,10 +313,10 @@ export function AppLayout() {
         {!isReviewRoute && (
           <section
             aria-label={t('การตั้งค่าการแสดงผล', 'Display settings')}
-            className="hidden items-center justify-end gap-2 px-6 pt-5 sm:px-10 lg:flex"
+            className="sticky top-0 z-20 hidden h-14 items-center justify-end gap-2 border-b border-border bg-rail/40 px-6 backdrop-blur-md sm:px-10 lg:flex"
           >
             <InstallAppButton />
-            <LanguageSwitcher mode="app" />
+            <LanguageSwitcher mode="app" variant="subtle" />
             <ThemeSwitcher value={theme} onChange={setTheme} />
           </section>
         )}

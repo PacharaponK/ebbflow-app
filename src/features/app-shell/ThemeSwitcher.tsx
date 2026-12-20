@@ -35,7 +35,7 @@ export function ThemeSwitcher({
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{t('ธีม', 'Theme')}</legend>
-      <div className="inline-flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5">
+      <div className="inline-flex items-center gap-0.5 rounded-full border border-border bg-background/80 p-0.5">
         {THEME_PREFERENCES.map((option) => {
           const Icon = ICONS[option]
           const label = labels[option]
@@ -50,7 +50,7 @@ export function ThemeSwitcher({
                 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap transition-colors',
                 focusRing,
                 active
-                  ? 'bg-primary text-primary-foreground'
+                  ? 'bg-card text-foreground shadow-2xs dark:bg-secondary'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >

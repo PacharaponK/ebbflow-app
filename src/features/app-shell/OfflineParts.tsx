@@ -35,7 +35,7 @@ export function InstallAppButton({ compact = false }: { compact?: boolean }) {
         'inline-flex items-center gap-1.5 rounded-full transition-colors',
         compact
           ? 'p-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground'
-          : 'border border-border bg-card px-3 py-1.5 text-xs leading-4 font-semibold whitespace-nowrap text-foreground hover:border-border-strong hover:bg-secondary',
+          : 'border border-border bg-background/80 px-3 py-1.5 text-xs leading-4 font-semibold whitespace-nowrap text-foreground hover:border-border-strong hover:bg-secondary',
         focusRing,
       )}
     >

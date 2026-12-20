@@ -11,12 +11,14 @@ const OPTIONS: { value: Locale; label: string }[] = [
   { value: 'en', label: 'EN' },
 ]
 
-function itemClass(active: boolean) {
+function itemClass(active: boolean, variant: 'default' | 'subtle') {
   return cn(
-    'inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs font-semibold transition-colors',
+    'inline-flex items-center justify-center rounded-full px-2.5 py-1 text-xs leading-4 font-semibold transition-colors',
     focusRing,
     active
-      ? 'bg-primary text-primary-foreground'
+      ? variant === 'subtle'
+        ? 'bg-card text-foreground shadow-2xs dark:bg-secondary'
+        : 'bg-primary text-primary-foreground'
       : 'text-muted-foreground hover:text-foreground',
   )
 }
@@ -29,16 +31,19 @@ function itemClass(active: boolean) {
  */
 export function LanguageSwitcher({
   mode = 'app',
+  variant = 'default',
   className,
 }: {
   mode?: 'app' | 'route'
+  variant?: 'default' | 'subtle'
   className?: string
 }) {
   const locale = useLocale()
   const { pathname, hash } = useLocation()
 
   const containerClass = cn(
-    'inline-grid min-w-0 grid-cols-2 rounded-full border border-border bg-card p-0.5',
+    'inline-grid min-w-0 grid-cols-2 rounded-full border border-border p-0.5',
+    variant === 'subtle' ? 'bg-background/80' : 'bg-card',
     className,
   )
 
@@ -57,7 +62,7 @@ export function LanguageSwitcher({
               aria-current={active ? 'page' : undefined}
               lang={option.value}
               onClick={() => setLocale(option.value)}
-              className={itemClass(active)}
+              className={itemClass(active, variant)}
             >
               {option.label}
             </Link>
@@ -83,7 +88,7 @@ export function LanguageSwitcher({
             onClick={() => {
               if (!active) setLocale(option.value)
             }}
-            className={itemClass(active)}
+            className={itemClass(active, variant)}
           >
             {option.label}
           </button>
