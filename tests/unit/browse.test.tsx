@@ -8,6 +8,7 @@ import { AppLayout } from '@/features/app-shell/AppLayout'
 import { BrowsePage } from '@/features/browse/BrowsePage'
 import { DeckDetailPage } from '@/features/editor/DeckDetailPage'
 import { clearToasts } from '@/lib/toast'
+import { chooseOption } from './select'
 
 function renderAt(path: string) {
   return render(
@@ -83,13 +84,13 @@ describe('card browser', () => {
     expect(search).toHaveValue('tag:animal')
     await waitFor(async () => expect(await cardNames()).toEqual(['cat', 'dog', 'แมว']))
 
-    await user.selectOptions(screen.getByLabelText('สำรับ'), 'Medicine')
+    await chooseOption(user, screen.getByLabelText('สำรับ'), 'Medicine')
     expect(await screen.findByText('ไม่พบการ์ดที่ตรงกับการค้นหา')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'ล้างการค้นหา' }))
     expect(search).toHaveValue('')
     await waitFor(async () => expect(await cardNames()).toHaveLength(4))
 
-    await user.selectOptions(screen.getByLabelText('สถานะ'), 'พักไว้')
+    await chooseOption(user, screen.getByLabelText('สถานะ'), 'พักไว้')
     expect(await screen.findByText('ไม่พบการ์ดที่ตรงกับการค้นหา')).toBeInTheDocument()
   })
 
@@ -123,7 +124,8 @@ describe('card browser', () => {
     expect(await screen.findByText('เลิกพักการ์ด 3 ใบแล้ว')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'ย้ายสำรับ' }))
-    await user.selectOptions(
+    await chooseOption(
+      user,
       screen.getByLabelText('ย้าย 2 โน้ต (รวม 3 การ์ด) ไปที่สำรับ'),
       'Medicine',
     )

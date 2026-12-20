@@ -46,3 +46,12 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   HTMLDialogElement.prototype.showModal = showModal
   HTMLDialogElement.prototype.close = closeDialog
 }
+
+// Radix dropdowns capture the pointer and scroll the chosen option into view; jsdom has
+// neither. Nothing needs to happen here.
+if (typeof Element !== 'undefined') {
+  Element.prototype.hasPointerCapture ??= () => false
+  Element.prototype.setPointerCapture ??= () => {}
+  Element.prototype.releasePointerCapture ??= () => {}
+  Element.prototype.scrollIntoView ??= () => {}
+}

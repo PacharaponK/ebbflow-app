@@ -58,6 +58,7 @@ import {
 import { buildDeckTree, displayDeckName, flattenTree } from '@/lib/deck-tree'
 import { intlLocale, type Locale, tx, useT } from '@/lib/i18n'
 import { timedAsync } from '@/lib/perf'
+import { Select } from '@/components/ui/select'
 
 const PAGE_SIZE = 100
 
@@ -288,54 +289,49 @@ export function BrowsePage() {
                 <label htmlFor={deckFilterId} className={labelClass}>
                   {t('สำรับ', 'Deck')}
                 </label>
-                <select
+                <Select
                   id={deckFilterId}
-                  className={fieldClass}
                   value={deck ? deckId : ''}
-                  onChange={(event) => update({ deck: event.target.value })}
-                >
-                  <option value="">{t('ทุกสำรับ', 'All decks')}</option>
-                  {orderedDecks.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {displayDeckName(item.name)}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(next) => update({ deck: next })}
+                  options={[
+                    { value: '', label: t('ทุกสำรับ', 'All decks') },
+                    ...orderedDecks.map((item) => ({
+                      value: item.id,
+                      label: displayDeckName(item.name),
+                    })),
+                  ]}
+                />
               </div>
               <div className="flex min-w-40 flex-1 flex-col gap-1">
                 <label htmlFor={statusFilterId} className={labelClass}>
                   {t('สถานะ', 'Status')}
                 </label>
-                <select
+                <Select
                   id={statusFilterId}
-                  className={fieldClass}
                   value={status ?? ''}
-                  onChange={(event) => update({ status: event.target.value })}
-                >
-                  <option value="">{t('ทุกสถานะ', 'All statuses')}</option>
-                  {CARD_STATUSES.map((item) => (
-                    <option key={item} value={item}>
-                      {statusLabels[item]}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(next) => update({ status: next })}
+                  options={[
+                    { value: '', label: t('ทุกสถานะ', 'All statuses') },
+                    ...CARD_STATUSES.map((item) => ({
+                      value: item,
+                      label: statusLabels[item],
+                    })),
+                  ]}
+                />
               </div>
               <div className="flex min-w-40 flex-1 flex-col gap-1">
                 <label htmlFor={sortId} className={labelClass}>
                   {t('เรียงตาม', 'Sort by')}
                 </label>
-                <select
+                <Select
                   id={sortId}
-                  className={fieldClass}
                   value={sort}
-                  onChange={(event) => update({ sort: event.target.value, dir: null })}
-                >
-                  {SORT_KEYS.map((item) => (
-                    <option key={item} value={item}>
-                      {sortLabels[item]}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(next) => update({ sort: next, dir: null })}
+                  options={SORT_KEYS.map((item) => ({
+                    value: item,
+                    label: sortLabels[item],
+                  }))}
+                />
               </div>
               <button
                 type="button"
@@ -461,7 +457,7 @@ export function BrowsePage() {
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-foreground">
                   <input
                     type="checkbox"
-                    className="size-5 accent-primary pointer-coarse:size-6"
+                    className="size-5 pointer-coarse:size-6"
                     checked={allSelected}
                     ref={(el) => {
                       if (el) el.indeterminate = selectedRows.length > 0 && !allSelected
@@ -662,7 +658,7 @@ function CardRow({
     >
       <input
         type="checkbox"
-        className="mt-1 size-5 shrink-0 cursor-pointer accent-primary pointer-coarse:size-6"
+        className="mt-1 size-5 shrink-0 cursor-pointer pointer-coarse:size-6"
         checked={selected}
         onChange={onToggle}
         aria-label={t(`เลือกการ์ด ${question}`, `Select card ${question}`)}
@@ -948,22 +944,16 @@ function BulkActions({
             <label htmlFor={moveId} className={labelClass}>
               {t(`ย้าย ${noteScope} ไปที่สำรับ`, `Move ${noteScope} to deck`)}
             </label>
-            <select
+            <Select
               id={moveId}
-              className={fieldClass}
               value={targetDeckId}
-              onChange={(event) => setTargetDeckId(event.target.value)}
-              required
-            >
-              <option value="" disabled>
-                {t('เลือกสำรับ', 'Choose a deck')}
-              </option>
-              {decks.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {displayDeckName(item.name)}
-                </option>
-              ))}
-            </select>
+              onValueChange={setTargetDeckId}
+              placeholder={t('เลือกสำรับ', 'Choose a deck')}
+              options={decks.map((item) => ({
+                value: item.id,
+                label: displayDeckName(item.name),
+              }))}
+            />
           </div>
           <button
             type="submit"

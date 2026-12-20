@@ -559,7 +559,8 @@ test.describe('UX-08 mobile card browser selection visibility', () => {
     // Filter changes keep active filter chips visible even after collapsing filters.
     const filterToggle = page.getByRole('button', { name: /^ตัวกรอง/ })
     await filterToggle.tap()
-    await page.getByLabel('สถานะ').selectOption('new')
+    await page.getByLabel('สถานะ').tap()
+    await page.getByRole('option', { name: 'ใหม่' }).tap()
     await filterToggle.tap()
     await expect(page.getByRole('button', { name: /สถานะ: ใหม่/ })).toBeVisible()
     await page.getByRole('button', { name: 'ล้างตัวกรอง' }).tap()

@@ -28,6 +28,7 @@ import {
 import { toast } from '@/lib/toast'
 import { FilePicker } from './FilePicker'
 import { describeResult, errorMessage } from './import-text'
+import { Select } from '@/components/ui/select'
 
 const PREVIEW_ROWS = 5
 
@@ -218,20 +219,20 @@ export function CsvImportSection() {
           </p>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5">
-              <span className={labelClass}>{t('ชนิดโน้ต', 'Note type')}</span>
-              <select
-                className={fieldClass}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`${headingId}-note-type`} className={labelClass}>
+                {t('ชนิดโน้ต', 'Note type')}
+              </label>
+              <Select
+                id={`${headingId}-note-type`}
                 value={noteType}
-                onChange={(event) => setNoteType(event.target.value as CsvNoteType)}
-              >
-                {noteTypes.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onValueChange={(next) => setNoteType(next as CsvNoteType)}
+                options={noteTypes.map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                }))}
+              />
+            </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`${headingId}-deck`} className={labelClass}>
                 {t('เพิ่มลงในสำรับ', 'Add to deck')}
@@ -268,7 +269,7 @@ export function CsvImportSection() {
               type="checkbox"
               checked={skipFirstRow}
               onChange={(event) => setSkipFirstRow(event.target.checked)}
-              className="size-4 accent-primary"
+              className="shrink-0"
             />
             {t('แถวแรกเป็นชื่อคอลัมน์ (ไม่นำเข้า)', 'First row is column headers (skip it)')}
           </label>
@@ -289,20 +290,16 @@ export function CsvImportSection() {
                         <label className="sr-only" htmlFor={`${headingId}-col-${index}`}>
                           {t(`คอลัมน์ที่ ${index + 1}`, `Column ${index + 1}`)}
                         </label>
-                        <select
+                        <Select
                           id={`${headingId}-col-${index}`}
-                          className="w-full rounded-xl border border-input bg-card px-2 py-1.5 text-sm font-semibold focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+                          size="sm"
                           value={roles[index] ?? 'skip'}
-                          onChange={(event) =>
-                            setRole(index, event.target.value as ColumnRole)
-                          }
-                        >
-                          {(Object.keys(labels) as ColumnRole[]).map((role) => (
-                            <option key={role} value={role}>
-                              {labels[role]}
-                            </option>
-                          ))}
-                        </select>
+                          onValueChange={(next) => setRole(index, next as ColumnRole)}
+                          options={(Object.keys(labels) as ColumnRole[]).map((role) => ({
+                            value: role,
+                            label: labels[role],
+                          }))}
+                        />
                       </th>
                     ))}
                   </tr>

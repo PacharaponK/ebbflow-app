@@ -9,6 +9,7 @@ import { buildBackupPayload } from '@/lib/backup'
 import { readAnkiPackage } from '@/lib/import/apkg'
 import { clearToasts } from '@/lib/toast'
 import { BASIC, CLOZE, modernPackage, sqlJsForTests } from './anki-fixtures'
+import { chooseOption } from './select'
 
 // jsdom has no Worker: read the package on this thread, from bytes the test registers.
 const ankiFiles = vi.hoisted(() => new Map<string, Uint8Array>())
@@ -118,16 +119,17 @@ describe('importing a CSV file on the import page', () => {
       screen.getByRole('checkbox', { name: 'แถวแรกเป็นชื่อคอลัมน์ (ไม่นำเข้า)' }),
     ).toBeChecked()
     expect(screen.getByRole('combobox', { name: 'เพิ่มลงในสำรับ' })).toHaveValue('ญี่ปุ่น N5')
-    expect(screen.getByRole('combobox', { name: 'คอลัมน์ที่ 1' })).toHaveValue('front')
-    expect(screen.getByRole('combobox', { name: 'คอลัมน์ที่ 2' })).toHaveValue('back')
+    expect(screen.getByRole('combobox', { name: 'คอลัมน์ที่ 1' })).toHaveTextContent('ด้านหน้า')
+    expect(screen.getByRole('combobox', { name: 'คอลัมน์ที่ 2' })).toHaveTextContent('ด้านหลัง')
     expect(screen.getByText('จะเพิ่ม 2 โน้ต (2 การ์ด)')).toBeInTheDocument()
     expect(screen.getByText('ข้าม 1 แถวที่มีด้านหน้าซ้ำกับโน้ตที่มีอยู่แล้ว')).toBeInTheDocument()
 
     // The third column holds tags; making the second the front moves "front" off column 1.
-    await user.selectOptions(screen.getByRole('combobox', { name: 'คอลัมน์ที่ 3' }), 'tags')
-    await user.selectOptions(
+    await chooseOption(user, screen.getByRole('combobox', { name: 'คอลัมน์ที่ 3' }), 'แท็ก')
+    await chooseOption(
+      user,
       screen.getByRole('combobox', { name: 'ชนิดโน้ต' }),
-      'basic-reversed',
+      'พื้นฐาน + กลับด้าน',
     )
     expect(screen.getByText('จะเพิ่ม 2 โน้ต (4 การ์ด)')).toBeInTheDocument()
 
@@ -245,7 +247,7 @@ describe('exporting cards as CSV on the import page', () => {
     const section = screen.getByRole('region', { name: 'ส่งออกการ์ดเป็น CSV' })
     const deckSelect = within(section).getByRole('combobox', { name: 'สำรับ' })
     await waitFor(() => expect(deckSelect).toBeEnabled())
-    await user.selectOptions(deckSelect, 'ภาษา')
+    await chooseOption(user, deckSelect, 'ภาษา')
     await user.click(within(section).getByRole('button', { name: 'ดาวน์โหลดไฟล์ CSV' }))
 
     expect(await screen.findByText('ดาวน์โหลดไฟล์ CSV แล้ว')).toBeInTheDocument()

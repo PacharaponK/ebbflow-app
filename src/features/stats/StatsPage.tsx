@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ScrollBox } from '@/components/ScrollBox'
 import { Seo } from '@/components/Seo'
 import { RATINGS } from '@/db/types'
-import { fieldClass, labelClass, panelClass } from '@/features/app-shell/styles'
+import { labelClass, panelClass } from '@/features/app-shell/styles'
 import { RATING_NAMES_BY_LOCALE } from '@/features/cards/labels'
 import { buildDeckTree, flattenTree, leafName } from '@/lib/deck-tree'
 import { intlLocale, type Locale, tx, useT } from '@/lib/i18n'
@@ -31,6 +31,7 @@ import {
 } from './charts'
 import { loadStatsData, useRecall } from './stats-data'
 import { timed, timedAsync } from '@/lib/perf'
+import { Select } from '@/components/ui/select'
 
 const ROLLOVER = DEFAULT_ROLLOVER_HOUR
 const PERIODS_BY_LOCALE = {
@@ -250,19 +251,16 @@ export function StatsPage() {
             <label htmlFor={deckFieldId} className={labelClass}>
               {t('สำรับ', 'Deck')}
             </label>
-            <select
+            <Select
               id={deckFieldId}
-              className={cn(fieldClass, 'px-2 py-2 sm:px-4')}
+              className="px-3 py-2 sm:px-4"
               value={deckKnown ? (deckParam ?? '') : ''}
-              onChange={(event) => setParam('deck', event.target.value || null)}
-            >
-              <option value="">{t('ทุกสำรับ', 'All decks')}</option>
-              {options.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(next) => setParam('deck', next || null)}
+              options={[
+                { value: '', label: t('ทุกสำรับ', 'All decks') },
+                ...options.map((option) => ({ value: option.id, label: option.label })),
+              ]}
+            />
           </div>
           <fieldset className="flex flex-col gap-1.5">
             <legend className={`${labelClass} mb-1.5`}>{t('ช่วงเวลา', 'Range')}</legend>

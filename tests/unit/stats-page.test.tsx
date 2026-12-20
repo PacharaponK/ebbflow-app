@@ -7,6 +7,7 @@ import { Rating } from '@/db/types'
 import { StatsPage } from '@/features/stats/StatsPage'
 import { loadStatsData } from '@/features/stats/stats-data'
 import { makeLog, makeReviewCard } from './fixtures'
+import { chooseOption } from './select'
 
 const HOUR = 3_600_000
 
@@ -51,7 +52,7 @@ describe('stats page', () => {
     await waitFor(() => expect(screen.getAllByText('ดูเป็นตาราง')).toHaveLength(6))
     expect(screen.getByRole('region', { name: 'ความจำของการ์ด' })).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByLabelText('สำรับ'), kanji.id)
+    await chooseOption(user, screen.getByLabelText('สำรับ'), 'Kanji')
     expect(await within(overview).findByText(/การ์ดทั้งหมด 1 ใบ/)).toBeInTheDocument()
     expect(within(overview).getAllByText('2 ครั้ง').length).toBeGreaterThan(0)
   })

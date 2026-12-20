@@ -22,6 +22,7 @@ import {
 import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { Select } from '@/components/ui/select'
 
 export function CreateDeckPage() {
   const { t } = useT()
@@ -108,19 +109,18 @@ export function CreateDeckPage() {
               <label htmlFor={parentId} className={labelClass}>
                 {t('อยู่ในสำรับ (ไม่บังคับ)', 'Parent deck (optional)')}
               </label>
-              <select
+              <Select
                 id={parentId}
-                className={fieldClass}
                 value={parentDeck ? parent : ''}
-                onChange={(e) => setParent(e.target.value)}
-              >
-                <option value="">{t('ไม่มี (สำรับหลัก)', 'None (top-level deck)')}</option>
-                {flattenTree(buildDeckTree(decks)).map((node) => (
-                  <option key={node.deck.id} value={node.deck.id}>
-                    {displayDeckName(node.deck.name)}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setParent}
+                options={[
+                  { value: '', label: t('ไม่มี (สำรับหลัก)', 'None (top-level deck)') },
+                  ...flattenTree(buildDeckTree(decks)).map((node) => ({
+                    value: node.deck.id,
+                    label: displayDeckName(node.deck.name),
+                  })),
+                ]}
+              />
               <p className="text-sm text-muted-foreground">
                 {t(
                   'เลือกสำรับหลักเพื่อจัดกลุ่ม เช่น สำรับ “ญี่ปุ่น” ไว้ใน “ภาษา” การทบทวนสำรับหลักจะรวมการ์ดของสำรับย่อยด้วย',

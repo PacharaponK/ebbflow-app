@@ -343,14 +343,14 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
               type="checkbox"
               checked={shuffleReviews}
               onChange={(e) => setShuffleReviews(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-primary"
+              className="mt-px"
               aria-describedby={`${ids.shuffleReviews}-hint`}
             />
             {t('สุ่มลำดับการ์ดทบทวน', 'Shuffle review cards')}
           </label>
           <p
             id={`${ids.shuffleReviews}-hint`}
-            className="pl-6.5 text-sm text-muted-foreground"
+            className="pl-7 text-sm text-muted-foreground"
           >
             {t(
               'สุ่มลำดับการ์ดที่ถึงกำหนดทบทวนในแต่ละวันเพื่อลดการจำตามลำดับเดิม และนิ่งตลอดวันนั้น การ์ดที่เพิ่งกด "อีกครั้ง" จะยังมาก่อนตามจังหวะ FSRS',
@@ -364,15 +364,12 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
               type="checkbox"
               checked={shuffleNew}
               onChange={(e) => setShuffleNew(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-primary"
+              className="mt-px"
               aria-describedby={`${ids.shuffleNew}-hint`}
             />
             {t('สุ่มลำดับการ์ดใหม่', 'Shuffle new cards')}
           </label>
-          <p
-            id={`${ids.shuffleNew}-hint`}
-            className="pl-6.5 text-sm text-muted-foreground"
-          >
+          <p id={`${ids.shuffleNew}-hint`} className="pl-7 text-sm text-muted-foreground">
             {t(
               'สุ่มเลือกการ์ดที่ยังไม่เคยเรียนจากทั้งสำรับ เหมาะกับสำรับคำศัพท์หรือคลังข้อสอบขนาดใหญ่ (ปิดไว้สำหรับสำรับที่เรียงตามบทเรียน)',
               'Pick unseen cards in random order across the deck. Helpful for large vocabulary or question banks; keep off for lesson-ordered decks.',
@@ -482,7 +479,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
               type="checkbox"
               checked={skipSteps}
               onChange={(e) => setSkipSteps(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-primary"
+              className="mt-px"
               aria-describedby={`${ids.skipSteps}-hint`}
             />
             {t(
@@ -490,10 +487,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
               'Let FSRS skip remaining steps when it predicts a longer interval',
             )}
           </label>
-          <p
-            id={`${ids.skipSteps}-hint`}
-            className="pl-6.5 text-sm text-muted-foreground"
-          >
+          <p id={`${ids.skipSteps}-hint`} className="pl-7 text-sm text-muted-foreground">
             {t(
               'เปิดไว้: ถ้าตอบ "ดี" หรือ "ง่าย" แล้ว FSRS คาดว่าคุณจะจำได้นานกว่าขั้นตอนถัดไป การ์ดจะไปทบทวนตามวันเลย ปิดไว้: การ์ดจะผ่านทุกขั้นตอนก่อนเสมอ',
               'On: if "Good" or "Easy" predicts a longer interval than the next step, the card graduates directly. Off: cards always pass through every step.',
@@ -507,7 +501,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
           type="checkbox"
           checked={autoplayAudio}
           onChange={(e) => setAutoplayAudio(e.target.checked)}
-          className="size-4 accent-primary"
+          className="shrink-0"
         />
         {t('เล่นเสียงอัตโนมัติเมื่อทบทวน', 'Autoplay audio during review')}
       </label>

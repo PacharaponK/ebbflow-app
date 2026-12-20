@@ -2,18 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Download } from 'lucide-react'
 import { useId, useState } from 'react'
 import { db } from '@/db/db'
-import {
-  fieldClass,
-  labelClass,
-  panelClass,
-  secondaryButton,
-} from '@/features/app-shell/styles'
+import { labelClass, panelClass, secondaryButton } from '@/features/app-shell/styles'
 import { displayDeckName } from '@/lib/deck-tree'
 import { downloadFile } from '@/lib/download'
 import { buildCsv } from '@/lib/export/csv'
 import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { errorMessage } from './import-text'
+import { Select } from '@/components/ui/select'
 
 const ALL = ''
 
@@ -91,28 +87,30 @@ export function CsvExportSection() {
         </p>
       )}
       <div className="mt-5 flex flex-col gap-4 sm:max-w-md">
-        <label className="flex flex-col gap-1.5">
-          <span className={labelClass}>{t('สำรับ', 'Deck')}</span>
-          <select
-            className={fieldClass}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${headingId}-deck`} className={labelClass}>
+            {t('สำรับ', 'Deck')}
+          </label>
+          <Select
+            id={`${headingId}-deck`}
             value={deckId}
             disabled={!hasDecks}
-            onChange={(event) => setDeckId(event.target.value)}
-          >
-            <option value={ALL}>{t('ทุกสำรับ', 'All decks')}</option>
-            {decks?.map((deck) => (
-              <option key={deck.id} value={deck.id}>
-                {displayDeckName(deck.name)}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={setDeckId}
+            options={[
+              { value: ALL, label: t('ทุกสำรับ', 'All decks') },
+              ...(decks ?? []).map((deck) => ({
+                value: deck.id,
+                label: displayDeckName(deck.name),
+              })),
+            ]}
+          />
+        </div>
         <label className="flex items-start gap-2.5 text-sm font-medium">
           <input
             type="checkbox"
             checked={html}
             onChange={(event) => setHtml(event.target.checked)}
-            className="mt-0.5 size-4 shrink-0 accent-primary"
+            className="mt-px"
           />
           <span>
             {t(

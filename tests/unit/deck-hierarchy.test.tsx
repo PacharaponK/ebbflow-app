@@ -103,7 +103,7 @@ describe('deck hierarchy', () => {
 
     await user.click(screen.getByRole('link', { name: 'เพิ่มสำรับย่อย' }))
     const parentSelect = await screen.findByLabelText('อยู่ในสำรับ (ไม่บังคับ)')
-    await waitFor(() => expect(parentSelect).toHaveValue(japanese.id))
+    await waitFor(() => expect(parentSelect).toHaveTextContent(/ญี่ปุ่น/))
     await user.type(screen.getByLabelText('ชื่อสำรับ'), 'คันจิ')
     await user.click(screen.getByRole('button', { name: 'สร้างสำรับ' }))
 
