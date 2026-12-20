@@ -87,7 +87,7 @@ export function Select({
           sideOffset={6}
           collisionPadding={12}
           className={cn(
-            'relative z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground',
+            'relative z-50 flex max-h-(--radix-select-content-available-height) max-w-[calc(100vw-1.5rem)] min-w-[max(var(--radix-select-trigger-width),10rem)] flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground',
             'shadow-[0_2px_0_rgba(46,10,46,0.04),0_18px_40px_-16px_rgba(46,10,46,0.28)] dark:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)]',
             'origin-(--radix-select-content-transform-origin) data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
             'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
@@ -96,7 +96,8 @@ export function Select({
           <SelectPrimitive.ScrollUpButton className="flex h-7 cursor-default items-center justify-center text-muted-foreground">
             <ChevronUp aria-hidden="true" className="size-4" />
           </SelectPrimitive.ScrollUpButton>
-          <SelectPrimitive.Viewport className="max-w-[min(32rem,calc(100vw-1.5rem))] p-1.5">
+          {/* The options fill the card, however wide the field is (the tick sits at its right edge). */}
+          <SelectPrimitive.Viewport className="w-full p-1.5">
             {options.map((option) => (
               <SelectPrimitive.Item
                 key={option.value}
@@ -109,7 +110,9 @@ export function Select({
                   'pointer-coarse:py-3',
                 )}
               >
-                <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                <span className="min-w-0 break-words">
+                  <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                </span>
                 <SelectPrimitive.ItemIndicator className="absolute right-3 inline-flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
                   <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
                 </SelectPrimitive.ItemIndicator>
