@@ -108,7 +108,10 @@ describe('deck list page', () => {
       await screen.findByRole('heading', { level: 1, name: 'สำรับพร้อมใช้งาน' }),
     ).toBeInTheDocument()
     const starterList = screen.getByRole('list', { name: 'รายการสำรับพร้อมใช้งาน' })
-    expect(within(starterList).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(starterList).getAllByRole('listitem')).toHaveLength(11)
+
+    await user.click(screen.getByRole('button', { name: 'คำศัพท์สายงาน' }))
+    expect(within(starterList).getAllByRole('listitem')).toHaveLength(6)
 
     await user.click(screen.getByRole('button', { name: 'การแพทย์' }))
     expect(within(starterList).getAllByRole('listitem')).toHaveLength(1)

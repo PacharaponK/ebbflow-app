@@ -2,7 +2,12 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { getStarterDecks, getTutorialDeck } from '@/features/decks/starter-decks'
+import {
+  countStarterCards,
+  getStarterDeckCatalog,
+  getTutorialDeck,
+  loadAllStarterDecks,
+} from '@/features/decks/starter-decks'
 import { StarterDecksPage } from '@/features/decks/StarterDecksPage'
 import { HowFsrsWorksPage } from '@/features/marketing/HowFsrsWorksPage'
 import { LandingPage } from '@/features/marketing/LandingPage'
@@ -47,14 +52,22 @@ describe('i18n helpers', () => {
     expect(formatDuration(2 * HOUR_MS + 15 * MINUTE_MS, 'en')).toBe('2h 15m')
   })
 
-  it('provides complete English and Thai translations for all starter decks', () => {
-    const thDecks = getStarterDecks('th')
-    const enDecks = getStarterDecks('en')
+  it('provides complete English and Thai translations for all starter decks', async () => {
+    const thCatalog = getStarterDeckCatalog('th')
+    const enCatalog = getStarterDeckCatalog('en')
+    expect(enCatalog.length).toBe(thCatalog.length)
+    expect(enCatalog.length).toBe(11)
+
+    const [thDecks, enDecks] = await Promise.all([
+      loadAllStarterDecks('th'),
+      loadAllStarterDecks('en'),
+    ])
     expect(enDecks.length).toBe(thDecks.length)
-    expect(enDecks.length).toBeGreaterThanOrEqual(5)
     for (let i = 0; i < thDecks.length; i++) {
       expect(enDecks[i]!.id).toBe(thDecks[i]!.id)
       expect(enDecks[i]!.notes.length).toBe(thDecks[i]!.notes.length)
+      expect(thDecks[i]!.notes.length).toBe(thDecks[i]!.noteCount)
+      expect(countStarterCards(thDecks[i]!)).toBe(thDecks[i]!.cardCount)
       expect(enDecks[i]!.name).not.toBe(thDecks[i]!.name)
     }
     expect(getTutorialDeck('en').name).toBe('Meet Ebbflow in 5 Cards')

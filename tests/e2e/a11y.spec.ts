@@ -46,6 +46,11 @@ async function visitEveryPage(page: Page) {
   await expectNoViolations(page, 'empty deck list')
 
   await page.goto('/app/starter-decks')
+  const businessDeck = page.getByRole('listitem', {
+    name: 'คำศัพท์ Business และการทำงาน',
+  })
+  await businessDeck.getByRole('button', { name: 'ดูตัวอย่างคำศัพท์' }).click()
+  await expect(businessDeck.getByText('ตัวอย่าง 5 จาก 50 โน้ต')).toBeVisible()
   await page
     .getByRole('listitem', { name: /JLPT N5/ })
     .getByRole('button', { name: 'เพิ่มสำรับนี้' })

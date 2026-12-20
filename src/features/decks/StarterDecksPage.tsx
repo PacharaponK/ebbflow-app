@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, Play, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Play, Plus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Seo } from '@/components/Seo'
-import { listDecks } from '@/db/repositories'
+import { listDecks, type CreateDeckNoteInput } from '@/db/repositories'
 import { ghostButton, primaryButton, secondaryButton } from '@/features/app-shell/styles'
 import { requestPersistentStorage } from '@/lib/backup'
 import { useT } from '@/lib/i18n'
@@ -11,24 +11,38 @@ import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import {
   countStarterCards,
-  getStarterDecks,
-  installStarterDeck,
+  getStarterDeckCatalog,
+  installStarterDeckByMeta,
+  loadStarterDeckNotes,
   STARTER_DECK_CATEGORY_IDS,
   STARTER_DECK_CATEGORY_LABELS,
   type StarterDeckCategoryId,
-  type StarterDeckTemplate,
+  type StarterDeckMeta,
 } from './starter-decks'
 
-/** Ready-made decks the user can add with one click. */
+const PREVIEW_SAMPLE_COUNT = 5
+
+interface PreviewState {
+  status: 'loading' | 'ready' | 'error'
+  notes?: readonly CreateDeckNoteInput[]
+}
+
+function firstLine(text: string): string {
+  return text.split(/\r?\n/, 1)[0]?.trim() ?? text
+}
+
+/** Ready-made decks the user can preview and add with one click. */
 export function StarterDecksPage() {
   const { locale, t } = useT()
   const navigate = useNavigate()
   const decks = useLiveQuery(() => listDecks(), [])
   const [category, setCategory] = useState<StarterDeckCategoryId>('all')
   const [installingId, setInstallingId] = useState<string | null>(null)
+  const [openPreviews, setOpenPreviews] = useState<ReadonlySet<string>>(() => new Set())
+  const [previewData, setPreviewData] = useState<Record<string, PreviewState>>({})
   const installingRef = useRef(false)
 
-  const templates = getStarterDecks(locale)
+  const templates = getStarterDeckCatalog(locale)
   const categoryLabels = STARTER_DECK_CATEGORY_LABELS[locale]
   const existingDeckNames = new Set((decks ?? []).map((deck) => deck.name.trim()))
   const visibleTemplates =
@@ -36,12 +50,51 @@ export function StarterDecksPage() {
       ? templates
       : templates.filter((template) => template.category === category)
 
-  async function handleInstall(template: StarterDeckTemplate) {
+  // Load and refresh open preview panels whenever open decks or locale (th <-> en) change.
+  useEffect(() => {
+    if (openPreviews.size === 0) return
+    let cancelled = false
+
+    for (const id of openPreviews) {
+      const key = `${locale}:${id}`
+      void loadStarterDeckNotes(id, locale)
+        .then((notes) => {
+          if (cancelled) return
+          setPreviewData((prev) =>
+            prev[key]?.status === 'ready' && prev[key].notes === notes
+              ? prev
+              : { ...prev, [key]: { status: 'ready', notes } },
+          )
+        })
+        .catch(() => {
+          if (cancelled) return
+          setPreviewData((prev) => ({
+            ...prev,
+            [key]: { status: 'error' },
+          }))
+        })
+    }
+
+    return () => {
+      cancelled = true
+    }
+  }, [locale, openPreviews])
+
+  function handleTogglePreview(id: string) {
+    setOpenPreviews((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function handleInstall(template: StarterDeckMeta) {
     if (installingRef.current) return
     installingRef.current = true
     setInstallingId(template.id)
     try {
-      const { deck, cardCount } = await installStarterDeck(template)
+      const { deck, cardCount } = await installStarterDeckByMeta(template, locale)
       void requestPersistentStorage()
       if (template.id === 'tutorial') {
         void navigate(`/app/decks/${deck.id}/review`)
@@ -134,6 +187,11 @@ export function StarterDecksPage() {
             const cardCount = countStarterCards(template)
             const alreadyAdded = existingDeckNames.has(template.name)
             const isInstalling = installingId === template.id
+            const isTutorial = template.id === 'tutorial'
+            const isPreviewOpen = openPreviews.has(template.id)
+            const previewKey = `${locale}:${template.id}`
+            const preview = previewData[previewKey]
+            const previewPanelId = `starter-preview-${template.id}`
 
             return (
               <li
@@ -165,21 +223,87 @@ export function StarterDecksPage() {
                   <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                     {template.description}
                   </p>
-                  {template.id === 'tutorial' && (
+
+                  {isTutorial ? (
                     <p className="mt-2 text-xs font-medium text-foreground/80">
                       {t(
                         'เพิ่มการ์ดสอนใช้งาน 5 ใบและเปิดหน้าทบทวนทันที',
                         'Adds 5 tutorial cards and starts review immediately',
                       )}
                     </p>
+                  ) : (
+                    <div className="mt-3">
+                      <button
+                        type="button"
+                        aria-expanded={isPreviewOpen}
+                        aria-controls={previewPanelId}
+                        onClick={() => handleTogglePreview(template.id)}
+                        className="-ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        {isPreviewOpen ? (
+                          <ChevronUp className="size-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="size-3.5" aria-hidden="true" />
+                        )}
+                        {isPreviewOpen
+                          ? t('ซ่อนตัวอย่างคำศัพท์', 'Hide preview')
+                          : t('ดูตัวอย่างคำศัพท์', 'Preview cards')}
+                      </button>
+
+                      {isPreviewOpen && (
+                        <div
+                          id={previewPanelId}
+                          className="mt-2 rounded-2xl border border-border/80 bg-background/80 p-3.5"
+                        >
+                          {preview?.status === 'ready' && preview.notes ? (
+                            <>
+                              <dl className="space-y-2.5">
+                                {preview.notes
+                                  .slice(0, PREVIEW_SAMPLE_COUNT)
+                                  .map((note, idx) => (
+                                    <div
+                                      key={`${template.id}-sample-${idx}`}
+                                      className="text-xs leading-relaxed"
+                                    >
+                                      <dt className="font-semibold text-foreground">
+                                        {note.front}
+                                      </dt>
+                                      <dd className="text-muted-foreground">
+                                        {firstLine(note.back)}
+                                      </dd>
+                                    </div>
+                                  ))}
+                              </dl>
+                              <p className="mt-3 border-t border-border/70 pt-2 font-mono text-[11px] text-muted-foreground">
+                                {t(
+                                  `ตัวอย่าง ${Math.min(PREVIEW_SAMPLE_COUNT, preview.notes.length)} จาก ${template.noteCount} โน้ต`,
+                                  `Showing ${Math.min(PREVIEW_SAMPLE_COUNT, preview.notes.length)} of ${template.noteCount} notes`,
+                                )}
+                              </p>
+                            </>
+                          ) : preview?.status === 'error' ? (
+                            <p className="text-xs text-destructive">
+                              {t(
+                                'โหลดตัวอย่างคำศัพท์ไม่สำเร็จ ลองกดใหม่อีกครั้ง',
+                                'Could not load preview. Please try again.',
+                              )}
+                            </p>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              {t('กำลังโหลดตัวอย่าง…', 'Loading preview…')}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                   <span className="font-mono text-xs text-muted-foreground">
                     {t(
-                      `${template.notes.length} โน้ต · ${cardCount} การ์ด`,
-                      `${template.notes.length} notes · ${cardCount} cards`,
+                      `${template.noteCount} โน้ต · ${cardCount} การ์ด`,
+                      `${template.noteCount} notes · ${cardCount} cards`,
                     )}
                   </span>
                   <button
@@ -188,14 +312,14 @@ export function StarterDecksPage() {
                     onClick={() => void handleInstall(template)}
                     className={alreadyAdded ? secondaryButton : primaryButton}
                   >
-                    {template.id === 'tutorial' ? (
+                    {isTutorial ? (
                       <Play className="size-4" aria-hidden="true" />
                     ) : (
                       <Plus className="size-4" aria-hidden="true" />
                     )}
                     {isInstalling
                       ? t('กำลังเพิ่ม…', 'Adding…')
-                      : template.id === 'tutorial'
+                      : isTutorial
                         ? alreadyAdded
                           ? t('เพิ่มชุดใหม่และเริ่มทบทวน', 'Add again & review')
                           : t('เพิ่มและเริ่มทบทวน', 'Add & start review')
