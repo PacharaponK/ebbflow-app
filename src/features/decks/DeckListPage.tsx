@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ArrowDownUp,
   ChartColumn,
+  Shuffle,
   Library,
   Pencil,
   Play,
@@ -115,10 +116,18 @@ export function DeckListPage() {
           <h1 className="font-display text-3xl font-bold sm:text-4xl">
             {t('สำรับการ์ด', 'Decks')}
           </h1>
-          <Link to="/app/decks/new" className={cn(secondaryButton, 'max-sm:px-3')}>
-            <Plus className="size-4" aria-hidden="true" />
-            {t('สร้างสำรับใหม่', 'New deck')}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {totalDecks > 0 && (
+              <Link to="/app/practice" className={cn(ghostButton, 'max-sm:px-2')}>
+                <Shuffle className="size-4" aria-hidden="true" />
+                {t('ฝึกเพิ่มเติม', 'Custom study')}
+              </Link>
+            )}
+            <Link to="/app/decks/new" className={cn(secondaryButton, 'max-sm:px-3')}>
+              <Plus className="size-4" aria-hidden="true" />
+              {t('สร้างสำรับใหม่', 'New deck')}
+            </Link>
+          </div>
         </div>
         <nav
           aria-label={t('เครื่องมือสำรับ', 'Deck tools')}

@@ -33,7 +33,8 @@ export function AppLayout() {
   const { locale, t } = useT()
   useSyncSavedLocale(null)
   const [theme, setTheme] = useThemePreference()
-  const isReviewRoute = Boolean(useMatch('/app/decks/:deckId/review'))
+  const isReviewRoute =
+    Boolean(useMatch('/app/decks/:deckId/review')) || pathname === '/app/practice'
   const [openedPath, setOpenedPath] = useState<string | null>(null)
 
   const reviewSidebarOpen = isReviewRoute && openedPath === pathname

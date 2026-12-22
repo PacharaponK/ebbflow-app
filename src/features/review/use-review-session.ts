@@ -26,6 +26,7 @@ interface SessionData {
   cards: Card[]
   notes: Map<ID, Note>
   todayLogs: ReviewLog[]
+  initialLogCount: number
   /** Each deck's scheduler: a card is scheduled with its own deck's settings. */
   mutedDecks: Set<ID>
   schedulers: Map<ID, Scheduler>
@@ -82,6 +83,7 @@ async function loadSession(deckId: ID): Promise<SessionData | null> {
     cards,
     notes: new Map(notes.map((note) => [note.id, note])),
     todayLogs,
+    initialLogCount: todayLogs.length,
     mutedDecks,
     schedulers: new Map(schedulers),
   }

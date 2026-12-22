@@ -8,7 +8,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { RichContent } from '@/components/RichContent'
 import { Seo } from '@/components/Seo'
@@ -29,9 +29,11 @@ import { isBlankHtml } from '@/lib/html'
 import { type Locale, useT } from '@/lib/i18n'
 import { playSounds, soundNamesIn, stopSounds } from '@/lib/media'
 import { modKeyLabel } from '@/lib/platform'
-import { formatInterval } from '@/lib/time'
+import { type Answer, sessionSummary } from '@/features/study/practice'
+import { dueForecast } from '@/lib/stats'
+import { formatDuration, formatInterval } from '@/lib/time'
 import { cn } from '@/lib/utils'
-import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
+import { DEFAULT_ROLLOVER_HOUR, LEARN_AHEAD_MS } from '@/scheduler/defaults'
 import { type ReviewSession, useReviewSession } from './use-review-session'
 
 const RATING_BUTTONS = [
@@ -134,6 +136,70 @@ function cardSides(card: Card, note: Note | undefined, locale: Locale): CardSide
   }
 }
 
+export function StudyKeys({
+  current,
+  revealed,
+  handleReveal,
+  handleRate,
+  handleUndo,
+  canUndo,
+  setInfoOpen,
+}: {
+  current: Card | null
+  revealed: boolean
+  handleReveal: () => void
+  handleRate: (rating: Rating) => void
+  handleUndo: () => void
+  canUndo: boolean
+  setInfoOpen: (open: boolean) => void
+}) {
+  // The first shortcut must work as soon as the card is painted.
+  useLayoutEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (isTypingTarget(event.target)) return
+      if (document.querySelector('dialog[open]')) return
+      const mod = event.ctrlKey || event.metaKey
+
+      if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
+        event.preventDefault()
+        if (canUndo) void handleUndo()
+        return
+      }
+      if (mod || event.altKey) return
+
+      // By key position, so it also works with a Thai keyboard layout.
+      if (event.code === 'KeyI' && current && !event.repeat) {
+        event.preventDefault()
+        setInfoOpen(true)
+        return
+      }
+
+      if (event.key === ' ' || event.code === 'Space') {
+        if (
+          !current ||
+          (event.target instanceof Element && event.target.closest('button, a, summary'))
+        )
+          return
+        event.preventDefault()
+        if (event.repeat) return
+        if (revealed) void handleRate(Rating.Good)
+        else handleReveal()
+        return
+      }
+
+      const rating = KEY_TO_RATING[event.key]
+      if (rating !== undefined && revealed && current && !event.repeat) {
+        event.preventDefault()
+        void handleRate(rating)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [current, revealed, handleReveal, handleRate, handleUndo, canUndo, setInfoOpen])
+
+  return null
+}
+
 export function ReviewPage() {
   const { deckId = '' } = useParams()
   return <ReviewScreen key={deckId} deckId={deckId} />
@@ -165,46 +231,6 @@ function ReviewScreen({ deckId }: { deckId: string }) {
     hasInteractedRef.current = true
     await undo()
   }, [canUndo, undo])
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (isTypingTarget(event.target)) return
-      if (document.querySelector('dialog[open]')) return
-      const mod = event.ctrlKey || event.metaKey
-
-      if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
-        event.preventDefault()
-        if (canUndo) void handleUndo()
-        return
-      }
-      if (mod || event.altKey) return
-
-      // By key position, so it also works with a Thai keyboard layout.
-      if (event.code === 'KeyI' && current && !event.repeat) {
-        event.preventDefault()
-        setInfoOpen(true)
-        return
-      }
-
-      if (event.key === ' ' || event.code === 'Space') {
-        if (!current) return
-        event.preventDefault()
-        if (event.target instanceof HTMLButtonElement) event.target.blur()
-        if (event.repeat) return
-        if (revealed) void handleRate(Rating.Good)
-        else handleReveal()
-        return
-      }
-
-      const rating = KEY_TO_RATING[event.key]
-      if (rating !== undefined && revealed && current && !event.repeat) {
-        event.preventDefault()
-        void handleRate(rating)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [current, revealed, handleReveal, handleRate, handleUndo, canUndo])
 
   const deck = data?.deck
 
@@ -260,6 +286,17 @@ function ReviewScreen({ deckId }: { deckId: string }) {
           />
         )}
       </section>
+      <StudyKeys
+        {...{
+          current,
+          revealed,
+          handleReveal,
+          handleRate,
+          handleUndo,
+          canUndo,
+          setInfoOpen,
+        }}
+      />
       <CardInfoDialog
         cardId={infoOpen && current ? current.id : null}
         onClose={() => setInfoOpen(false)}
@@ -416,14 +453,26 @@ function ReviewBody({
   )
 }
 
-function ReviewProgress({ done, remaining }: { done: number; remaining: number }) {
+export function ReviewProgress({
+  done,
+  remaining,
+  practice,
+}: {
+  done: number
+  remaining: number
+  practice?: boolean
+}) {
   const { t } = useT()
   const total = done + remaining
   if (total === 0) return null
   return (
     <div className="mt-2 flex items-center gap-3 sm:mt-4">
       <progress
-        aria-label={t('ความคืบหน้าวันนี้', "Today's progress")}
+        aria-label={
+          practice
+            ? t('ความคืบหน้ารอบนี้', 'Round progress')
+            : t('ความคืบหน้าวันนี้', "Today's progress")
+        }
         aria-valuetext={t(
           `ตอบแล้ว ${done} ครั้ง เหลือ ${remaining} การ์ด`,
           `${done} answered, ${remaining} remaining`,
@@ -436,13 +485,16 @@ function ReviewProgress({ done, remaining }: { done: number; remaining: number }
         aria-hidden="true"
         className="shrink-0 text-xs text-muted-foreground tabular-nums"
       >
-        {t(`ตอบแล้ว ${done} · เหลือ ${remaining}`, `Done ${done} · Left ${remaining}`)}
+        {t(
+          `ตอบ ${done} ครั้ง · เหลือ ${remaining} ใบ`,
+          `Answers ${done} · Left ${remaining}`,
+        )}
       </p>
     </div>
   )
 }
 
-function CardView({
+export function CardView({
   card,
   autoplay,
   note,
@@ -617,6 +669,15 @@ function DoneView({
   const { data, queue, canUndo, sessionNow } = session
   if (!data || !queue) return null
   const { deck } = data
+  const answers = data.todayLogs.slice(data.initialLogCount)
+  const practiceLink = (
+    <Link
+      to={`/app/practice?deck=${encodeURIComponent(deck.id)}`}
+      className={secondaryButton}
+    >
+      {t('ฝึกเพิ่มเติม', 'Custom study')}
+    </Link>
+  )
   const addCardsLink = (
     <Link to={`/app/decks/${deck.id}`} className={secondaryButton}>
       <Plus className="size-4" aria-hidden="true" />
@@ -647,72 +708,112 @@ function DoneView({
     )
   }
 
+  const tomorrow = dueForecast(data.cards, sessionNow, 2, DEFAULT_ROLLOVER_HOUR)[1]!.total
+  const waiting = queue.nextLearningDue !== null
+  const completed = !waiting && data.todayLogs.length > 0
+  let title = t('ยังไม่มีการ์ดที่ถึงกำหนดทบทวน', 'No cards due right now')
+  let detail = t(
+    'การ์ดในสำรับนี้ยังไม่ถึงเวลาทบทวนรอบถัดไป กลับมาใหม่เมื่อถึงกำหนด หรือเพิ่มการ์ดใหม่ได้',
+    'None of the cards in this deck are due yet. Come back later or add new cards.',
+  )
   if (queue.nextLearningDue !== null) {
     const wait = Math.max(0, queue.nextLearningDue - LEARN_AHEAD_MS - sessionNow)
-    return (
-      <div className={`${panelClass} mt-6 text-center`}>
-        <h2 className="font-display text-2xl font-bold tracking-tight">
-          {t('ทบทวนครบชุดนี้แล้ว', 'Done with this batch')}
-        </h2>
-        <p className="mt-2 text-muted-foreground">
-          {t(
-            `การ์ดที่กำลังเรียนจะกลับมาในอีก ${formatInterval(wait, locale)}`,
-            `Learning cards will be ready again in ${formatInterval(wait, locale)}.`,
-          )}
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          {undoButton}
-          <Link to="/app" className={primaryButton}>
-            {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
-          </Link>
-          {addCardsLink}
-        </div>
-      </div>
+    title = t('ทบทวนครบชุดนี้แล้ว', 'Done with this batch')
+    detail = t(
+      `การ์ดที่กำลังเรียนจะกลับมาในอีก ${formatInterval(wait, locale)}`,
+      `Learning cards will be ready again in ${formatInterval(wait, locale)}.`,
+    )
+  } else if (completed) {
+    title = t('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว', "Congratulations! You're done for today")
+    detail = t(
+      `วันนี้ตอบไปแล้ว ${data.todayLogs.length} ครั้ง · พรุ่งนี้ถึงกำหนดทบทวน ${tomorrow} ใบ`,
+      `Reviews today: ${data.todayLogs.length} · Cards due tomorrow: ${tomorrow}`,
     )
   }
-
-  if (data.todayLogs.length === 0) {
-    return (
-      <div className={`${panelClass} mt-6 text-center`}>
-        <h2 className="font-display text-2xl font-bold tracking-tight">
-          {t('ยังไม่มีการ์ดที่ถึงกำหนดทบทวน', 'No cards due right now')}
-        </h2>
-        <p className="mt-2 text-muted-foreground">
-          {t(
-            'การ์ดในสำรับนี้ยังไม่ถึงเวลาทบทวนรอบถัดไป กลับมาใหม่เมื่อถึงกำหนด หรือเพิ่มการ์ดใหม่ได้',
-            'None of the cards in this deck are due yet. Come back later or add new cards.',
-          )}
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          {undoButton}
-          <Link to="/app" className={primaryButton}>
-            {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
-          </Link>
-          {addCardsLink}
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className={`${panelClass} mt-6 text-center`}>
-      <PartyPopper className="mx-auto size-10 text-kage-pink" aria-hidden="true" />
-      <h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
-        {t('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว', "Congratulations! You're done for today")}
+      {completed && (
+        <PartyPopper className="mx-auto mb-4 size-10 text-kage-pink" aria-hidden="true" />
+      )}
+      <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        {title}
       </h2>
-      <p className="mt-2 text-muted-foreground">
-        {t(
-          `วันนี้คุณตอบไปแล้ว ${data.todayLogs.length} ครั้ง กลับมาพรุ่งนี้เพื่อทบทวนการ์ดที่ถึงกำหนด`,
-          `You completed ${data.todayLogs.length} ${data.todayLogs.length === 1 ? 'review' : 'reviews'} today. Come back tomorrow for due cards.`,
-        )}
-      </p>
+      <p className="mt-2 text-muted-foreground">{detail}</p>
+      <SessionSummary answers={answers} />
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         {undoButton}
+        {practiceLink}
         <Link to="/app" className={primaryButton}>
           {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
         </Link>
         {addCardsLink}
       </div>
     </div>
+  )
+}
+
+export function SessionSummary({
+  answers,
+  onRetry,
+}: {
+  answers: Answer[]
+  onRetry?: (ids: string[]) => void
+}) {
+  const { t, locale } = useT()
+  if (!answers.length) return null
+  const { cards, counts, durationMs, passed, missed } = sessionSummary(answers)
+  const retryLabel = t(
+    `ฝึกซ้ำ ${missed.length} ใบที่พลาด`,
+    `Retry missed cards (${missed.length})`,
+  )
+  return (
+    <section
+      aria-label={t('สรุปรอบนี้', 'Session summary')}
+      className="mx-auto mt-5 max-w-md border-t pt-4 text-center"
+    >
+      <h3 className="font-semibold">{t('สรุปรอบนี้', 'Session summary')}</h3>
+      <p className="mt-2 text-sm tabular-nums">
+        {t(
+          `${cards} ใบ · ตอบ ${answers.length} ครั้ง`,
+          `${cards} cards · ${answers.length} answers`,
+        )}{' '}
+        · {formatDuration(durationMs, locale)}
+      </p>
+      <p className="mt-1 text-lg font-semibold">
+        {t(`จำได้ ${passed}%`, `Recalled ${passed}%`)}
+      </p>
+      <dl className="my-3 grid grid-cols-4 gap-1 text-sm">
+        {RATING_BUTTONS.map(({ rating, label, className }) => (
+          <div key={rating} className={cn('rounded-xl border py-2', className)}>
+            <dt>{label[locale]}</dt>
+            <dd className="font-semibold tabular-nums">{counts[rating]}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        {t('นับว่าจำได้เมื่อกด ยาก ดี หรือ ง่าย', 'Hard, Good and Easy count as recalled.')}
+      </p>
+      {missed.length > 0 && (
+        <div className="mt-4">
+          {onRetry ? (
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={() => onRetry(missed)}
+            >
+              {retryLabel}
+            </button>
+          ) : (
+            <Link
+              className={secondaryButton}
+              to="/app/practice"
+              state={{ retry: missed }}
+            >
+              {retryLabel}
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
