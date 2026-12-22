@@ -41,6 +41,12 @@ test('the app can be installed and keeps working with the network off', async ({
   await page.keyboard.press('4')
   await expect(page.getByText('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว')).toBeVisible()
 
+  await page.getByRole('link', { name: 'ฝึกเพิ่มเติม' }).click()
+  await page.getByRole('button', { name: 'เริ่มฝึก 1 ใบ' }).click()
+  await expect(page.getByTestId('card-prompt')).toHaveText('offline')
+  await page.goto('/app/exam')
+  await expect(page.getByRole('checkbox', { name: 'ไม่มีเน็ต' })).toBeVisible()
+
   // The public pages are saved too; anything else gets the offline page.
   await page.goto('/how-fsrs-works')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('FSRS')
