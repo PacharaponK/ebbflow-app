@@ -9,7 +9,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { RichContent } from '@/components/RichContent'
 import { Seo } from '@/components/Seo'
 import type { Card, Note } from '@/db/types'
@@ -29,6 +29,7 @@ import { isBlankHtml } from '@/lib/html'
 import { type Locale, useT } from '@/lib/i18n'
 import { playSounds, soundNamesIn, stopSounds } from '@/lib/media'
 import { modKeyLabel } from '@/lib/platform'
+import { examTime, localDate } from '@/features/study/exam'
 import { type Answer, sessionSummary } from '@/features/study/practice'
 import { dueForecast } from '@/lib/stats'
 import { formatDuration, formatInterval } from '@/lib/time'
@@ -202,12 +203,17 @@ export function StudyKeys({
 
 export function ReviewPage() {
   const { deckId = '' } = useParams()
-  return <ReviewScreen key={deckId} deckId={deckId} />
+  const [params] = useSearchParams()
+  const [today] = useState(() => localDate(Date.now()))
+  const date = params.get('exam') ?? ''
+  const exam =
+    date >= today && Number.isFinite(examTime(date)) ? examTime(date) : undefined
+  return <ReviewScreen key={deckId + date} deckId={deckId} exam={exam} />
 }
 
-function ReviewScreen({ deckId }: { deckId: string }) {
+function ReviewScreen({ deckId, exam }: { deckId: string; exam?: number }) {
   const { t } = useT()
-  const session = useReviewSession(deckId)
+  const session = useReviewSession(deckId, exam)
   const { data, current, revealed, reveal, rate, undo, canUndo, toggleShuffle } = session
   const hasInteractedRef = useRef(false)
   const [infoOpen, setInfoOpen] = useState(false)
@@ -277,6 +283,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
         ) : (
           <ReviewBody
             session={session}
+            exam={exam !== undefined}
             hasInteractedRef={hasInteractedRef}
             onReveal={handleReveal}
             onRate={handleRate}
@@ -306,6 +313,7 @@ function ReviewScreen({ deckId }: { deckId: string }) {
 }
 
 function ReviewBody({
+  exam,
   session,
   hasInteractedRef,
   onReveal,
@@ -314,6 +322,7 @@ function ReviewBody({
   onInfo,
   onToggleShuffle,
 }: {
+  exam: boolean
   session: ReviewSession
   hasInteractedRef: React.RefObject<boolean>
   onReveal: () => void
@@ -334,9 +343,13 @@ function ReviewBody({
       <header className="flex flex-wrap items-center justify-between gap-1 sm:gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Link
-            to="/app"
+            to={exam ? '/app/exam' : '/app'}
             className={`${ghostButton} -ml-3 shrink-0 whitespace-nowrap`}
-            aria-label={t('กลับ ไปที่สำรับการ์ด', 'Back to decks')}
+            aria-label={
+              exam
+                ? t('กลับไปที่แผนสอบ', 'Back to exam plan')
+                : t('กลับ ไปที่สำรับการ์ด', 'Back to decks')
+            }
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span className="text-xs sm:hidden" aria-hidden="true">
@@ -344,6 +357,7 @@ function ReviewBody({
             </span>
           </Link>
           <h1 className="truncate font-display text-xl font-bold tracking-tight sm:text-2xl">
+            {exam && t('แผนสอบ · ', 'Exam plan · ')}
             {displayDeckName(deck.name)}
           </h1>
         </div>
@@ -447,7 +461,7 @@ function ReviewBody({
           onRate={(rating) => void onRate(rating)}
         />
       ) : (
-        <DoneView session={session} onUndo={onUndo} />
+        <DoneView exam={exam} session={session} onUndo={onUndo} />
       )}
     </>
   )
@@ -659,9 +673,11 @@ export function CardView({
 }
 
 function DoneView({
+  exam,
   session,
   onUndo,
 }: {
+  exam: boolean
   session: ReviewSession
   onUndo: () => Promise<void>
 }) {
@@ -723,8 +739,10 @@ function DoneView({
       `การ์ดที่กำลังเรียนจะกลับมาในอีก ${formatInterval(wait, locale)}`,
       `Learning cards will be ready again in ${formatInterval(wait, locale)}.`,
     )
-  } else if (completed) {
-    title = t('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว', "Congratulations! You're done for today")
+  } else if (completed || exam) {
+    title = exam
+      ? t('จบชุดทบทวนตามแผนสอบ', 'Exam study batch complete')
+      : t('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว', "Congratulations! You're done for today")
     detail = t(
       `วันนี้ตอบไปแล้ว ${data.todayLogs.length} ครั้ง · พรุ่งนี้ถึงกำหนดทบทวน ${tomorrow} ใบ`,
       `Reviews today: ${data.todayLogs.length} · Cards due tomorrow: ${tomorrow}`,
@@ -743,10 +761,10 @@ function DoneView({
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         {undoButton}
         {practiceLink}
-        <Link to="/app" className={primaryButton}>
-          {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
+        <Link to={exam ? '/app/exam' : '/app'} className={primaryButton}>
+          {exam ? t('ดูแผนสอบ', 'View exam plan') : t('กลับไปที่สำรับการ์ด', 'Back to decks')}
         </Link>
-        {addCardsLink}
+        {!exam && addCardsLink}
       </div>
     </div>
   )

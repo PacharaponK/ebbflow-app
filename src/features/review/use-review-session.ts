@@ -10,6 +10,7 @@ import {
 import type { Card, Deck, DeckConfig, ID, Note, Rating, ReviewLog } from '@/db/types'
 import { listCardsInDecks, listTodayLogsInDecks } from '@/features/decks/deck-data'
 import { subtreeIds } from '@/lib/deck-tree'
+import { examPace } from '@/features/study/exam'
 import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
 import { getScheduler } from '@/scheduler/fsrs'
 import { buildQueue, type Queue, type QueueOrder } from '@/scheduler/queue'
@@ -97,7 +98,7 @@ function replaceCard(cards: readonly Card[], next: Card): Card[] {
  * One review session for a deck. Cards and today's logs are loaded once and then updated
  * from the result of each transaction, so the queue never shows an already-answered card.
  */
-export function useReviewSession(deckId: ID): ReviewSession {
+export function useReviewSession(deckId: ID, exam?: number): ReviewSession {
   const [data, setData] = useState<SessionData | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
   const [sessionNow, setSessionNow] = useState(() => Date.now())
@@ -159,13 +160,25 @@ export function useReviewSession(deckId: ID): ReviewSession {
             buildQueue({
               cards: data.cards,
               todayLogs: data.todayLogs,
-              limits: data.config,
+              limits:
+                exam === undefined
+                  ? data.config
+                  : {
+                      reviewsPerDay: data.config.reviewsPerDay,
+                      newPerDay: examPace(
+                        data.cards,
+                        data.todayLogs,
+                        sessionNow,
+                        exam,
+                        data.config.newPerDay,
+                      ).limit,
+                    },
               order: queueOrder,
               now: sessionNow,
             }),
           )
         : null,
-    [data, queueOrder, sessionNow],
+    [data, queueOrder, sessionNow, exam],
   )
 
   const current = useMemo(() => {

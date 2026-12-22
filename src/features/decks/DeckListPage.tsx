@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ArrowDownUp,
   ChartColumn,
+  CalendarDays,
   Shuffle,
   Library,
   Pencil,
@@ -118,10 +119,16 @@ export function DeckListPage() {
           </h1>
           <div className="flex flex-wrap items-center gap-2">
             {totalDecks > 0 && (
-              <Link to="/app/practice" className={cn(ghostButton, 'max-sm:px-2')}>
-                <Shuffle className="size-4" aria-hidden="true" />
-                {t('ฝึกเพิ่มเติม', 'Custom study')}
-              </Link>
+              <>
+                <Link to="/app/practice" className={cn(ghostButton, 'max-sm:px-2')}>
+                  <Shuffle className="size-4" aria-hidden="true" />
+                  {t('ฝึกเพิ่มเติม', 'Custom study')}
+                </Link>
+                <Link to="/app/exam" className={cn(ghostButton, 'max-sm:px-2')}>
+                  <CalendarDays className="size-4" aria-hidden="true" />
+                  {t('วางแผนสอบ', 'Exam plan')}
+                </Link>
+              </>
             )}
             <Link to="/app/decks/new" className={cn(secondaryButton, 'max-sm:px-3')}>
               <Plus className="size-4" aria-hidden="true" />
