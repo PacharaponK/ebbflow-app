@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { UnsavedNavigationGuard } from '@/components/UnsavedChanges'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { DEFAULT_CONFIG_ID } from '@/db/db'
 import {
   type DeckOptions,
@@ -58,15 +59,14 @@ export function DeckOptionsPage() {
         )}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
-        <Link
-          to={deck ? `/app/decks/${deck.id}` : '/app'}
-          className={`${ghostButton} -ml-3 self-start`}
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {deck ? displayDeckName(deck.name) : t('สำรับการ์ด', 'Decks')}
-        </Link>
-
+      <AppPage
+        title={
+          data === null ? t('ไม่พบสำรับนี้', 'Deck not found') : t('ตั้งค่าสำรับ', 'Deck options')
+        }
+        back={
+          deck ? { to: `/app/decks/${deck.id}`, label: displayDeckName(deck.name) } : true
+        }
+      >
         {data === undefined ? (
           <div
             aria-busy="true"
@@ -75,19 +75,11 @@ export function DeckOptionsPage() {
             <span className="sr-only">{t('กำลังโหลด…', 'Loading…')}</span>
           </div>
         ) : data === null ? (
-          <div className={`${panelClass} mt-6`}>
-            <h1 className="font-display text-3xl font-bold tracking-tight">
-              {t('ไม่พบสำรับนี้', 'Deck not found')}
-            </h1>
-            <Link to="/app" className={`${primaryButton} mt-6`}>
-              {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
-            </Link>
-          </div>
+          <Link to="/app" className={`${primaryButton} mt-6`}>
+            {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
+          </Link>
         ) : (
           <>
-            <h1 className="mt-4 font-display text-4xl leading-[1.16] font-bold tracking-tight sm:text-5xl">
-              {t('ตั้งค่าสำรับ', 'Deck options')}
-            </h1>
             <p className="mt-2 text-muted-foreground">
               {data.config.id === DEFAULT_CONFIG_ID
                 ? t(
@@ -112,7 +104,7 @@ export function DeckOptionsPage() {
             </details>
           </>
         )}
-      </section>
+      </AppPage>
     </>
   )
 }
@@ -305,7 +297,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
       onSubmit={handleSubmit}
       aria-label={t('ตั้งค่าสำรับ', 'Deck options')}
       noValidate
-      className={`${panelClass} mt-8 flex flex-col gap-8`}
+      className={`${panelClass} mt-4 flex flex-col gap-8 sm:mt-6`}
     >
       <UnsavedNavigationGuard isDirty={isDirty} />
       <fieldset className="flex flex-col gap-5">

@@ -1,6 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  ArrowLeft,
   FolderPlus,
   List,
   Pencil,
@@ -14,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { UnsavedChangesDialog, UnsavedNavigationGuard } from '@/components/UnsavedChanges'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { deleteNote } from '@/db/repositories'
 import type { Note } from '@/db/types'
 import {
@@ -104,12 +104,14 @@ export function DeckDetailPage() {
         )}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-3 sm:px-10 sm:py-10">
-        <Link to="/app" className={`${ghostButton} -ml-3 self-start`}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {t('สำรับการ์ด', 'Decks')}
-        </Link>
-
+      <AppPage
+        title={
+          detail === null
+            ? t('ไม่พบสำรับนี้', 'Deck not found')
+            : (detail?.label ?? t('จัดการการ์ด', 'Manage cards'))
+        }
+        back
+      >
         {detail === undefined ? (
           <div aria-busy="true" className="mt-6 flex flex-col gap-6">
             <span className="sr-only">{t('กำลังโหลด…', 'Loading…')}</span>
@@ -131,9 +133,6 @@ export function DeckDetailPage() {
           </div>
         ) : detail === null ? (
           <div className={`${panelClass} mt-6`}>
-            <h1 className="font-display text-3xl font-bold tracking-tight">
-              {t('ไม่พบสำรับนี้', 'Deck not found')}
-            </h1>
             <p className="mt-2 text-muted-foreground">
               {t('สำรับอาจถูกลบไปแล้ว', 'This deck may have been deleted.')}
             </p>
@@ -143,13 +142,16 @@ export function DeckDetailPage() {
           </div>
         ) : (
           <>
-            <header className="mt-2 flex flex-wrap items-end justify-between gap-3">
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0">
                 {detail.ancestors.length > 0 && (
                   <nav aria-label={t('อยู่ในสำรับ', 'Parent decks')} className="mb-1">
                     <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
                       {detail.ancestors.map((ancestor, index) => (
-                        <li key={ancestor.id} className="flex items-center gap-1">
+                        <li
+                          key={ancestor.id}
+                          className="flex min-w-0 items-center gap-1 wrap-anywhere"
+                        >
                           {index > 0 && <span aria-hidden="true">›</span>}
                           <Link
                             to={`/app/decks/${ancestor.id}`}
@@ -162,9 +164,6 @@ export function DeckDetailPage() {
                     </ol>
                   </nav>
                 )}
-                <h1 className="font-display text-2xl font-bold wrap-anywhere sm:text-4xl">
-                  {detail.label}
-                </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {t(
                     `ทั้งหมด ${detail.summary.totalCards} การ์ด`,
@@ -208,7 +207,7 @@ export function DeckDetailPage() {
                   </Link>
                 )}
               </div>
-            </header>
+            </div>
 
             <nav
               aria-label={t('ทางลัดในสำรับ', 'Deck shortcuts')}
@@ -343,7 +342,7 @@ export function DeckDetailPage() {
             )}
           </>
         )}
-      </section>
+      </AppPage>
       <UnsavedNavigationGuard isDirty={isDirty} dirtyRef={editorDirtyRef} />
       <UnsavedChangesDialog
         open={pendingNote !== null}

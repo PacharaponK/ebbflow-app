@@ -282,6 +282,11 @@
   html {
     @apply font-sans antialiased;
   }
+  @media (min-width: 40rem) {
+    html:has(#app-main) {
+      scrollbar-gutter: stable;
+    }
+  }
   body {
     @apply bg-background text-foreground;
   }

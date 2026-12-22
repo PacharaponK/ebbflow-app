@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, CalendarDays, Pencil, Play } from 'lucide-react'
+import { CalendarDays, Pencil, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { listDecks } from '@/db/repositories'
 import {
   fieldClass,
@@ -71,16 +72,13 @@ export function ExamPage() {
         )}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-5 sm:px-10 sm:py-10">
-        <Link to="/app" className={ghostButton + ' -mb-3 -ml-3 self-start'}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {t('สำรับการ์ด', 'Decks')}
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-display text-3xl font-bold wrap-anywhere">
-            {plan && !editing ? plan.name : title}
-          </h1>
-          {plan && !editing && (
+      <AppPage
+        title={plan && !editing ? plan.name : title}
+        back
+        className="gap-4 sm:gap-6"
+        actions={
+          plan &&
+          !editing && (
             <button
               className={secondaryButton}
               type="button"
@@ -89,8 +87,9 @@ export function ExamPage() {
               <Pencil className="size-4" aria-hidden="true" />
               {t('แก้ไขแผน', 'Edit plan')}
             </button>
-          )}
-        </div>
+          )
+        }
+      >
         {storageError && (
           <p role="alert">
             {t(
@@ -116,7 +115,7 @@ export function ExamPage() {
         ) : (
           <ExamDashboard plan={plan} now={now} />
         )}
-      </section>
+      </AppPage>
     </>
   )
 }

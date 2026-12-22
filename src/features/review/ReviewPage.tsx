@@ -19,6 +19,7 @@ import {
   panelClass,
   primaryButton,
   secondaryButton,
+  studyPageClass,
 } from '@/features/app-shell/styles'
 import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
 import {
@@ -224,7 +225,7 @@ function ReviewScreen({ deckId, exam }: { deckId: string; exam?: number }) {
         description={t('เซสชันทบทวนแฟลชการ์ดด้วย FSRS', 'FSRS flashcard review session')}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-3 pb-2 sm:px-10 sm:py-10">
+      <section className={studyPageClass}>
         {data === undefined ? (
           <div aria-busy="true" className="flex flex-1 flex-col gap-6">
             <span className="sr-only">

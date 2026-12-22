@@ -3,6 +3,7 @@ import { useId, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ScrollBox } from '@/components/ScrollBox'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { RATINGS } from '@/db/types'
 import { labelClass, panelClass } from '@/features/app-shell/styles'
 import { RATING_NAMES_BY_LOCALE } from '@/features/cards/labels'
@@ -238,13 +239,7 @@ export function StatsPage() {
         locale={locale}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:gap-6 sm:px-10 sm:py-10">
-        <div>
-          <h1 className="font-display text-3xl font-bold sm:text-4xl">
-            {t('สถิติ', 'Statistics')}
-          </h1>
-        </div>
-
+      <AppPage title={t('สถิติ', 'Statistics')} className="gap-4 sm:gap-6">
         {/* One row of filters; everything below follows it. */}
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-28 flex-1 flex-col gap-1.5">
@@ -682,7 +677,7 @@ export function StatsPage() {
             </section>
           </>
         )}
-      </section>
+      </AppPage>
     </>
   )
 }

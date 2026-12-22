@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Info, Shuffle, Undo2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Info, Shuffle, Undo2 } from 'lucide-react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useOutletContext, useSearchParams } from 'react-router'
 import { Select } from '@/components/ui/select'
 import { Seo } from '@/components/Seo'
 import type { Card, Rating } from '@/db/types'
+import { AppPage } from '@/features/app-shell/AppPage'
 import {
   fieldClass,
   ghostButton,
@@ -12,6 +13,7 @@ import {
   panelClass,
   primaryButton,
   secondaryButton,
+  studyPageClass,
 } from '@/features/app-shell/styles'
 import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
 import {
@@ -46,22 +48,24 @@ export function PracticePage() {
         description={t('ฝึกการ์ดโดยไม่เปลี่ยนวันทบทวน', 'Practise without rescheduling cards')}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-4 sm:px-10 sm:py-10">
-        {!data ? (
-          <p aria-busy="true">{t('กำลังโหลด…', 'Loading…')}</p>
-        ) : !data.decks.length ? (
-          <Link to="/app" className={secondaryButton}>
-            {t('เพิ่มสำรับก่อนเริ่มฝึก', 'Add a deck to start practising')}
-          </Link>
-        ) : (
-          <PracticeSetup
-            data={data}
-            now={now}
-            initialDeck={params.get('deck')}
-            retry={Array.isArray(state?.retry) ? state.retry : []}
-          />
-        )}
-      </section>
+      {!data?.decks.length ? (
+        <AppPage title={title} back className="gap-4 sm:gap-6">
+          {!data ? (
+            <p aria-busy="true">{t('กำลังโหลด…', 'Loading…')}</p>
+          ) : (
+            <Link to="/app" className={secondaryButton + ' self-start'}>
+              {t('เพิ่มสำรับก่อนเริ่มฝึก', 'Add a deck to start practising')}
+            </Link>
+          )}
+        </AppPage>
+      ) : (
+        <PracticeSetup
+          data={data}
+          now={now}
+          initialDeck={params.get('deck')}
+          retry={Array.isArray(state?.retry) ? state.retry : []}
+        />
+      )}
     </>
   )
 }
@@ -150,22 +154,15 @@ function PracticeSetup({
     Number.isInteger(limit) && limit > 0 ? Math.min(limit, pool.matches.length) : 0
   const loading = mode === 'risk' && !recall
   return (
-    <>
-      <Link to="/app" className={ghostButton + ' -ml-3 self-start'}>
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {t('สำรับการ์ด', 'Decks')}
-      </Link>
-      <h1 className="mt-2 font-display text-3xl font-bold">
-        {t('ฝึกเพิ่มเติม', 'Custom study')}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
+    <AppPage title={t('ฝึกเพิ่มเติม', 'Custom study')} back>
+      <p className="mt-2 text-muted-foreground">
         {t(
           'สุ่มการ์ดไม่ซ้ำในแต่ละรอบ ผลฝึกจะไม่เปลี่ยนตาราง FSRS หรือสถิติการทบทวน',
           'Each card appears once per round. Practice leaves your FSRS schedule and review statistics unchanged.',
         )}
       </p>
       <form
-        className={panelClass + ' mt-5 grid grid-cols-1 gap-5'}
+        className={panelClass + ' mt-4 grid grid-cols-1 gap-5 sm:mt-6'}
         onSubmit={(event) => {
           event.preventDefault()
           if (total && !loading) start(sampleCards(pool.matches, total), minutes)
@@ -269,7 +266,7 @@ function PracticeSetup({
           {t(`เริ่มฝึก ${total} ใบ`, `Start practice (${total})`)}
         </button>
       </form>
-    </>
+    </AppPage>
   )
 }
 
@@ -284,6 +281,11 @@ function PracticeRound({
 }) {
   const { t } = useT()
   const { data, cards, deadline } = round
+  const setPractising = useOutletContext<((active: boolean) => void) | null>()
+  useLayoutEffect(() => {
+    setPractising?.(true)
+    return () => setPractising?.(false)
+  }, [setPractising])
   const [answers, setAnswers] = useState<Answer[]>([])
   const [revealed, setRevealed] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
@@ -313,9 +315,9 @@ function PracticeRound({
     setRevealed(false)
   }
   return (
-    <>
+    <section className={studyPageClass}>
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-xl font-bold">
+        <h1 className="font-display text-xl font-bold sm:text-2xl">
           {t('ฝึกเพิ่มเติม', 'Custom study')}
         </h1>
         <div className="flex items-center">
@@ -414,6 +416,6 @@ function PracticeRound({
         cardId={infoOpen && current ? current.id : null}
         onClose={() => setInfoOpen(false)}
       />
-    </>
+    </section>
   )
 }

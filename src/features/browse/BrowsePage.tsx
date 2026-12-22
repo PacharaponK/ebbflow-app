@@ -16,6 +16,7 @@ import {
 import { type FormEvent, useDeferredValue, useId, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
 import {
   addTagsToNotes,
@@ -233,12 +234,8 @@ export function BrowsePage() {
         locale={locale}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-5 sm:px-10 sm:py-14">
-        <h1 className="font-display text-3xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
-          {t('การ์ดทั้งหมด', 'All cards')}
-        </h1>
-
-        <div className="mt-4 flex flex-col gap-2.5 sm:mt-8 sm:gap-3">
+      <AppPage title={t('การ์ดทั้งหมด', 'All cards')}>
+        <div className="mt-4 flex flex-col gap-2.5 sm:mt-6 sm:gap-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <label htmlFor={searchId} className="sr-only">
@@ -541,7 +538,7 @@ export function BrowsePage() {
             )}
           </>
         )}
-      </section>
+      </AppPage>
       <CardInfoDialog cardId={infoCardId} onClose={() => setInfoCardId(null)} />
     </>
   )

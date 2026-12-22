@@ -1,5 +1,8 @@
 /** Shared class names for the app screens, matching the Kage editorial look. */
 
+export const studyPageClass =
+  'mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-3 pb-2 sm:px-10 sm:py-10'
+
 export const primaryButton =
   'inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground'
 

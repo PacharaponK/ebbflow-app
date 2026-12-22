@@ -1,12 +1,12 @@
-import { ArrowLeft, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { createDeck, listDecks } from '@/db/repositories'
 import {
   fieldClass,
-  ghostButton,
   labelClass,
   panelClass,
   primaryButton,
@@ -72,22 +72,11 @@ export function CreateDeckPage() {
         )}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
-        <Link to="/app" className={`${ghostButton} -ml-3 self-start`}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {t('สำรับการ์ด', 'Decks')}
-        </Link>
-
-        <div className="mt-4">
-          <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
-            {t('สร้างสำรับใหม่', 'New deck')}
-          </h1>
-        </div>
-
+      <AppPage title={t('สร้างสำรับใหม่', 'New deck')} back>
         <form
           onSubmit={handleSubmit}
           aria-label={t('สร้างสำรับใหม่', 'New deck')}
-          className={`${panelClass} mt-8 flex flex-col gap-5`}
+          className={`${panelClass} mt-4 flex flex-col gap-5 sm:mt-6`}
         >
           <div className="flex flex-col gap-1.5">
             <label htmlFor={nameId} className={labelClass}>
@@ -172,7 +161,7 @@ export function CreateDeckPage() {
             {t('หรือเลือกจากสำรับพร้อมใช้งาน', 'Or choose from starter decks')}
           </Link>
         </div>
-      </section>
+      </AppPage>
     </>
   )
 }

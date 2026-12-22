@@ -6,6 +6,7 @@ import { cleanUnusedMedia } from '@/lib/media'
 import { toast } from '@/lib/toast'
 import { secondaryButton, panelClass } from '@/features/app-shell/styles'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { db } from '@/db/db'
 import { AnkiImportSection } from './AnkiImportSection'
 import { BackupSection } from './BackupSection'
@@ -39,14 +40,10 @@ export function ImportPage() {
         locale={locale}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-5 sm:px-10 sm:py-10">
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">
-          {t('นำเข้าและสำรองข้อมูล', 'Import & Backup')}
-        </h1>
-
+      <AppPage title={t('นำเข้าและสำรองข้อมูล', 'Import & Backup')}>
         <nav
           aria-label={t('ทางลัดไปยังส่วนสำรองข้อมูล', 'Shortcut to backup section')}
-          className="mt-4 flex flex-col items-start gap-3 rounded-2xl bg-muted p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          className="mt-4 flex flex-col items-start gap-3 rounded-2xl bg-muted p-4 sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:px-5"
         >
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -123,7 +120,7 @@ export function ImportPage() {
             </button>
           </section>
         </div>
-      </section>
+      </AppPage>
     </>
   )
 }

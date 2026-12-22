@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Play, Plus } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Play, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { listDecks, type CreateDeckNoteInput } from '@/db/repositories'
 import type { Deck } from '@/db/types'
-import { ghostButton, primaryButton, secondaryButton } from '@/features/app-shell/styles'
+import { primaryButton, secondaryButton } from '@/features/app-shell/styles'
 import { requestPersistentStorage } from '@/lib/backup'
 import { useT } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
@@ -144,27 +145,17 @@ export function StarterDecksPage() {
         )}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:px-10 sm:py-14">
-        <Link to="/app" className={`${ghostButton} -ml-3 self-start`}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {t('สำรับการ์ด', 'Decks')}
-        </Link>
-
-        <div className="mt-4">
-          <h1 className="font-display text-4xl leading-[1.16] font-bold tracking-tight text-foreground sm:text-5xl">
-            {t('สำรับพร้อมใช้งาน', 'Starter decks')}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {t(
-              'เพิ่มสำรับตัวอย่างลงในเครื่องเพื่อเริ่มทบทวนได้ทันที แก้ไขการ์ดได้ภายหลัง',
-              'Add sample decks to your device to start reviewing immediately. You can edit any card later.',
-            )}
-          </p>
-        </div>
+      <AppPage title={t('สำรับพร้อมใช้งาน', 'Starter decks')} back>
+        <p className="mt-2 text-muted-foreground">
+          {t(
+            'เพิ่มสำรับตัวอย่างลงในเครื่องเพื่อเริ่มทบทวนได้ทันที แก้ไขการ์ดได้ภายหลัง',
+            'Add sample decks to your device to start reviewing immediately. You can edit any card later.',
+          )}
+        </p>
 
         <fieldset
           aria-label={t('กรองหมวดหมู่สำรับพร้อมใช้งาน', 'Filter starter deck categories')}
-          className="mt-8 flex min-w-0 flex-wrap gap-2"
+          className="mt-4 flex min-w-0 flex-wrap gap-2 sm:mt-6"
         >
           {STARTER_DECK_CATEGORY_IDS.map((item) => {
             const active = category === item
@@ -357,7 +348,7 @@ export function StarterDecksPage() {
             )
           })}
         </ul>
-      </section>
+      </AppPage>
     </>
   )
 }

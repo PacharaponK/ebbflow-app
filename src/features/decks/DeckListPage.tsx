@@ -16,6 +16,7 @@ import {
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Seo } from '@/components/Seo'
+import { AppPage } from '@/features/app-shell/AppPage'
 import { deleteDeck, restoreDeck, updateDeck } from '@/db/repositories'
 import { type DeckNode, DECK_SEPARATOR, flattenTree, leafName } from '@/lib/deck-tree'
 import { requestPersistentStorage } from '@/lib/backup'
@@ -112,12 +113,10 @@ export function DeckListPage() {
         description={t('สำรับแฟลชการ์ด Ebbflow ของคุณ', 'Your Ebbflow flashcard decks')}
         noindex
       />
-      <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-5 sm:px-10 sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-display text-3xl font-bold sm:text-4xl">
-            {t('สำรับการ์ด', 'Decks')}
-          </h1>
-          <div className="flex flex-wrap items-center gap-2">
+      <AppPage
+        title={t('สำรับการ์ด', 'Decks')}
+        actions={
+          <>
             {totalDecks > 0 && (
               <>
                 <Link to="/app/practice" className={cn(ghostButton, 'max-sm:px-2')}>
@@ -134,8 +133,9 @@ export function DeckListPage() {
               <Plus className="size-4" aria-hidden="true" />
               {t('สร้างสำรับใหม่', 'New deck')}
             </Link>
-          </div>
-        </div>
+          </>
+        }
+      >
         <nav
           aria-label={t('เครื่องมือสำรับ', 'Deck tools')}
           className="mt-2 flex flex-wrap gap-x-4 text-sm font-medium text-muted-foreground lg:hidden [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_a]:gap-1.5 [&_a:hover]:text-foreground"
@@ -210,7 +210,7 @@ export function DeckListPage() {
             </ul>
           )}
         </div>
-      </section>
+      </AppPage>
     </>
   )
 }

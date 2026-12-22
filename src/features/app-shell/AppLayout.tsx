@@ -33,8 +33,8 @@ export function AppLayout() {
   const { locale, t } = useT()
   useSyncSavedLocale(null)
   const [theme, setTheme] = useThemePreference()
-  const isReviewRoute =
-    Boolean(useMatch('/app/decks/:deckId/review')) || pathname === '/app/practice'
+  const [practising, setPractising] = useState(false)
+  const isReviewRoute = Boolean(useMatch('/app/decks/:deckId/review')) || practising
   const [openedPath, setOpenedPath] = useState<string | null>(null)
 
   const reviewSidebarOpen = isReviewRoute && openedPath === pathname
@@ -321,7 +321,7 @@ export function AppLayout() {
             <ThemeSwitcher value={theme} onChange={setTheme} />
           </section>
         )}
-        <Outlet />
+        <Outlet context={setPractising} />
       </main>
     </div>
   )
