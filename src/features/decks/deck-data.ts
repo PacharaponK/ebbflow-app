@@ -12,6 +12,7 @@ export interface DeckSummary {
   totalCards: number
   /** Today's counts for reviewing this deck, which includes the decks inside it. */
   counts: QueueCounts
+  nextStudyAt: number | null
 }
 
 /**
@@ -43,14 +44,14 @@ async function summarize(
   now: number,
 ): Promise<DeckSummary> {
   const config = await readDeckConfig(deck.configId)
-  const { counts } = buildQueue({
-    cards: [...cards],
-    todayLogs: [...todayLogs],
+  const { counts, nextStudyAt } = buildQueue({
+    cards,
+    todayLogs,
     limits: config,
     order: { new: config.newCardOrder, review: config.reviewCardOrder },
     now,
   })
-  return { deck, totalCards: cards.length, counts }
+  return { deck, totalCards: cards.length, counts, nextStudyAt }
 }
 
 /** One deck's counts, including the decks inside it. Read-only, so safe in `useLiveQuery`. */

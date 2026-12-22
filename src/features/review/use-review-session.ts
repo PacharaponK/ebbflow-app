@@ -11,7 +11,6 @@ import type { Card, Deck, DeckConfig, ID, Note, Rating, ReviewLog } from '@/db/t
 import { listCardsInDecks, listTodayLogsInDecks } from '@/features/decks/deck-data'
 import { subtreeIds } from '@/lib/deck-tree'
 import { examPace } from '@/features/study/exam'
-import { LEARN_AHEAD_MS } from '@/scheduler/defaults'
 import { getScheduler } from '@/scheduler/fsrs'
 import { buildQueue, type Queue, type QueueOrder } from '@/scheduler/queue'
 import type { PreviewOutcome, Scheduler } from '@/scheduler/types'
@@ -220,10 +219,10 @@ export function useReviewSession(deckId: ID, exam?: number): ReviewSession {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [revealed])
 
-  // Nothing to show but a learning card comes due later today: wake up when it does.
+  // Refresh an open completion screen when a card becomes available.
   useEffect(() => {
-    if (!queue || queue.cards.length > 0 || queue.nextLearningDue === null) return
-    const wait = queue.nextLearningDue - LEARN_AHEAD_MS - Date.now()
+    if (!queue || queue.nextStudyAt === null) return
+    const wait = queue.nextStudyAt - Date.now()
     const id = setTimeout(
       () => {
         const now = Date.now()

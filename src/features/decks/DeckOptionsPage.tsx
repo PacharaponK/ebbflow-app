@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, RotateCcw } from 'lucide-react'
-import { type FormEvent, type ReactNode, useId, useState } from 'react'
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { UnsavedNavigationGuard } from '@/components/UnsavedChanges'
 import { Seo } from '@/components/Seo'
 import { DEFAULT_CONFIG_ID } from '@/db/db'
 import {
@@ -100,7 +101,15 @@ export function DeckOptionsPage() {
               deck={data.deck}
               config={data.config}
             />
-            <OptimizeSection deck={data.deck} config={data.config} />
+            <details className="mt-6">
+              <summary className="cursor-pointer py-2 font-semibold">
+                {t(
+                  'ขั้นสูง · ปรับ FSRS และจัดตารางใหม่',
+                  'Advanced · Train FSRS and reschedule',
+                )}
+              </summary>
+              <OptimizeSection deck={data.deck} config={data.config} />
+            </details>
           </>
         )}
       </section>
@@ -155,6 +164,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
     maximumInterval: useId(),
     skipSteps: useId(),
   }
+  const stepsRef = useRef<HTMLDetailsElement>(null)
   const [newPerDay, setNewPerDay] = useState(String(config.newPerDay))
   const [reviewsPerDay, setReviewsPerDay] = useState(String(config.reviewsPerDay))
   const [shuffleReviews, setShuffleReviews] = useState(
@@ -172,6 +182,18 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  const isDirty =
+    newPerDay !== String(config.newPerDay) ||
+    reviewsPerDay !== String(config.reviewsPerDay) ||
+    shuffleReviews !== (config.reviewCardOrder === 'random') ||
+    shuffleNew !== (config.newCardOrder === 'random') ||
+    retention !== Math.round(config.desiredRetention * 100) ||
+    learningSteps !== formatSteps(config.learningSteps) ||
+    relearningSteps !== formatSteps(config.relearningSteps) ||
+    maximumInterval !== String(config.maximumInterval) ||
+    autoplayAudio !== (config.autoplayAudio !== false) ||
+    skipSteps !== config.allowModelOverride
 
   function readForm(): DeckOptions | null {
     const next: Partial<Record<FieldName, string>> = {}
@@ -223,6 +245,8 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
     )
     if (!options.learningSteps) next.learningSteps = stepsError
     if (!options.relearningSteps) next.relearningSteps = stepsError
+    if ((next.learningSteps || next.relearningSteps) && stepsRef.current)
+      stepsRef.current.open = true
     setErrors(next)
     if (Object.keys(next).length > 0) return null
     return {
@@ -283,6 +307,7 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
       noValidate
       className={`${panelClass} mt-8 flex flex-col gap-8`}
     >
+      <UnsavedNavigationGuard isDirty={isDirty} />
       <fieldset className="flex flex-col gap-5">
         <legend className="mb-4 font-display text-xl font-bold tracking-tight">
           {t('จำนวนต่อวัน', 'Daily limits')}
@@ -427,74 +452,79 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
         </Field>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-5">
-        <legend className="mb-4 font-display text-xl font-bold tracking-tight">
-          {t('ขั้นตอนการเรียน', 'Learning steps')}
-        </legend>
-        <Field
-          id={ids.learningSteps}
-          label={t('ขั้นตอนเมื่อเรียนการ์ดใหม่', 'Learning steps')}
-          hint={t(
-            'เวลาก่อนที่การ์ดใหม่จะกลับมาอีกครั้งระหว่างเรียน m = นาที, h = ชั่วโมง, d = วัน เว้นว่างได้',
-            'Delays before a new card appears again while learning (m = minutes, h = hours, d = days). Can be left empty.',
-          )}
-          error={errors.learningSteps}
-        >
-          <input
+      <details ref={stepsRef}>
+        <summary className="cursor-pointer py-2 font-semibold">
+          {t('ขั้นตอนการเรียนขั้นสูง', 'Advanced learning steps')}
+        </summary>
+        <div className="mt-4 flex flex-col gap-5">
+          <Field
             id={ids.learningSteps}
-            className={cn(fieldClass, 'max-w-72 font-mono')}
-            value={learningSteps}
-            onChange={(e) => setLearningSteps(e.target.value)}
-            placeholder="1m 10m"
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby={describedBy(ids.learningSteps, 'learningSteps')}
-            aria-invalid={invalid('learningSteps')}
-          />
-        </Field>
-        <Field
-          id={ids.relearningSteps}
-          label={t('ขั้นตอนเมื่อลืม', 'Relearning steps')}
-          hint={t(
-            'เมื่อกด "อีกครั้ง" กับการ์ดที่เคยจำได้ การ์ดจะกลับมาตามเวลาเหล่านี้ก่อนกลับไปทบทวนตามปกติ',
-            'When you rate a review card "Again", it goes through these steps before returning to regular reviews.',
-          )}
-          error={errors.relearningSteps}
-        >
-          <input
-            id={ids.relearningSteps}
-            className={cn(fieldClass, 'max-w-72 font-mono')}
-            value={relearningSteps}
-            onChange={(e) => setRelearningSteps(e.target.value)}
-            placeholder="10m"
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby={describedBy(ids.relearningSteps, 'relearningSteps')}
-            aria-invalid={invalid('relearningSteps')}
-          />
-        </Field>
-        <div className="flex flex-col gap-1.5">
-          <label className="flex items-start gap-2.5 text-sm font-medium">
+            label={t('ขั้นตอนเมื่อเรียนการ์ดใหม่', 'Learning steps')}
+            hint={t(
+              'เวลาก่อนที่การ์ดใหม่จะกลับมาอีกครั้งระหว่างเรียน m = นาที, h = ชั่วโมง, d = วัน เว้นว่างได้',
+              'Delays before a new card appears again while learning (m = minutes, h = hours, d = days). Can be left empty.',
+            )}
+            error={errors.learningSteps}
+          >
             <input
-              type="checkbox"
-              checked={skipSteps}
-              onChange={(e) => setSkipSteps(e.target.checked)}
-              className="mt-px"
-              aria-describedby={`${ids.skipSteps}-hint`}
+              id={ids.learningSteps}
+              className={cn(fieldClass, 'max-w-72 font-mono')}
+              value={learningSteps}
+              onChange={(e) => setLearningSteps(e.target.value)}
+              placeholder="1m 10m"
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby={describedBy(ids.learningSteps, 'learningSteps')}
+              aria-invalid={invalid('learningSteps')}
             />
-            {t(
-              'ให้ FSRS ข้ามขั้นตอนที่เหลือได้ เมื่อคาดว่าคุณจำได้นานพอแล้ว',
-              'Let FSRS skip remaining steps when it predicts a longer interval',
+          </Field>
+          <Field
+            id={ids.relearningSteps}
+            label={t('ขั้นตอนเมื่อลืม', 'Relearning steps')}
+            hint={t(
+              'เมื่อกด "อีกครั้ง" กับการ์ดที่เคยจำได้ การ์ดจะกลับมาตามเวลาเหล่านี้ก่อนกลับไปทบทวนตามปกติ',
+              'When you rate a review card "Again", it goes through these steps before returning to regular reviews.',
             )}
-          </label>
-          <p id={`${ids.skipSteps}-hint`} className="pl-7 text-sm text-muted-foreground">
-            {t(
-              'เปิดไว้: ถ้าตอบ "ดี" หรือ "ง่าย" แล้ว FSRS คาดว่าคุณจะจำได้นานกว่าขั้นตอนถัดไป การ์ดจะไปทบทวนตามวันเลย ปิดไว้: การ์ดจะผ่านทุกขั้นตอนก่อนเสมอ',
-              'On: if "Good" or "Easy" predicts a longer interval than the next step, the card graduates directly. Off: cards always pass through every step.',
-            )}
-          </p>
+            error={errors.relearningSteps}
+          >
+            <input
+              id={ids.relearningSteps}
+              className={cn(fieldClass, 'max-w-72 font-mono')}
+              value={relearningSteps}
+              onChange={(e) => setRelearningSteps(e.target.value)}
+              placeholder="10m"
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby={describedBy(ids.relearningSteps, 'relearningSteps')}
+              aria-invalid={invalid('relearningSteps')}
+            />
+          </Field>
+          <div className="flex flex-col gap-1.5">
+            <label className="flex items-start gap-2.5 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={skipSteps}
+                onChange={(e) => setSkipSteps(e.target.checked)}
+                className="mt-px"
+                aria-describedby={`${ids.skipSteps}-hint`}
+              />
+              {t(
+                'ให้ FSRS ข้ามขั้นตอนที่เหลือได้ เมื่อคาดว่าคุณจำได้นานพอแล้ว',
+                'Let FSRS skip remaining steps when it predicts a longer interval',
+              )}
+            </label>
+            <p
+              id={`${ids.skipSteps}-hint`}
+              className="pl-7 text-sm text-muted-foreground"
+            >
+              {t(
+                'เปิดไว้: ถ้าตอบ "ดี" หรือ "ง่าย" แล้ว FSRS คาดว่าคุณจะจำได้นานกว่าขั้นตอนถัดไป การ์ดจะไปทบทวนตามวันเลย ปิดไว้: การ์ดจะผ่านทุกขั้นตอนก่อนเสมอ',
+                'On: if "Good" or "Easy" predicts a longer interval than the next step, the card graduates directly. Off: cards always pass through every step.',
+              )}
+            </p>
+          </div>
         </div>
-      </fieldset>
+      </details>
 
       <label className="flex items-center gap-2.5 text-sm font-medium">
         <input
@@ -511,7 +541,12 @@ function OptionsForm({ deck, config }: { deck: Deck; config: DeckConfig }) {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-3 border-t border-border py-3',
+          isDirty && 'sticky bottom-0 z-10 bg-card',
+        )}
+      >
         <button type="submit" className={primaryButton} disabled={saving}>
           {t('บันทึก', 'Save')}
         </button>

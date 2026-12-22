@@ -10,22 +10,9 @@ import {
   Settings,
   Trash2,
 } from 'lucide-react'
-import {
-  type RefObject,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react'
-import {
-  Link,
-  UNSAFE_DataRouterContext,
-  useBlocker,
-  useParams,
-  useSearchParams,
-} from 'react-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { UnsavedChangesDialog, UnsavedNavigationGuard } from '@/components/UnsavedChanges'
 import { Seo } from '@/components/Seo'
 import { deleteNote } from '@/db/repositories'
 import type { Note } from '@/db/types'
@@ -36,7 +23,7 @@ import {
   primaryButton,
   secondaryButton,
 } from '@/features/app-shell/styles'
-import { DueCounts } from '@/features/decks/DueCounts'
+import { DueCounts, NextStudy } from '@/features/decks/DueCounts'
 import { revealClozes } from '@/lib/cloze'
 import { displayDeckName, leafName } from '@/lib/deck-tree'
 import { previewText } from '@/lib/html'
@@ -80,15 +67,6 @@ export function DeckDetailPage() {
     setIsDirty(dirty)
   }, [])
 
-  useEffect(() => {
-    if (!isDirty) return
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault()
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [isDirty])
-
   function handleEditNote(note: Note) {
     if (editorDirtyRef.current && editing?.id !== note.id) {
       setPendingNote(note)
@@ -109,6 +87,8 @@ export function DeckDetailPage() {
   }
 
   const deck = detail?.summary.deck
+  const counts = detail?.summary.counts
+  const due = counts ? counts.new + counts.learning + counts.review : 0
 
   return (
     <>
@@ -193,7 +173,11 @@ export function DeckDetailPage() {
                   {detail.children.length > 0 &&
                     t(' (รวมสำรับย่อย)', ' (including subdecks)')}
                 </p>
-                <DueCounts counts={detail.summary.counts} className="mt-2.5 sm:mt-3" />
+                {due > 0 ? (
+                  <DueCounts counts={detail.summary.counts} className="mt-2.5 sm:mt-3" />
+                ) : (
+                  <NextStudy at={detail.summary.nextStudyAt} />
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
@@ -203,13 +187,26 @@ export function DeckDetailPage() {
                   <Settings className="size-4" aria-hidden="true" />
                   {t('ตั้งค่า', 'Options')}
                 </Link>
-                <Link
-                  to={`/app/decks/${detail.summary.deck.id}/review`}
-                  className={primaryButton}
-                >
-                  <Play className="size-4" aria-hidden="true" />
-                  {t('เริ่มทบทวน', 'Study now')}
-                </Link>
+                {!detail.summary.totalCards ? (
+                  <button type="button" onClick={jumpToEditor} className={primaryButton}>
+                    <Plus className="size-4" aria-hidden="true" />
+                    {t('เขียนการ์ดใบแรก', 'Write your first card')}
+                  </button>
+                ) : (
+                  <Link
+                    to={
+                      due > 0
+                        ? `/app/decks/${deckId}/review`
+                        : `/app/practice?deck=${encodeURIComponent(deckId)}`
+                    }
+                    className={primaryButton}
+                  >
+                    <Play className="size-4" aria-hidden="true" />
+                    {due > 0
+                      ? t('เริ่มทบทวน', 'Study now')
+                      : t('ฝึกสำรับนี้', 'Practise this deck')}
+                  </Link>
+                )}
               </div>
             </header>
 
@@ -217,12 +214,14 @@ export function DeckDetailPage() {
               aria-label={t('ทางลัดในสำรับ', 'Deck shortcuts')}
               className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3"
             >
-              <button type="button" onClick={jumpToEditor} className={secondaryButton}>
-                <Plus className="size-4" aria-hidden="true" />
-                {editing
-                  ? t('ไปที่ฟอร์มแก้ไขโน้ต', 'Jump to edit form')
-                  : t('เขียนการ์ดใหม่', 'Write new card')}
-              </button>
+              {detail.summary.totalCards > 0 && (
+                <button type="button" onClick={jumpToEditor} className={secondaryButton}>
+                  <Plus className="size-4" aria-hidden="true" />
+                  {editing
+                    ? t('ไปที่ฟอร์มแก้ไขโน้ต', 'Jump to edit form')
+                    : t('เขียนการ์ดใหม่', 'Write new card')}
+                </button>
+              )}
               <button type="button" onClick={jumpToNotes} className={secondaryButton}>
                 <List className="size-4" aria-hidden="true" />
                 {t(
@@ -272,6 +271,8 @@ export function DeckDetailPage() {
               <NoteEditor
                 key={editing?.id ?? 'new'}
                 deckId={detail.summary.deck.id}
+                due={due}
+                firstNote={detail.notes.length === 0}
                 note={editing}
                 onDone={() => setEditing(null)}
                 onDirtyChange={handleDirtyChange}
@@ -303,6 +304,14 @@ export function DeckDetailPage() {
                 </Link>
               )}
             </div>
+            {detail.notes.some((note) => note.type !== 'basic') && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t(
+                  'โน้ตเดียวสร้างการ์ดได้หลายใบ การแก้ไขหรือลบโน้ตจะมีผลกับการ์ดทุกใบที่สร้างจากโน้ตนั้น',
+                  'One note can generate several cards. Editing or deleting it affects all its cards.',
+                )}
+              </p>
+            )}
             {detail.notes.length === 0 ? (
               <p className="mt-3 text-muted-foreground">
                 {t(
@@ -335,7 +344,7 @@ export function DeckDetailPage() {
           </>
         )}
       </section>
-      <UnsavedNavigationGuard dirtyRef={editorDirtyRef} />
+      <UnsavedNavigationGuard isDirty={isDirty} dirtyRef={editorDirtyRef} />
       <UnsavedChangesDialog
         open={pendingNote !== null}
         title={t('ยังไม่ได้บันทึกการแก้ไข', 'Unsaved changes')}
@@ -357,114 +366,6 @@ export function DeckDetailPage() {
         }}
       />
     </>
-  )
-}
-
-/** Guards in-app navigation and browser Back when running inside a data router. */
-function UnsavedNavigationGuard({ dirtyRef }: { dirtyRef: RefObject<boolean> }) {
-  const dataRouter = useContext(UNSAFE_DataRouterContext)
-  if (!dataRouter) return null
-  return <DataRouterUnsavedGuard dirtyRef={dirtyRef} />
-}
-
-function DataRouterUnsavedGuard({ dirtyRef }: { dirtyRef: RefObject<boolean> }) {
-  const { t } = useT()
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      Boolean(dirtyRef.current) &&
-      (currentLocation.pathname !== nextLocation.pathname ||
-        currentLocation.search !== nextLocation.search),
-  )
-
-  return (
-    <UnsavedChangesDialog
-      open={blocker.state === 'blocked'}
-      title={t('ยังไม่ได้บันทึกการแก้ไข', 'Unsaved changes')}
-      message={t(
-        'ข้อมูลที่คุณพิมพ์ไว้ในฟอร์มการ์ดจะหายไปหากออกจากหน้านี้',
-        'What you typed in the card form will be lost if you leave this page.',
-      )}
-      confirmLabel={t('ละทิ้งและออก', 'Discard & leave')}
-      cancelLabel={t('อยู่หน้านี้ต่อ', 'Stay on page')}
-      onCancel={() => {
-        if (blocker.state === 'blocked') blocker.reset()
-      }}
-      onConfirm={() => {
-        dirtyRef.current = false
-        if (blocker.state === 'blocked') blocker.proceed()
-      }}
-    />
-  )
-}
-
-function UnsavedChangesDialog({
-  open,
-  title,
-  message,
-  confirmLabel,
-  cancelLabel,
-  onCancel,
-  onConfirm,
-}: {
-  open: boolean
-  title: string
-  message: string
-  confirmLabel: string
-  cancelLabel: string
-  onCancel: () => void
-  onConfirm: () => void
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const stayBtnRef = useRef<HTMLButtonElement>(null)
-  const titleId = useId()
-  const descId = useId()
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) {
-      dialog.showModal()
-      stayBtnRef.current?.focus()
-    } else if (!open && dialog.open) {
-      dialog.close()
-    }
-  }, [open])
-
-  return (
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      aria-describedby={descId}
-      onCancel={(event) => {
-        event.preventDefault()
-        onCancel()
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onCancel()
-      }}
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-[24px] border border-border bg-card p-6 text-foreground shadow-2xl backdrop:bg-black/50"
-    >
-      <h2 id={titleId} className="font-display text-xl font-bold tracking-tight">
-        {title}
-      </h2>
-      <p id={descId} className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        {message}
-      </p>
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <button
-          ref={stayBtnRef}
-          type="button"
-          className={secondaryButton}
-          onClick={onCancel}
-        >
-          {cancelLabel}
-        </button>
-        <button type="button" className={dangerButton} onClick={onConfirm}>
-          {confirmLabel}
-        </button>
-      </div>
-    </dialog>
   )
 }
 
@@ -569,7 +470,12 @@ function NoteRow({
         {confirming ? (
           <>
             <span className="mr-2 text-sm text-foreground">
-              {t('ลบโน้ตนี้?', 'Delete this note?')}
+              {note.type === 'basic'
+                ? t('ลบโน้ตนี้?', 'Delete this note?')
+                : t(
+                    'ลบโน้ตนี้พร้อมการ์ดทุกใบที่สร้างจากโน้ตนี้?',
+                    'Delete this note and all its cards?',
+                  )}
             </span>
             <button type="button" className={dangerButton} onClick={handleDelete}>
               {t('ยืนยันลบ', 'Confirm delete')}

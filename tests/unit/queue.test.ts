@@ -1,6 +1,11 @@
 import { CardState } from '@/db/types'
 import { MINUTE_MS } from '@/lib/time'
-import { buildQueue, interleave, type QueueInput } from '@/scheduler/queue'
+import {
+  buildQueue,
+  interleave,
+  repeatsImmediately,
+  type QueueInput,
+} from '@/scheduler/queue'
 import { makeCard, makeLog, makeReviewCard } from './fixtures'
 
 const at = (day: number, hour: number, minute = 0) =>
@@ -28,7 +33,41 @@ describe('buildQueue', () => {
       cards: [],
       counts: { new: 0, learning: 0, review: 0 },
       nextLearningDue: null,
+      nextStudyAt: null,
     })
+  })
+
+  it('shows the first real opening after daily limits, burial and rollover', () => {
+    const later = makeReviewCard(at(14, 15))
+    const hidden = makeReviewCard(at(11, 9), { suspended: true })
+    const buried = makeCard({ buriedUntil: at(12, 10) })
+    expect(queue({ cards: [later, hidden] }).nextStudyAt).toBe(at(14, 4))
+    expect(queue({ cards: [hidden, buried, later] }).nextStudyAt).toBe(at(12, 10))
+    expect(queue({ cards: [hidden] }).nextStudyAt).toBeNull()
+    const first = makeCard()
+    expect(
+      queue({
+        cards: [makeCard()],
+        todayLogs: [makeLog(first, NOW)],
+        limits: { newPerDay: 1, reviewsPerDay: 0 },
+      }).nextStudyAt,
+    ).toBe(at(11, 4))
+    expect(queue({ cards: [learning('later', at(10, 13))] }).nextStudyAt).toBe(
+      at(10, 12, 40),
+    )
+  })
+
+  it('only promises immediate repetition if the next card really is this learning step', () => {
+    const step = learning('again', at(10, 12, 1))
+    const later = learning('later', at(10, 12, 10))
+    expect(repeatsImmediately(step, NOW, [step])).toBe(true)
+    expect(repeatsImmediately(step, NOW, [step, makeCard()])).toBe(false)
+    expect(repeatsImmediately(step, NOW, [step, later])).toBe(true)
+    expect(repeatsImmediately(later, NOW, [later, step])).toBe(false)
+    expect(repeatsImmediately(learning('more', at(10, 12, 21)), NOW, [])).toBe(false)
+    expect(repeatsImmediately(learning('next', at(11, 4, 1)), at(11, 3, 59), [])).toBe(
+      false,
+    )
   })
 
   it('takes reviews due before the next rollover, earliest first', () => {

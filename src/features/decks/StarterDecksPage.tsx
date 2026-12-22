@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Seo } from '@/components/Seo'
 import { listDecks, type CreateDeckNoteInput } from '@/db/repositories'
+import type { Deck } from '@/db/types'
 import { ghostButton, primaryButton, secondaryButton } from '@/features/app-shell/styles'
 import { requestPersistentStorage } from '@/lib/backup'
 import { useT } from '@/lib/i18n'
@@ -44,7 +45,14 @@ export function StarterDecksPage() {
 
   const templates = getStarterDeckCatalog(locale)
   const categoryLabels = STARTER_DECK_CATEGORY_LABELS[locale]
-  const existingDeckNames = new Set((decks ?? []).map((deck) => deck.name.trim()))
+  const installed = new Map<string, Deck>()
+  for (const deck of decks ?? []) {
+    if (
+      deck.description &&
+      deck.createdAt >= (installed.get(deck.description)?.createdAt ?? 0)
+    )
+      installed.set(deck.description, deck)
+  }
   const visibleTemplates =
     category === 'all'
       ? templates
@@ -105,7 +113,7 @@ export function StarterDecksPage() {
       } else {
         toast.success(
           t(`เพิ่มสำรับ "${deck.name}" แล้ว`, `Added "${deck.name}"`),
-          t(`พร้อมใช้งาน ${cardCount} การ์ด`, `${cardCount} cards ready`),
+          t(`ทั้งหมด ${cardCount} การ์ด`, `${cardCount} cards total`),
           {
             action: {
               label: t('เปิดสำรับ', 'Open deck'),
@@ -185,7 +193,7 @@ export function StarterDecksPage() {
         >
           {visibleTemplates.map((template) => {
             const cardCount = countStarterCards(template)
-            const alreadyAdded = existingDeckNames.has(template.name)
+            const addedDeck = installed.get(template.description)
             const isInstalling = installingId === template.id
             const isTutorial = template.id === 'tutorial'
             const isPreviewOpen = openPreviews.has(template.id)
@@ -209,7 +217,7 @@ export function StarterDecksPage() {
                     >
                       {categoryLabels[template.category]}
                     </span>
-                    {alreadyAdded && (
+                    {addedDeck && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#35C98E]/18 px-2.5 py-0.5 text-xs font-semibold text-state-review-ink">
                         <Check className="size-3" aria-hidden="true" />
                         {t('มีในสำรับแล้ว', 'Already added')}
@@ -223,6 +231,14 @@ export function StarterDecksPage() {
                   <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                     {template.description}
                   </p>
+                  {cardCount > template.noteCount && (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {t(
+                        `คำศัพท์ ${template.noteCount} คำ ฝึกได้ทั้งสองทิศทาง วันแรกเรียน ${template.noteCount} ใบ อีกด้านจะแยกวันให้`,
+                        `${template.noteCount} words in both directions. Start with ${template.noteCount} cards today and study the reverse another day.`,
+                      )}
+                    </p>
+                  )}
 
                   {isTutorial ? (
                     <p className="mt-2 text-xs font-medium text-foreground/80">
@@ -306,11 +322,20 @@ export function StarterDecksPage() {
                       `${template.noteCount} notes · ${cardCount} cards`,
                     )}
                   </span>
+                  {addedDeck && (
+                    <Link
+                      className={primaryButton}
+                      to={`/app/decks/${addedDeck.id}/review`}
+                    >
+                      <Play className="size-4" aria-hidden="true" />
+                      {t('เริ่มทบทวน', 'Study now')}
+                    </Link>
+                  )}
                   <button
                     type="button"
                     disabled={decks === undefined || installingId !== null}
                     onClick={() => void handleInstall(template)}
-                    className={alreadyAdded ? secondaryButton : primaryButton}
+                    className={addedDeck ? secondaryButton : primaryButton}
                   >
                     {isTutorial ? (
                       <Play className="size-4" aria-hidden="true" />
@@ -320,10 +345,10 @@ export function StarterDecksPage() {
                     {isInstalling
                       ? t('กำลังเพิ่ม…', 'Adding…')
                       : isTutorial
-                        ? alreadyAdded
+                        ? addedDeck
                           ? t('เพิ่มชุดใหม่และเริ่มทบทวน', 'Add again & review')
                           : t('เพิ่มและเริ่มทบทวน', 'Add & start review')
-                        : alreadyAdded
+                        : addedDeck
                           ? t('เพิ่มซ้ำอีกชุด', 'Add another copy')
                           : t('เพิ่มสำรับนี้', 'Add deck')}
                   </button>

@@ -13,7 +13,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { RichContent } from '@/components/RichContent'
 import { Seo } from '@/components/Seo'
 import type { Card, Note } from '@/db/types'
-import { CardState, Rating } from '@/db/types'
+import { CardState, Rating, RATINGS } from '@/db/types'
 import {
   ghostButton,
   panelClass,
@@ -21,7 +21,13 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { CardInfoDialog } from '@/features/cards/CardInfoDialog'
-import { DueCounts } from '@/features/decks/DueCounts'
+import {
+  RATING_COLORS,
+  RATING_HINTS,
+  RATING_NAMES_BY_LOCALE,
+} from '@/features/cards/labels'
+import { getTutorialDeck } from '@/features/decks/tutorial-deck'
+import { DueCounts, NextStudy } from '@/features/decks/DueCounts'
 import { playAnswerSound, useAnswerSounds } from '@/lib/answer-sounds'
 import { renderCloze } from '@/lib/cloze'
 import { displayDeckName } from '@/lib/deck-tree'
@@ -31,45 +37,12 @@ import { playSounds, soundNamesIn, stopSounds } from '@/lib/media'
 import { modKeyLabel } from '@/lib/platform'
 import { examTime, localDate } from '@/features/study/exam'
 import { type Answer, sessionSummary } from '@/features/study/practice'
-import { dueForecast } from '@/lib/stats'
-import { formatDuration, formatInterval } from '@/lib/time'
+import { formatDuration, formatInterval, learningDayStart } from '@/lib/time'
 import { cn } from '@/lib/utils'
+import { dueForecast } from '@/lib/stats'
 import { DEFAULT_ROLLOVER_HOUR, LEARN_AHEAD_MS } from '@/scheduler/defaults'
+import { isEarlyLearning, repeatsImmediately } from '@/scheduler/queue'
 import { type ReviewSession, useReviewSession } from './use-review-session'
-
-const RATING_BUTTONS = [
-  {
-    rating: Rating.Again,
-    key: '1',
-    label: { th: 'อีกครั้ง', en: 'Again' },
-    className: 'border-state-relearn/40 hover:bg-state-relearn/10 text-state-relearn-ink',
-  },
-  {
-    rating: Rating.Hard,
-    key: '2',
-    label: { th: 'ยาก', en: 'Hard' },
-    className: 'border-state-learn/50 hover:bg-state-learn/10 text-state-learn-ink',
-  },
-  {
-    rating: Rating.Good,
-    key: '3',
-    label: { th: 'ดี', en: 'Good' },
-    className: 'border-state-review/50 hover:bg-state-review/10 text-state-review-ink',
-  },
-  {
-    rating: Rating.Easy,
-    key: '4',
-    label: { th: 'ง่าย', en: 'Easy' },
-    className: 'border-state-new/40 hover:bg-state-new/10 text-state-new-ink',
-  },
-] as const
-
-const KEY_TO_RATING: Record<string, Rating> = {
-  '1': Rating.Again,
-  '2': Rating.Hard,
-  '3': Rating.Good,
-  '4': Rating.Easy,
-}
 
 const STATE_LABELS_BY_LOCALE: Record<Locale, Record<CardState, string>> = {
   th: {
@@ -188,7 +161,7 @@ export function StudyKeys({
         return
       }
 
-      const rating = KEY_TO_RATING[event.key]
+      const rating = RATINGS.find((value) => String(value) === event.key)
       if (rating !== undefined && revealed && current && !event.repeat) {
         event.preventDefault()
         void handleRate(rating)
@@ -337,6 +310,8 @@ function ReviewBody({
   if (!data || !queue) return null
   const { deck } = data
   const modKey = modKeyLabel()
+  const dayStart = learningDayStart(session.sessionNow, DEFAULT_ROLLOVER_HOUR)
+  const todayCount = data.todayLogs.filter((log) => log.reviewedAt >= dayStart).length
 
   return (
     <>
@@ -440,7 +415,22 @@ function ReviewBody({
         </div>
       </header>
 
-      <ReviewProgress done={data.todayLogs.length} remaining={queue.cards.length} />
+      <ReviewProgress done={todayCount} remaining={queue.cards.length} />
+
+      {current && !revealed && isEarlyLearning(current, session.sessionNow) && (
+        <output className="mt-3 block text-center text-sm text-muted-foreground">
+          {t(
+            'ไม่มีใบอื่นถึงคิว จึงให้ฝึกซ้ำก่อนเวลา',
+            'No other cards are due, so you can practise this one early.',
+          )}{' '}
+          <Link
+            className="font-semibold text-primary underline"
+            to={exam ? '/app/exam' : '/app'}
+          >
+            {t('พักก่อน', 'Take a break')}
+          </Link>
+        </output>
+      )}
 
       {error && (
         <p role="alert" className="mt-4 text-sm font-medium text-destructive">
@@ -456,12 +446,13 @@ function ReviewBody({
           note={data.notes.get(current.noteId)}
           revealed={revealed}
           previews={previews}
+          queue={queue.cards}
           hasInteractedRef={hasInteractedRef}
           onReveal={onReveal}
           onRate={(rating) => void onRate(rating)}
         />
       ) : (
-        <DoneView exam={exam} session={session} onUndo={onUndo} />
+        <DoneView todayCount={todayCount} exam={exam} session={session} onUndo={onUndo} />
       )}
     </>
   )
@@ -514,6 +505,7 @@ export function CardView({
   note,
   revealed,
   previews,
+  queue,
   hasInteractedRef,
   onReveal,
   onRate,
@@ -523,6 +515,7 @@ export function CardView({
   note: Note | undefined
   revealed: boolean
   previews: ReviewSession['previews']
+  queue?: readonly Card[]
   hasInteractedRef: React.RefObject<boolean>
   onReveal: () => void
   onRate: (rating: Rating) => void
@@ -614,32 +607,41 @@ export function CardView({
               <legend className="sr-only">
                 {t('ให้คะแนนความจำ', 'Rate your recall')}
               </legend>
-              {RATING_BUTTONS.map((button) => {
-                const interval = previews
-                  ? formatInterval(previews[button.rating].intervalMs, locale)
-                  : ''
+              {RATINGS.map((rating) => {
+                const preview = previews?.[rating]
+                const repeatNow =
+                  preview &&
+                  queue &&
+                  repeatsImmediately(preview.card, preview.log.reviewedAt, queue)
                 return (
                   <button
-                    key={button.rating}
+                    key={rating}
                     type="button"
-                    onClick={() => onRate(button.rating)}
-                    aria-keyshortcuts={button.key}
+                    onClick={() => onRate(rating)}
+                    aria-keyshortcuts={String(rating)}
                     className={cn(
-                      'flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border-2 bg-card px-1 py-3 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-3 pointer-coarse:py-4',
-                      button.className,
+                      'flex min-w-0 flex-col items-center gap-0.5 rounded-2xl border-2 bg-card px-0.5 py-2 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-3 sm:py-3',
+                      RATING_COLORS[rating],
                     )}
                   >
                     <span className="text-base font-bold whitespace-nowrap">
-                      {button.label[locale]}
+                      {RATING_NAMES_BY_LOCALE[locale][rating]}
                     </span>{' '}
-                    <span className="order-first text-xs font-medium whitespace-nowrap tabular-nums">
-                      {interval}
+                    {preview && (
+                      <span className="order-last text-xs font-medium tabular-nums">
+                        {repeatNow
+                          ? t('ฝึกซ้ำทันที', 'Now')
+                          : formatInterval(preview.intervalMs, locale)}
+                      </span>
+                    )}
+                    <span className="text-xs text-muted-foreground">
+                      {RATING_HINTS[locale][rating]}
                     </span>
                     <kbd
                       aria-hidden="true"
                       className="font-mono text-[11px] text-ink-faint pointer-coarse:hidden"
                     >
-                      {button.key}
+                      {rating}
                     </kbd>
                   </button>
                 )
@@ -673,10 +675,12 @@ export function CardView({
 }
 
 function DoneView({
+  todayCount,
   exam,
   session,
   onUndo,
 }: {
+  todayCount: number
   exam: boolean
   session: ReviewSession
   onUndo: () => Promise<void>
@@ -726,7 +730,13 @@ function DoneView({
 
   const tomorrow = dueForecast(data.cards, sessionNow, 2, DEFAULT_ROLLOVER_HOUR)[1]!.total
   const waiting = queue.nextLearningDue !== null
-  const completed = !waiting && data.todayLogs.length > 0
+  const completed = !waiting && todayCount > 0
+  // A tutorial can also be resumed from the deck list, in either UI language.
+  const finishedTutorial =
+    completed &&
+    !exam &&
+    (deck.description === getTutorialDeck('th').description ||
+      deck.description === getTutorialDeck('en').description)
   let title = t('ยังไม่มีการ์ดที่ถึงกำหนดทบทวน', 'No cards due right now')
   let detail = t(
     'การ์ดในสำรับนี้ยังไม่ถึงเวลาทบทวนรอบถัดไป กลับมาใหม่เมื่อถึงกำหนด หรือเพิ่มการ์ดใหม่ได้',
@@ -743,10 +753,10 @@ function DoneView({
     title = exam
       ? t('จบชุดทบทวนตามแผนสอบ', 'Exam study batch complete')
       : t('ยินดีด้วย! ทบทวนครบสำหรับวันนี้แล้ว', "Congratulations! You're done for today")
-    detail = t(
-      `วันนี้ตอบไปแล้ว ${data.todayLogs.length} ครั้ง · พรุ่งนี้ถึงกำหนดทบทวน ${tomorrow} ใบ`,
-      `Reviews today: ${data.todayLogs.length} · Cards due tomorrow: ${tomorrow}`,
-    )
+    detail =
+      exam || tomorrow > 0
+        ? t(`พรุ่งนี้ถึงกำหนดทบทวน ${tomorrow} ใบ`, `Cards due tomorrow: ${tomorrow}`)
+        : t(`วันนี้ตอบไปแล้ว ${todayCount} ครั้ง`, `Reviews today: ${todayCount}`)
   }
   return (
     <div className={`${panelClass} mt-6 text-center`}>
@@ -757,14 +767,42 @@ function DoneView({
         {title}
       </h2>
       <p className="mt-2 text-muted-foreground">{detail}</p>
+      {!exam && <NextStudy at={queue.nextStudyAt} />}
       <SessionSummary answers={answers} />
+      {finishedTutorial && (
+        <p className="mt-5 text-sm text-muted-foreground">
+          {t(
+            'เก็บชุดสอนไว้ในสำรับแล้ว ลบได้เมื่อไม่ต้องการ',
+            'The tutorial is in your decks. You can delete it anytime.',
+          )}
+        </p>
+      )}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {undoButton}
-        {practiceLink}
-        <Link to={exam ? '/app/exam' : '/app'} className={primaryButton}>
-          {exam ? t('ดูแผนสอบ', 'View exam plan') : t('กลับไปที่สำรับการ์ด', 'Back to decks')}
-        </Link>
-        {!exam && addCardsLink}
+        {finishedTutorial ? (
+          <>
+            <Link to="/app/decks/new" className={primaryButton}>
+              {t('สร้างสำรับของฉัน', 'Create my own deck')}
+            </Link>
+            <Link to="/app/starter-decks" className={secondaryButton}>
+              {t('เลือกสำรับพร้อมใช้งาน', 'Browse starter decks')}
+            </Link>
+            <Link to="/app" className={ghostButton}>
+              {t('กลับไปที่สำรับการ์ด', 'Back to decks')}
+            </Link>
+            {undoButton}
+          </>
+        ) : (
+          <>
+            {undoButton}
+            {practiceLink}
+            <Link to={exam ? '/app/exam' : '/app'} className={primaryButton}>
+              {exam
+                ? t('ดูแผนสอบ', 'View exam plan')
+                : t('กลับไปที่สำรับการ์ด', 'Back to decks')}
+            </Link>
+            {!exam && addCardsLink}
+          </>
+        )}
       </div>
     </div>
   )
@@ -801,9 +839,12 @@ export function SessionSummary({
         {t(`จำได้ ${passed}%`, `Recalled ${passed}%`)}
       </p>
       <dl className="my-3 grid grid-cols-4 gap-1 text-sm">
-        {RATING_BUTTONS.map(({ rating, label, className }) => (
-          <div key={rating} className={cn('rounded-xl border py-2', className)}>
-            <dt>{label[locale]}</dt>
+        {RATINGS.map((rating) => (
+          <div
+            key={rating}
+            className={cn('rounded-xl border py-2', RATING_COLORS[rating])}
+          >
+            <dt>{RATING_NAMES_BY_LOCALE[locale][rating]}</dt>
             <dd className="font-semibold tabular-nums">{counts[rating]}</dd>
           </div>
         ))}

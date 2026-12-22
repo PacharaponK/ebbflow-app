@@ -146,6 +146,9 @@ for (const viewport of [
       const med = page.getByRole('listitem', { name: 'คำศัพท์การแพทย์และกายวิภาคศาสตร์' })
       await med.getByRole('button', { name: 'เพิ่มสำรับนี้' }).tap()
       await expect(toastRegion.getByRole('button', { name: 'เปิดสำรับ' })).toBeVisible()
+      await page.reload()
+      await med.getByRole('link', { name: 'เริ่มทบทวน' }).tap()
+      await expect(page.getByTestId('card-prompt')).toBeVisible()
 
       expect(errors).toEqual([])
     })
@@ -173,6 +176,106 @@ test('small phone shows the tutorial, returning review action and daily chart', 
       .locator('svg')
       .first(),
   ).toBeInViewport()
+})
+
+test('Tab then Space or Enter saves the focused grade and undo removes it', async ({
+  page,
+}) => {
+  await page.goto('/app')
+  await page.getByRole('button', { name: 'เริ่มสำรับสอนใช้งาน 5 ใบ' }).click()
+  const progress = page.getByRole('progressbar')
+  const ratings = page.getByRole('group', { name: 'ให้คะแนนความจำ' }).getByRole('button')
+  for (const key of ['Space', 'Enter']) {
+    for (let grade = 1; grade <= 4; grade++) {
+      await page.getByRole('button', { name: /แสดงคำตอบ/ }).press('Space')
+      await expect(page.getByTestId('card-answer')).toBeFocused()
+      for (let tab = 0; tab < grade; tab++) await page.keyboard.press('Tab')
+      await expect(ratings.nth(grade - 1)).toBeFocused()
+      await page.keyboard.press(key)
+      await expect(progress).toHaveAttribute('value', '1')
+      const saved = await page.evaluate(
+        () =>
+          new Promise<number[]>((resolve, reject) => {
+            const open = indexedDB.open('ebbflow')
+            open.addEventListener('error', () => reject(open.error))
+            open.addEventListener('success', () => {
+              const db = open.result
+              const logs = db.transaction('reviewLogs').objectStore('reviewLogs').getAll()
+              logs.addEventListener('success', () =>
+                resolve(logs.result.map((log) => log.rating)),
+              )
+              logs.addEventListener('error', () => reject(logs.error))
+              db.close()
+            })
+          }),
+      )
+      expect(saved).toEqual([grade])
+      await page.getByRole('button', { name: 'เลิกทำ' }).click()
+      await expect(progress).toHaveAttribute('value', '0')
+    }
+  }
+})
+
+test('first card on a small screen, Space respects focus and the next review is visible', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 5, 10, 12))
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/app/decks/new')
+  await page.getByLabel('ชื่อสำรับ').fill('คำศัพท์')
+  await page.getByRole('button', { name: 'สร้างสำรับ' }).click()
+  await page.getByRole('button', { name: 'เขียนการ์ดใบแรก' }).click()
+  await expect(page.getByRole('link', { name: 'เริ่มทบทวน' })).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'ด้านหน้า' }).fill('house')
+  await page.getByRole('textbox', { name: 'ด้านหลัง' }).fill('บ้าน')
+  await page.getByRole('button', { name: 'เพิ่มการ์ด', exact: true }).click()
+  const study = page.getByRole('link', { name: 'ทบทวน 1 ใบ', exact: true })
+  await expect(study).toBeInViewport({ ratio: 1 })
+  await expect(
+    page.getByRole('link', { name: 'สำรองข้อมูล', exact: true }),
+  ).toHaveAttribute('href', '/app/import#backup')
+  await study.click()
+  await page.getByRole('button', { name: /แสดงคำตอบ/ }).press('Space')
+  const again = page.getByRole('button', { name: /^อีกครั้ง/ })
+  await expect(again).toContainText('ฝึกซ้ำทันที')
+  await again.press('Space')
+  await expect(page.getByText(/จึงให้ฝึกซ้ำก่อนเวลา/)).toBeVisible()
+  await expect(page.getByTestId('card-prompt')).toHaveText('house')
+  await page.getByRole('button', { name: 'เลิกทำ' }).click()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value', '0')
+  await page.getByRole('button', { name: /แสดงคำตอบ/ }).click()
+  await page.getByRole('button', { name: /^ง่าย/ }).press('Enter')
+  await expect(page.getByText(/ทบทวนครั้งถัดไป/)).toBeVisible()
+  await page.goto('/app')
+  await expect(page.getByText(/ทบทวนครั้งถัดไป/)).toBeVisible()
+})
+
+test('tutorial leads to a new deck and changes to daily limits are protected', async ({
+  page,
+}) => {
+  await page.goto('/app')
+  await page.getByRole('button', { name: 'เริ่มสำรับสอนใช้งาน 5 ใบ' }).click()
+  await expect(page.getByTestId('card-prompt')).toBeVisible()
+  await page.goto('/app')
+  await page.getByRole('link', { name: 'เริ่มทบทวน' }).click()
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('button', { name: /แสดงคำตอบ/ }).click()
+    await page.getByRole('button', { name: /^ง่าย/ }).click()
+  }
+  await page.getByRole('link', { name: 'สร้างสำรับของฉัน' }).click()
+  await page.getByLabel('ชื่อสำรับ').fill('ทบทวนเอง')
+  await page.getByRole('button', { name: 'สร้างสำรับ' }).click()
+  await page.getByRole('link', { name: 'ตั้งค่า', exact: true }).click()
+  const limit = page.getByLabel('การ์ดใหม่ต่อวัน')
+  await limit.fill('7')
+  const leave = page.getByRole('link', { name: 'ทบทวนเอง', exact: true })
+  await leave.click()
+  await page.getByRole('button', { name: 'อยู่หน้านี้ต่อ' }).click()
+  await expect(limit).toHaveValue('7')
+  await page.getByRole('button', { name: 'บันทึก', exact: true }).click()
+  await expect(page.getByText('บันทึกการตั้งค่าแล้ว')).toBeVisible()
+  await leave.click()
+  await expect(page.getByRole('heading', { name: 'ทบทวนเอง' })).toBeVisible()
 })
 
 test('long answers scroll clear of ratings and long deck names wrap in search results', async ({
@@ -208,13 +311,25 @@ test('the public sample supports keyboard review and manual steps with reduced m
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   const demo = page.getByRole('region', { name: 'ลองทบทวนการ์ด' })
-  const reveal = demo.getByRole('button', { name: 'เฉลยคำตอบ' })
+  const reveal = demo.getByRole('button', { name: 'แสดงคำตอบ' })
   await reveal.press('Enter')
   await demo.getByRole('button', { name: /^ดี/ }).press('Enter')
   await expect(demo.getByRole('status')).toContainText('18 วัน')
   await expect(reveal).toBeFocused()
   await demo.getByRole('button', { name: 'รีเซ็ตตัวอย่าง' }).click()
   await expect(demo.getByText('1 / 3')).toBeVisible()
+  const front = page.getByLabel('ด้านหน้า · คำถาม')
+  await front.fill('cat')
+  await page.getByLabel('ด้านหลัง · คำตอบ').fill('แมว')
+  await page.getByRole('button', { name: 'ลองทบทวนการ์ดใบนี้' }).click()
+  const preview = page.getByRole('region', { name: 'ตัวอย่างการ์ด' })
+  await expect(preview).toContainText('cat')
+  await expect(preview).not.toContainText('แมว')
+  await preview.getByRole('button', { name: 'แสดงคำตอบ' }).click()
+  await expect(preview).toContainText('แมว')
+  await preview.getByRole('button', { name: 'แก้ไขการ์ด' }).click()
+  await expect(front).toHaveValue('cat')
+  await expect(page.getByLabel('ด้านหลัง · คำตอบ')).toHaveValue('แมว')
   await page.getByRole('button', { name: 'เล่นตัวอย่าง', exact: true }).click()
   await page.getByRole('button', { name: '4 FSRS-7' }).press('Enter')
   await expect(page.getByRole('button', { name: 'เล่นตัวอย่าง', exact: true })).toBeVisible()
@@ -517,7 +632,7 @@ test.describe('UX-06 and UX-07 mobile editor and deck navigation', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: 'โน้ตในสำรับ (0)' }),
     ).toBeFocused()
-    await emptyNav.getByRole('button', { name: 'เขียนการ์ดใหม่' }).tap()
+    await page.getByRole('button', { name: 'เขียนการ์ดใบแรก' }).tap()
     await expect(page.getByRole('textbox', { name: 'ด้านหน้า' })).toBeFocused()
 
     expect(errors).toEqual([])

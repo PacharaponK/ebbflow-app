@@ -36,6 +36,7 @@ test('trains FSRS on the answers, beats the defaults, applies and reschedules', 
   await page.goto(`/app/decks/${SIMULATED_DECK_ID}/options`)
   // Training needs shared memory, which the server's headers allow on /app.
   expect(await page.evaluate('crossOriginIsolated')).toBe(true)
+  await page.getByText('ขั้นสูง · ปรับ FSRS และจัดตารางใหม่').click()
   const section = page.getByRole('region', { name: 'ปรับ FSRS ให้เข้ากับความจำของคุณ' })
   await expect(section.getByText('ค่าตั้งต้นของ FSRS-7')).toBeVisible()
   await section.getByRole('button', { name: 'คำนวณจากคำตอบของฉัน' }).click()

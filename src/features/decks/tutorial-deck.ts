@@ -19,7 +19,7 @@ export const TUTORIAL_DECK_BY_LOCALE: Record<Locale, StarterDeckTemplate> = {
     notes: [
       {
         type: 'basic',
-        front: 'ลองนึกคำตอบก่อน แล้วกด “แสดงคำตอบ” หรือ Space — 2 + 3 เท่ากับเท่าไร?',
+        front: '2 + 3 เท่ากับเท่าไร? ลองนึกก่อนกด “แสดงคำตอบ”',
         back: '5 ถ้านึกออกทันที เลือก “ง่าย” ถ้าจำได้ตามปกติ เลือก “ดี”',
       },
       {
@@ -29,8 +29,8 @@ export const TUTORIAL_DECK_BY_LOCALE: Record<Locale, StarterDeckTemplate> = {
       },
       {
         type: 'basic',
-        front: 'ใช้แป้นพิมพ์เลือกคะแนนได้อย่างไร?',
-        back: 'หลังดูคำตอบ กด 1 ถึง 4 ตามลำดับปุ่มจากซ้ายไปขวา',
+        front: 'ถ้ากดคะแนนผิด แก้ไขได้ไหม?',
+        back: 'ได้ กดลูกศร “เลิกทำ” ด้านบน แล้วให้คะแนนใหม่',
       },
       {
         type: 'basic',
@@ -40,7 +40,7 @@ export const TUTORIAL_DECK_BY_LOCALE: Record<Locale, StarterDeckTemplate> = {
       {
         type: 'basic',
         front: 'พร้อมสร้างการ์ดของตัวเองแล้วหรือยัง?',
-        back: 'กลับไปที่ “สำรับการ์ด” เลือก “สร้างสำรับใหม่” แล้วเพิ่มคำถามสั้น ๆ ทีละข้อ อย่าลืมสำรองข้อมูลด้วย',
+        back: 'เลือก “สร้างสำรับของฉัน” เมื่อเรียนจบ เขียนคำถามด้านหน้าและคำตอบด้านหลัง',
       },
     ],
   },
@@ -55,8 +55,7 @@ export const TUTORIAL_DECK_BY_LOCALE: Record<Locale, StarterDeckTemplate> = {
     notes: [
       {
         type: 'basic',
-        front:
-          'Think of the answer first, then tap "Show answer" or Space — what is 2 + 3?',
+        front: 'What is 2 + 3? Think of the answer before tapping "Show answer".',
         back: '5. If you knew it effortlessly, choose "Easy". If you recalled it normally, choose "Good".',
       },
       {
@@ -66,8 +65,8 @@ export const TUTORIAL_DECK_BY_LOCALE: Record<Locale, StarterDeckTemplate> = {
       },
       {
         type: 'basic',
-        front: 'How do you rate cards with a keyboard?',
-        back: 'After revealing the answer, press 1 through 4 from left to right (or Space for Good).',
+        front: 'Can you correct a rating?',
+        back: 'Yes. Tap the Undo arrow at the top, then rate the card again.',
       },
       {
         type: 'basic',
@@ -77,7 +76,7 @@ export const TUTORIAL_DECK_BY_LOCALE: Record<Locale, StarterDeckTemplate> = {
       {
         type: 'basic',
         front: 'Ready to create your own cards?',
-        back: 'Go back to "Decks", choose "New deck", and add short questions one by one. Remember to export a backup periodically.',
+        back: 'Choose "Create my own deck" when you finish. Write a question on the front and the answer on the back.',
       },
     ],
   },

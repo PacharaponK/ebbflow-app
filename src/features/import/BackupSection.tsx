@@ -145,7 +145,7 @@ export function BackupSection({
     <section
       id="backup"
       aria-labelledby={headingId}
-      className={cn(panelClass, 'scroll-mt-6')}
+      className={cn(panelClass, 'scroll-mt-20 sm:scroll-mt-6')}
     >
       <h2
         id={headingId}

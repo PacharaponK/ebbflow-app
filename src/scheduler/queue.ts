@@ -43,12 +43,32 @@ export interface Queue {
   counts: QueueCounts
   /** When the next learning card left for today falls due; null if none. */
   nextLearningDue: number | null
+  /** Earliest time an empty queue can offer a card again. */
+  nextStudyAt: number | null
 }
 
 const isLearning = (card: Card) =>
   card.state === CardState.Learning || card.state === CardState.Relearning
 
 const byDue = (a: Card, b: Card) => a.due - b.due || a.id.localeCompare(b.id)
+/** Learn-ahead only applies to a same-day step when nothing else is due. */
+export function isEarlyLearning(card: Card, now: number) {
+  if (!isLearning(card) || card.due <= now || card.due > now + LEARN_AHEAD_MS)
+    return false
+  const start = learningDayStart(now, DEFAULT_ROLLOVER_HOUR)
+  return (
+    card.due < nextLearningDayStart(start) &&
+    (card.lastReview === null || card.lastReview >= start)
+  )
+}
+
+/** After a rating the new step can also precede other early steps in the queue. */
+export function repeatsImmediately(card: Card, now: number, queue: readonly Card[]) {
+  if (!isEarlyLearning(card, now)) return false
+  const next = queue.find((other) => other.id !== card.id)
+  return !next || (isEarlyLearning(next, now) && byDue(card, next) < 0)
+}
+
 const byCreation = (a: Card, b: Card) =>
   a.createdAt - b.createdAt || a.ordinal - b.ordinal || a.id.localeCompare(b.id)
 
@@ -91,7 +111,8 @@ function sortByDailyRank(cards: readonly Card[], dayStart: number, salt: number)
 export function buildQueue(input: QueueInput): Queue {
   const { now, limits, order } = input
   const learnAheadMs = input.learnAheadMs ?? LEARN_AHEAD_MS
-  const dayStart = learningDayStart(now, input.rolloverHour ?? DEFAULT_ROLLOVER_HOUR)
+  const rollover = input.rolloverHour ?? DEFAULT_ROLLOVER_HOUR
+  const dayStart = learningDayStart(now, rollover)
   const dayEnd = nextLearningDayStart(dayStart)
 
   const logs = input.todayLogs.filter((log) => log.reviewedAt >= dayStart)
@@ -161,10 +182,36 @@ export function buildQueue(input: QueueInput): Queue {
       : newCandidates.toSorted(byCreation)
   const fresh = take(sortedNew, Math.max(0, limits.newPerDay - newDone))
 
+  const cards = [...learningDue, ...interleave(reviews, fresh), ...learningAhead]
+  let nextStudyAt = Infinity
+  if (!cards.length) {
+    for (const card of input.cards) {
+      if (card.deletedAt !== undefined || card.suspended) continue
+      const unburied = card.buriedUntil ?? 0
+      let ready: number
+      if (isLearning(card)) {
+        ready =
+          card.due >= dayEnd
+            ? learningDayStart(card.due, rollover)
+            : card.lastReview !== null && card.lastReview < dayStart
+              ? dayStart
+              : card.due - learnAheadMs
+      } else {
+        const isNew = card.state === CardState.New
+        const limit = isNew ? limits.newPerDay : limits.reviewsPerDay
+        if (!limit) continue
+        const capped = (isNew ? newDone : reviewsDone) >= limit
+        ready = isNew ? dayStart : learningDayStart(card.due, rollover)
+        if (capped || siblingAnswered(card)) ready = Math.max(ready, dayEnd)
+      }
+      nextStudyAt = Math.min(nextStudyAt, Math.max(ready, unburied))
+    }
+  }
   return {
-    cards: [...learningDue, ...interleave(reviews, fresh), ...learningAhead],
+    cards,
     counts: { new: fresh.length, learning: learning.length, review: reviews.length },
     nextLearningDue,
+    nextStudyAt: Number.isFinite(nextStudyAt) ? nextStudyAt : null,
   }
 }
 

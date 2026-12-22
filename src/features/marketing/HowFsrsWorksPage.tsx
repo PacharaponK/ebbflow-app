@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6'
 import { Seo } from '@/components/Seo'
 import { Button } from '@/components/ui/button'
+import { RATINGS } from '@/db/types'
+import { RATING_NAMES_BY_LOCALE } from '@/features/cards/labels'
 import { type Locale, marketingPath, setLocale, useT } from '@/lib/i18n'
 import { DEFAULT_DECAY, intervalForRetention } from '@/lib/memory'
 import { articleSchema, breadcrumbSchema } from '@/lib/structured-data'
@@ -61,11 +63,6 @@ const SECTIONS_BY_LOCALE: Record<Locale, readonly { id: string; title: string }[
     { id: 'versions', title: 'FSRS-6 and FSRS-7' },
     { id: 'further-reading', title: 'Further reading' },
   ],
-}
-
-const RATINGS_BY_LOCALE: Record<Locale, readonly string[]> = {
-  th: ['ทวนใหม่', 'ยาก', 'ดี', 'ง่าย'],
-  en: ['Again', 'Hard', 'Good', 'Easy'],
 }
 
 const EXAMPLE_STABILITY = 10
@@ -146,7 +143,7 @@ export function HowFsrsWorksPage() {
   const decay = DEFAULT_DECAY
   const meta = META_BY_LOCALE[locale]
   const sections = SECTIONS_BY_LOCALE[locale]
-  const ratings = RATINGS_BY_LOCALE[locale]
+  const ratings = RATINGS.map((value) => RATING_NAMES_BY_LOCALE[locale][value])
   const path = marketingPath('/how-fsrs-works', locale)
   const homePath = marketingPath('/', locale)
   const ogImage = {
@@ -438,7 +435,7 @@ export function HowFsrsWorksPage() {
               <>
                 <p>
                   ทุกครั้งที่คุณตอบการ์ด คุณจะประเมินระดับการจำได้:{' '}
-                  <strong>ทวนใหม่ ยาก ดี หรือ ง่าย</strong> จากนั้น FSRS
+                  <strong>อีกครั้ง ยาก ดี หรือ ง่าย</strong> จากนั้น FSRS
                   จะอัปเดตสถานะความจำของการ์ด:
                 </p>
                 <ul className="ml-5 flex list-disc flex-col gap-3 marker:text-brand">
@@ -449,13 +446,13 @@ export function HowFsrsWorksPage() {
                     ผลข้อสุดท้ายนี้คือเหตุผลที่การทบทวนตรงขอบของการลืมมีค่ามากกว่าการทบทวนซ้ำทันทีในวันถัดไป
                   </li>
                   <li>
-                    <strong>ลืม (ทวนใหม่):</strong> การ์ดจะเข้าสู่สถานะ “ลืมชั่วคราว”
+                    <strong>ลืม (อีกครั้ง):</strong> การ์ดจะเข้าสู่สถานะ “ลืมชั่วคราว”
                     ค่าเสถียรภาพจะลดลงไปยังค่าหลังการลืมที่น้อยลงมาก
                     แต่โดยทั่วไปไม่ลดกลับไปเท่าศูนย์เหมือนการ์ดใหม่ เพราะยังมีร่องรอยความจำเดิมหลงเหลืออยู่
                   </li>
                   <li>
-                    <strong>ความยาก</strong> จะขยับสูงขึ้นเมื่อเลือก ทวนใหม่ หรือ ยาก
-                    และลดลงเมื่อเลือก ง่าย
+                    <strong>ความยาก</strong> จะขยับสูงขึ้นเมื่อเลือก อีกครั้ง หรือ ยาก และลดลงเมื่อเลือก
+                    ง่าย
                     พร้อมแรงดึงกลับสู่ค่ามาตรฐานอย่างนุ่มนวลเพื่อไม่ให้วันที่คุณเหนื่อยล้าเพียงวันเดียวทำให้การ์ดใบนั้นถูกตราหน้าว่ายากตลอดไป
                   </li>
                 </ul>

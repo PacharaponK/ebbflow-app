@@ -42,7 +42,10 @@ function ToastCard({ item }: { item: ToastItem }) {
           resumeToast(item.id)
         }
       }}
-      className="animate-section-in pointer-events-auto flex items-start gap-3 rounded-2xl border border-border-strong bg-card px-4 py-3 text-foreground shadow-sm"
+      className={cn(
+        'animate-section-in pointer-events-auto flex items-start gap-3 rounded-2xl border border-border-strong bg-card px-4 py-3 text-foreground shadow-sm',
+        item.variant === 'success' && !item.action && 'max-sm:not-last:hidden',
+      )}
     >
       <Icon
         className={cn('mt-0.5 size-4 shrink-0', style.iconClass)}

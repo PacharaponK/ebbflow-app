@@ -1,6 +1,23 @@
-import { useT } from '@/lib/i18n'
+import { intlLocale, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { QueueCounts } from '@/scheduler/queue'
+
+export function NextStudy({ at }: { at: number | null }) {
+  const { locale, t } = useT()
+  if (at === null) return null
+  const date = new Date(at)
+  return (
+    <p className="mt-2 text-sm font-medium text-foreground">
+      {t('ทบทวนครั้งถัดไป ', 'Next review ')}
+      <time dateTime={date.toISOString()}>
+        {date.toLocaleString(intlLocale(locale), {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })}
+      </time>
+    </p>
+  )
+}
 
 /** Today's new / learning / review counts as coloured pills. */
 export function DueCounts({

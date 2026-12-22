@@ -13,7 +13,7 @@ test('home hydrates cleanly and links to the guide client-side', async ({ page }
   const errors = collectErrors(page)
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'แฟลชการ์ดจัดตารางความจำด้วย FSRS',
+    'แฟลชการ์ดที่ช่วยเลือกเวลาทวนให้คุณ',
   )
 
   await page.getByRole('banner').getByRole('link', { name: 'การทำงานของ FSRS' }).click()

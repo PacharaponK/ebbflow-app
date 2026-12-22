@@ -33,7 +33,7 @@ import {
   secondaryButton,
 } from '@/features/app-shell/styles'
 import { type DeckOverview, loadDeckOverview } from './deck-data'
-import { DueCounts } from './DueCounts'
+import { DueCounts, NextStudy } from './DueCounts'
 import { getTutorialDeck, installStarterDeck } from './tutorial-deck'
 import { timedAsync } from '@/lib/perf'
 
@@ -148,12 +148,7 @@ export function DeckListPage() {
           )}
           <Link to="/app/import">
             <ArrowDownUp className="size-4" aria-hidden="true" />
-            <span>
-              {t('นำเข้า', 'Import')}
-              <span className={totalDecks ? 'max-sm:sr-only' : undefined}>
-                {t('และสำรองข้อมูล', ' & backup')}
-              </span>
-            </span>
+            {t('นำเข้าและสำรองข้อมูล', 'Import & backup')}
           </Link>
           <Link to="/app/stats">
             <ChartColumn className="size-4" aria-hidden="true" />
@@ -420,7 +415,11 @@ function DeckRow({
                 </p>
               </div>
             </div>
-            <DueCounts counts={counts} />
+            {due > 0 ? (
+              <DueCounts counts={counts} />
+            ) : (
+              <NextStudy at={summary?.nextStudyAt ?? null} />
+            )}
           </div>
         )}
 
@@ -456,14 +455,25 @@ function DeckRow({
         ) : (
           mode === 'view' && (
             <div className="flex flex-wrap items-center gap-2">
+              {totalCards > 0 && (
+                <Link
+                  to={
+                    due > 0
+                      ? `/app/decks/${deck.id}/review`
+                      : `/app/practice?deck=${encodeURIComponent(deck.id)}`
+                  }
+                  className={primaryButton}
+                >
+                  <Play className="size-4" aria-hidden="true" />
+                  {due > 0
+                    ? t('เริ่มทบทวน', 'Study now')
+                    : t('ฝึกสำรับนี้', 'Practise this deck')}
+                </Link>
+              )}
               <Link
-                to={`/app/decks/${deck.id}/review`}
-                className={due > 0 ? primaryButton : secondaryButton}
+                to={`/app/decks/${deck.id}`}
+                className={totalCards ? secondaryButton : primaryButton}
               >
-                <Play className="size-4" aria-hidden="true" />
-                {t('เริ่มทบทวน', 'Study now')}
-              </Link>
-              <Link to={`/app/decks/${deck.id}`} className={secondaryButton}>
                 <Plus className="size-4" aria-hidden="true" />
                 {t('เพิ่มการ์ด', 'Add cards')}
               </Link>

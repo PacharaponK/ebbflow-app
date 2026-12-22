@@ -86,7 +86,7 @@ describe('English UI rendering & language switcher', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /Flashcards scheduled by FSRS-7/i,
+        name: /Flashcards that plan your next review/i,
       }),
     ).toBeInTheDocument()
     unmount()

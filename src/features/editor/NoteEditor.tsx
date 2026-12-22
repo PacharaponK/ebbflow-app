@@ -1,4 +1,5 @@
 import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { createNote, updateNote } from '@/db/repositories'
 import type { ID, Note } from '@/db/types'
 import {
@@ -86,6 +87,8 @@ export interface NoteEditorHandle {
  */
 export function NoteEditor({
   deckId,
+  due,
+  firstNote,
   note,
   onDone,
   onDirtyChange,
@@ -94,6 +97,8 @@ export function NoteEditor({
   editorHandleRef,
 }: {
   deckId: ID
+  due: number
+  firstNote: boolean
   note: Note | null
   onDone: () => void
   onDirtyChange?: (dirty: boolean) => void
@@ -122,6 +127,7 @@ export function NoteEditor({
   const [back, setBack] = useState(initialBack)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [showBackup, setShowBackup] = useState(false)
   const modKey = modKeyLabel()
   const isCloze = type === 'cloze'
   const fieldCopy = FIELD_COPY_BY_LOCALE[locale]
@@ -182,6 +188,7 @@ export function NoteEditor({
         )
         setFront('')
         setBack('')
+        setShowBackup(firstNote)
         onDirtyChangeRef.current?.(false)
         toast.success(
           t(
@@ -220,7 +227,7 @@ export function NoteEditor({
 
       {typeOptions.length > 1 && (
         <fieldset className="mt-3">
-          <legend className={labelClass}>{t('ประเภทโน้ต', 'Note type')}</legend>
+          <legend className={labelClass}>{t('รูปแบบการ์ด', 'Card format')}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {typeOptions.map((option) => (
               <label
@@ -304,6 +311,11 @@ export function NoteEditor({
         <button type="submit" className={primaryButton} disabled={saving}>
           {note ? t('บันทึกการแก้ไข', 'Save changes') : t('เพิ่มการ์ด', 'Add card')}
         </button>
+        {!note && !isDirty && due > 0 && (
+          <Link className={secondaryButton} to={`/app/decks/${deckId}/review`}>
+            {t(`ทบทวน ${due} ใบ`, `Study ${due} ${due === 1 ? 'card' : 'cards'}`)}
+          </Link>
+        )}
         {note && (
           <button
             type="button"
@@ -323,6 +335,14 @@ export function NoteEditor({
           {t(' เพื่อบันทึก', ' to save')}
         </span>
       </div>
+      {showBackup && !isDirty && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {t('บันทึกในเบราว์เซอร์นี้แล้ว', 'Saved in this browser.')}{' '}
+          <Link to="/app/import#backup" className="font-medium text-primary underline">
+            {t('สำรองข้อมูล', 'Back up your cards')}
+          </Link>
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-sm font-medium text-destructive">
           {error}

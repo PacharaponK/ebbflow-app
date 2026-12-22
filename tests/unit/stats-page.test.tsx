@@ -57,7 +57,18 @@ describe('stats page', () => {
     expect(within(overview).getAllByText('2 ครั้ง').length).toBeGreaterThan(0)
   })
 
+  it('offers a next step instead of empty charts before the first card', async () => {
+    renderAt('/app/stats')
+    expect(
+      await screen.findByRole('link', { name: 'ไปที่สำรับเพื่อเพิ่มการ์ด' }),
+    ).toHaveAttribute('href', '/app')
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument()
+    expect(document.getElementById('stats-activity')).toBeNull()
+  })
+
   it('says so when nothing has been answered yet', async () => {
+    const deck = await createDeck({ name: 'New' })
+    await db.cards.put(makeReviewCard(Date.now() + 24 * HOUR, { deckId: deck.id }))
     renderAt('/app/stats')
     const overview = await screen.findByRole('region', { name: 'ภาพรวม' })
     expect(within(overview).getByText('ยังไม่ได้ทบทวน')).toBeInTheDocument()

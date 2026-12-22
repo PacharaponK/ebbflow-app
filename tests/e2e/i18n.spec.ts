@@ -17,14 +17,14 @@ test('switches public marketing pages between Thai and English with clean hydrat
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'th')
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'แฟลชการ์ดจัดตารางความจำด้วย FSRS-7',
+    'แฟลชการ์ดที่ช่วยเลือกเวลาทวนให้คุณ',
   )
 
   await page.getByRole('banner').getByRole('link', { name: 'EN' }).click()
   await expect(page).toHaveURL('/en')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Flashcards scheduled by FSRS-7',
+    'Flashcards that plan your next review',
   )
 
   await page.getByRole('banner').getByRole('link', { name: 'How FSRS works' }).click()

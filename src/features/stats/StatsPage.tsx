@@ -293,6 +293,27 @@ export function StatsPage() {
           <div aria-busy="true" className="h-96 animate-pulse rounded-[24px] bg-muted">
             <span className="sr-only">{t('กำลังโหลด…', 'Loading…')}</span>
           </div>
+        ) : data.cards.length === 0 ? (
+          <section aria-labelledby="stats-overview" className={panelClass}>
+            <h2
+              id="stats-overview"
+              className="font-display text-2xl font-bold tracking-tight"
+            >
+              {t('ภาพรวม', 'Overview')}
+            </h2>
+            <p className="mt-3">
+              {t(
+                'เพิ่มการ์ดแล้วเริ่มทบทวน เพื่อดูความคืบหน้าที่นี่',
+                'Add cards and start reviewing to see your progress here.',
+              )}{' '}
+              <Link
+                className="text-primary underline"
+                to={deckParam && deckKnown ? `/app/decks/${deckParam}` : '/app'}
+              >
+                {t('ไปที่สำรับเพื่อเพิ่มการ์ด', 'Open deck to add cards')}
+              </Link>
+            </p>
+          </section>
         ) : (
           <>
             <section aria-labelledby="stats-overview" className={panelClass}>
@@ -302,17 +323,6 @@ export function StatsPage() {
               >
                 {t('ภาพรวม', 'Overview')}
               </h2>
-              {data.cards.length === 0 && (
-                <p className="mt-3">
-                  {t('ยังไม่มีการ์ดในสำรับนี้', 'No cards in this deck yet.')}{' '}
-                  <Link
-                    className="text-primary underline"
-                    to={deckParam && deckKnown ? `/app/decks/${deckParam}` : '/app'}
-                  >
-                    {t('ไปที่สำรับเพื่อเพิ่มการ์ด', 'Open deck to add cards')}
-                  </Link>
-                </p>
-              )}
               <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
                 <StatTile
                   label={t('วันนี้', 'Today')}

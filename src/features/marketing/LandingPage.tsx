@@ -320,7 +320,7 @@ export function LandingPage({
         <div className="relative mx-auto grid max-w-6xl items-center gap-7 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
           <div className="mx-auto flex max-w-xl flex-col items-start gap-4 sm:gap-6">
             <h1 className="font-display text-3xl leading-[1.3] font-bold text-balance sm:text-5xl lg:text-[3.25rem]">
-              {t('แฟลชการ์ดจัดตารางความจำด้วย FSRS-7', 'Flashcards scheduled by FSRS-7')}
+              {t('แฟลชการ์ดที่ช่วยเลือกเวลาทวนให้คุณ', 'Flashcards that plan your next review')}
             </h1>
             <p className="max-w-md leading-relaxed text-muted-foreground sm:text-lg">
               {t(
@@ -570,7 +570,7 @@ export function LandingPage({
               </p>
               <div className="mt-3 grid grid-cols-2 gap-1.5 text-center text-xs whitespace-nowrap sm:grid-cols-4">
                 <span className="rounded-full border border-border bg-[#FAF7F2] py-1">
-                  {t('ทวน · 10น.', 'Again · 10m')}
+                  {t('อีกครั้ง · 10น.', 'Again · 10m')}
                 </span>
                 <span className="rounded-full border border-border bg-[#FAF7F2] py-1">
                   {t('ยาก · 4ว.', 'Hard · 4d')}

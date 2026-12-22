@@ -67,9 +67,10 @@ describe('deck list page', () => {
       name: 'คำศัพท์ญี่ปุ่น',
     })
     expect(within(row).getByText('ทั้งหมด 0 การ์ด')).toBeInTheDocument()
-    expect(within(row).getByRole('link', { name: 'เริ่มทบทวน' })).toHaveAttribute(
+    expect(within(row).queryByRole('link', { name: 'เริ่มทบทวน' })).toBeNull()
+    expect(within(row).getByRole('link', { name: 'เพิ่มการ์ด' })).toHaveAttribute(
       'href',
-      expect.stringMatching(/^\/app\/decks\/.+\/review$/),
+      expect.stringMatching(/^\/app\/decks\/[^/]+$/),
     )
   })
 
@@ -132,6 +133,10 @@ describe('deck list page', () => {
     ).toBeInTheDocument()
     expect(await within(medCard).findByText('มีในสำรับแล้ว')).toBeInTheDocument()
     expect(within(medCard).getByRole('button', { name: 'เพิ่มซ้ำอีกชุด' })).toBeEnabled()
+    expect(within(medCard).getByRole('link', { name: 'เริ่มทบทวน' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/review$/),
+    )
 
     await user.click(screen.getByRole('button', { name: 'เปิดสำรับ' }))
     expect(
