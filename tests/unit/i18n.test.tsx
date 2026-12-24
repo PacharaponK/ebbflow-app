@@ -56,7 +56,7 @@ describe('i18n helpers', () => {
     const thCatalog = getStarterDeckCatalog('th')
     const enCatalog = getStarterDeckCatalog('en')
     expect(enCatalog.length).toBe(thCatalog.length)
-    expect(enCatalog.length).toBe(11)
+    expect(enCatalog.length).toBe(12)
 
     const [thDecks, enDecks] = await Promise.all([
       loadAllStarterDecks('th'),

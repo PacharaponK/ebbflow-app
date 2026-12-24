@@ -57,6 +57,9 @@ export const STARTER_DECK_CATEGORY_LABELS: Record<
 const CAREER_BADGE_CLASS =
   'bg-[#0D9488]/15 text-[#0F5E58] dark:bg-[#2DD4BF]/18 dark:text-[#7CEEE0]'
 
+const ENGLISH_BADGE_CLASS =
+  'bg-[#3E63DD]/15 text-[#2241A8] dark:bg-[#7B96FF]/20 dark:text-[#B4C3FF]'
+
 function metaFromTemplate(template: StarterDeckTemplate): StarterDeckMeta {
   return {
     id: template.id,
@@ -145,6 +148,30 @@ export const STARTER_DECK_CATALOG_BY_LOCALE: Record<Locale, readonly StarterDeck
         subtopics: ['revenue', 'costs', 'metrics', 'fundraising', 'business-model'],
       },
       {
+        id: 'vocab-toeic',
+        name: 'คำศัพท์เตรียมสอบ TOEIC',
+        category: 'languages',
+        badgeClass: ENGLISH_BADGE_CLASS,
+        description:
+          '120 คำที่เจอบ่อยในแนวข้อสอบ TOEIC แบ่งเป็น 12 หมวด ตั้งแต่งานออฟฟิศ การเงิน การเดินทาง ไปจนถึงคำเชื่อมใน Part 5–6 พร้อมประโยคตัวอย่าง',
+        noteCount: 120,
+        cardCount: 120,
+        subtopics: [
+          'office',
+          'personnel',
+          'corporate',
+          'finance',
+          'purchasing',
+          'manufacturing',
+          'sales',
+          'property',
+          'travel',
+          'dining-events',
+          'health-safety',
+          'linking-words',
+        ],
+      },
+      {
         id: 'jlpt-n5-basics',
         name: 'คำศัพท์ภาษาญี่ปุ่นพื้นฐาน (JLPT N5)',
         category: 'languages',
@@ -157,8 +184,7 @@ export const STARTER_DECK_CATALOG_BY_LOCALE: Record<Locale, readonly StarterDeck
         id: 'academic-english-vocab',
         name: 'คำศัพท์ภาษาอังกฤษเชิงวิชาการ',
         category: 'languages',
-        badgeClass:
-          'bg-[#3E63DD]/15 text-[#2241A8] dark:bg-[#7B96FF]/20 dark:text-[#B4C3FF]',
+        badgeClass: ENGLISH_BADGE_CLASS,
         description: 'คำศัพท์สำคัญสำหรับการอ่านบทความวิชาการและข้อสอบ IELTS พร้อมความหมายภาษาไทย',
         noteCount: 10,
         cardCount: 10,
@@ -251,6 +277,30 @@ export const STARTER_DECK_CATALOG_BY_LOCALE: Record<Locale, readonly StarterDeck
         subtopics: ['revenue', 'costs', 'metrics', 'fundraising', 'business-model'],
       },
       {
+        id: 'vocab-toeic',
+        name: 'TOEIC Prep Vocabulary',
+        category: 'languages',
+        badgeClass: ENGLISH_BADGE_CLASS,
+        description:
+          '120 words that come up often in TOEIC material, in 12 topics from office work, finance, and travel to Part 5–6 linking words.',
+        noteCount: 120,
+        cardCount: 120,
+        subtopics: [
+          'office',
+          'personnel',
+          'corporate',
+          'finance',
+          'purchasing',
+          'manufacturing',
+          'sales',
+          'property',
+          'travel',
+          'dining-events',
+          'health-safety',
+          'linking-words',
+        ],
+      },
+      {
         id: 'jlpt-n5-basics',
         name: 'Basic Japanese Vocabulary (JLPT N5)',
         category: 'languages',
@@ -264,8 +314,7 @@ export const STARTER_DECK_CATALOG_BY_LOCALE: Record<Locale, readonly StarterDeck
         id: 'academic-english-vocab',
         name: 'Academic English Vocabulary',
         category: 'languages',
-        badgeClass:
-          'bg-[#3E63DD]/15 text-[#2241A8] dark:bg-[#7B96FF]/20 dark:text-[#B4C3FF]',
+        badgeClass: ENGLISH_BADGE_CLASS,
         description: 'High-utility academic words for research papers and IELTS reading.',
         noteCount: 10,
         cardCount: 10,
@@ -339,6 +388,8 @@ const DECK_NOTE_LOADERS: Record<string, DeckNotesLoader> = {
     (await import('./starter-decks/vocab-finance-startup')).getFinanceStartupVocabNotes(
       locale,
     ),
+  'vocab-toeic': async (locale) =>
+    (await import('./starter-decks/vocab-toeic')).getToeicVocabNotes(locale),
   'jlpt-n5-basics': (locale) => loadCoreNotes('jlpt-n5-basics', locale),
   'academic-english-vocab': (locale) => loadCoreNotes('academic-english-vocab', locale),
   'medical-anatomy-vocab': (locale) => loadCoreNotes('medical-anatomy-vocab', locale),

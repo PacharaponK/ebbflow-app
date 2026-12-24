@@ -104,6 +104,57 @@ describe('Domain vocabulary starter decks data integrity', () => {
 
     expect(globalTerms.size).toBe(300)
   })
+
+  it('provides a 120-card TOEIC deck whose terms do not repeat any other deck', async () => {
+    const [thDecks, enDecks] = await Promise.all([
+      loadAllStarterDecks('th'),
+      loadAllStarterDecks('en'),
+    ])
+    const thDeck = thDecks.find((deck) => deck.id === 'vocab-toeic')!
+    const enDeck = enDecks.find((deck) => deck.id === 'vocab-toeic')!
+
+    expect(thDeck.category).toBe('languages')
+    expect(thDeck.notes).toHaveLength(120)
+    expect(countStarterCards(thDeck)).toBe(120)
+    expect(enDeck.subtopics).toEqual(thDeck.subtopics)
+
+    const seen = new Set(
+      thDecks
+        .filter((deck) => deck.id !== 'vocab-toeic')
+        .flatMap((deck) => deck.notes.map((note) => normalizeTerm(note.front))),
+    )
+    const subtopicCounts = new Map<string, number>()
+
+    thDeck.notes.forEach((thNote, i) => {
+      const enNote = enDeck.notes[i]!
+      const term = normalizeTerm(thNote.front)
+      expect(enNote.front).toBe(thNote.front)
+      expect(enNote.tags).toEqual(thNote.tags)
+      expect(thNote.front).toMatch(/\((n|v|adj|adv|prep|conj|phr)\.\)$/)
+      expect(seen.has(term), `Duplicate term "${thNote.front}"`).toBe(false)
+      seen.add(term)
+
+      const [thMeaning, thExample, ...thRest] = thNote.back.split('\n')
+      const [enMeaning, enExample] = enNote.back.split('\n')
+      expect(thRest).toHaveLength(0)
+      expect(thMeaning, `Thai meaning of "${thNote.front}"`).toMatch(/[฀-๿]/)
+      expect(enMeaning, `English meaning of "${thNote.front}"`).not.toMatch(/[฀-๿]/)
+      expect(enExample).toBe(thExample)
+      expect(thExample).toMatch(/^".+"$/)
+      // The example must actually use the word (stem only, so inflected forms pass).
+      expect(thExample!.toLowerCase(), `Example for "${thNote.front}"`).toContain(
+        term.slice(0, 5),
+      )
+
+      expect(thNote.tags).toHaveLength(2)
+      expect(thNote.tags![0]).toBe('toeic')
+      const subtopic = thNote.tags![1]!
+      subtopicCounts.set(subtopic, (subtopicCounts.get(subtopic) ?? 0) + 1)
+    })
+
+    expect([...subtopicCounts.keys()]).toEqual(thDeck.subtopics)
+    expect([...subtopicCounts.values()]).toEqual(Array(12).fill(10))
+  })
 })
 
 describe('StarterDecksPage career filter, preview, and install', () => {
